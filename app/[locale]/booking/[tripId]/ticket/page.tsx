@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   CheckCircle,
+  ClockCountdown,
   DownloadSimple,
   WhatsappLogo,
   CalendarPlus,
@@ -13,13 +14,14 @@ import {
 } from "@phosphor-icons/react";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
-import { formatDate, formatXAF } from "@/lib/utils";
+import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
 
 export default function TicketPage() {
   const t = useTranslations("ticket");
   const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
-  const booking = useBookingStore((s) => s.latestBooking);
+  const latestResponse = useBookingStore((s) => s.latestBookingResponse);
+  const booking = latestResponse?.booking ?? null;
 
   if (!booking) {
     return (
@@ -38,16 +40,27 @@ export default function TicketPage() {
     );
   }
 
+  const firstTicket = booking.tickets[0];
+  const seatsList = booking.tickets.map((tk) => tk.seatNumber).join(", ");
+  const customerName = booking.customer
+    ? `${booking.customer.firstName} ${booking.customer.lastName}`
+    : firstTicket?.passengerName ?? "Passenger";
+  const departureAt = firstTicket?.departureAt ?? booking.createdAt;
+  const routeName = firstTicket?.routeName ?? "Intercity Bus";
+  const routeParts = routeName.split("→").map((s) => s.trim());
+  const originLabel = routeParts[0] || routeName;
+  const destinationLabel = routeParts[1] || "";
+
   const handleDownloadCalendar = () => {
-    const start = booking.trip.date.replace(/-/g, "");
+    const start = toISODateString(departureAt).replace(/-/g, "");
+    const timePart = formatTime(departureAt, "en").replace(":", "");
     const ics = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "BEGIN:VEVENT",
-      `SUMMARY:Bayline Bus: ${booking.trip.fromCityName} to ${booking.trip.toCityName}`,
-      `DTSTART:${start}T${booking.trip.departureTime.replace(":", "")}00`,
-      `LOCATION:${booking.trip.boardingPoint}`,
-      `DESCRIPTION:Booking ${booking.code} | Operator: ${booking.trip.operator.name} | Seats: ${booking.seats.join(", ")}`,
+      `SUMMARY:Goyangi Bus: ${routeName}`,
+      `DTSTART:${start}T${timePart}00`,
+      `DESCRIPTION:Booking ${booking.reference} | Seats: ${seatsList} | QR: ${firstTicket?.qrCode ?? ""}`,
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n");
@@ -56,28 +69,34 @@ export default function TicketPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `bayline-${booking.code}.ics`;
+    a.download = `goyangi-${booking.reference}.ics`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const whatsappText = encodeURIComponent(
-    `Bayline E-Ticket (${booking.code})\nRoute: ${booking.trip.fromCityName} → ${booking.trip.toCityName}\nDate: ${booking.trip.date} at ${booking.trip.departureTime}\nOperator: ${booking.trip.operator.name}\nSeats: ${booking.seats.join(", ")}\nBoarding: ${booking.trip.boardingPoint}`
+    `Goyangi E-Ticket (${booking.reference})\nRoute: ${routeName}\nDeparture: ${formatDate(departureAt, locale)} at ${formatTime(departureAt, locale)}\nSeats: ${seatsList}\nQR Code: ${firstTicket?.qrCode ?? ""}`
   );
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
       <BookingStepper currentStep={5} />
 
-      {/* Success Header */}
+      {/* Success / Pending Header */}
       <div className="mb-6 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
-          <CheckCircle size={34} weight="fill" />
+          {booking.status === "pending" ? (
+            <ClockCountdown size={34} weight="fill" />
+          ) : (
+            <CheckCircle size={34} weight="fill" />
+          )}
         </div>
         <h1 className="mt-3 font-heading text-2xl font-extrabold text-foreground sm:text-3xl">
           {t("successTitle")}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("successSubtitle")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {latestResponse?.instructions ?? t("successSubtitle")}
+        </p>
       </div>
 
       {/* Ticket Card with Motion Reveal */}
@@ -91,65 +110,70 @@ export default function TicketPage() {
         <div className="flex items-center justify-between bg-primary-500 px-6 py-4 text-white">
           <div className="flex items-center gap-2">
             <Bus size={22} weight="fill" />
-            <span className="font-heading text-lg font-extrabold">Bayline</span>
+            <span className="font-heading text-lg font-extrabold">Goyangi</span>
           </div>
           <div className="text-right">
             <div className="text-[11px] uppercase tracking-wider text-primary-100">
               {t("bookingCode")}
             </div>
             <div className="tabular-nums font-heading text-lg font-extrabold">
-              {booking.code}
+              {booking.reference}
             </div>
           </div>
         </div>
 
-        {/* Route & QR */}
+        {/* Route & Primary QR */}
         <div className="grid grid-cols-1 gap-6 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="text-xs text-muted-foreground">From</div>
                 <div className="font-heading text-xl font-extrabold text-foreground">
-                  {booking.trip.fromCityName}
+                  {originLabel}
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {booking.trip.boardingPoint}
-                </div>
+                {firstTicket?.routeCode && (
+                  <div className="text-xs text-muted-foreground">
+                    Route {firstTicket.routeCode}
+                  </div>
+                )}
               </div>
-              <div className="text-right">
-                <div className="text-xs text-muted-foreground">To</div>
-                <div className="font-heading text-xl font-extrabold text-foreground">
-                  {booking.trip.toCityName}
+              {destinationLabel && (
+                <div className="text-right">
+                  <div className="text-xs text-muted-foreground">To</div>
+                  <div className="font-heading text-xl font-extrabold text-foreground">
+                    {destinationLabel}
+                  </div>
+                  <div className="text-xs capitalize text-emerald-600 dark:text-emerald-400">
+                    {booking.status}
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {booking.trip.dropoffPoint}
-                </div>
-              </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 border-t border-dashed border-border pt-4 text-sm">
               <div>
                 <div className="text-xs text-muted-foreground">{t("departure")}</div>
                 <div className="tabular-nums font-bold text-foreground">
-                  {formatDate(booking.trip.date, locale)} · {booking.trip.departureTime}
+                  {formatDate(departureAt, locale)} · {formatTime(departureAt, locale)}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">{t("seats")}</div>
                 <div className="tabular-nums font-bold text-primary-600 dark:text-primary-400">
-                  {booking.seats.join(", ")} ({booking.trip.busClass})
+                  {seatsList}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">{t("passenger")}</div>
-                <div className="font-bold text-foreground">
-                  {booking.passenger.fullName}
-                </div>
+                <div className="font-bold text-foreground">{customerName}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">{t("paid")}</div>
                 <div className="tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
-                  {formatXAF(booking.totalPaidXAF, locale)}
+                  {formatXAF(booking.totalMinor, locale)}
+                </div>
+                <div className="tabular-nums text-[11px] text-muted-foreground">
+                  Incl. {formatXAF(booking.serviceFeeMinor, locale)} service fee
                 </div>
               </div>
             </div>
@@ -157,15 +181,44 @@ export default function TicketPage() {
 
           <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white p-4">
             <QRCodeSVG
-              value={`BAYLINE|${booking.code}|${booking.trip.fromCityId}-${booking.trip.toCityId}|${booking.seats.join(",")}`}
+              value={firstTicket?.qrCode ?? booking.reference}
               size={140}
               level="M"
             />
-            <span className="mt-2 text-[11px] font-semibold text-neutral-600">
-              Scan at boarding
+            <span className="tabular-nums mt-2 text-[11px] font-bold text-neutral-700">
+              {firstTicket?.qrCode ?? booking.reference}
             </span>
           </div>
         </div>
+
+        {/* Individual Per-Seat Tickets List if > 1 passenger */}
+        {booking.tickets.length > 1 && (
+          <div className="border-t border-border bg-muted/40 px-6 py-4">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Passenger Tickets ({booking.tickets.length})
+            </h2>
+            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {booking.tickets.map((tk) => (
+                <div
+                  key={tk.id}
+                  className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-foreground">
+                      {tk.passengerName} · Seat {tk.seatNumber}
+                    </div>
+                    <div className="tabular-nums text-muted-foreground">
+                      {tk.qrCode}
+                    </div>
+                  </div>
+                  <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold capitalize text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {tk.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </motion.div>
 
       {/* Action Buttons */}
@@ -207,7 +260,10 @@ export default function TicketPage() {
           {t("manageBooking")}
         </Link>
         <span className="text-muted-foreground">·</span>
-        <Link href={`/${locale}`} className="font-semibold text-muted-foreground hover:text-foreground">
+        <Link
+          href={`/${locale}`}
+          className="font-semibold text-muted-foreground hover:text-foreground"
+        >
           {t("bookAnother")}
         </Link>
       </div>

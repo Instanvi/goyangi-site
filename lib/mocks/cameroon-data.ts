@@ -1,29 +1,32 @@
 import type {
   Amenity,
-  Booking,
   BusClass,
   City,
   ExploreDestination,
+  LayoutSeat,
+  OnlineBookingDetail,
+  OnlineSeatMapResponse,
+  OnlineTrip,
   Operator,
   PopularRoute,
-  Seat,
-  Trip,
 } from "@/lib/types";
 import { addDaysISO, getTodayISO } from "@/lib/utils";
+
+export const DEFAULT_ONLINE_TICKET_FEE_MINOR = 300;
 
 export const CITIES: City[] = [
   {
     id: "douala",
     name: "Douala",
     region: "Littoral",
-    stations: ["Bepanda", "Mboppi", "Bonabéri", "Akwa Terminal"],
+    stations: ["Gare Routière de Bonabéri", "Bepanda", "Mboppi", "Akwa Terminal"],
     popular: true,
   },
   {
     id: "yaounde",
     name: "Yaoundé",
     region: "Centre",
-    stations: ["Mvan", "Nsam", "Etoudi", "Biyem-Assi"],
+    stations: ["Gare de Mvan", "Nsam", "Etoudi", "Biyem-Assi"],
     popular: true,
   },
   {
@@ -70,7 +73,8 @@ export const CITIES: City[] = [
 
 export const OPERATORS: Operator[] = [
   {
-    id: "finexs",
+    id: "org_finexs",
+    slug: "finexs-voyages",
     name: "Finexs Voyages",
     shortName: "FX",
     rating: 4.8,
@@ -78,9 +82,11 @@ export const OPERATORS: Operator[] = [
     accentColor: "#1D4ED8",
     verified: true,
     fleetSize: 48,
+    onlineTicketFeeMinor: 300,
   },
   {
-    id: "general",
+    id: "org_general",
+    slug: "general-express",
     name: "General Express",
     shortName: "GE",
     rating: 4.7,
@@ -88,9 +94,11 @@ export const OPERATORS: Operator[] = [
     accentColor: "#047857",
     verified: true,
     fleetSize: 64,
+    onlineTicketFeeMinor: 300,
   },
   {
-    id: "touristique",
+    id: "org_touristique",
+    slug: "touristique-express",
     name: "Touristique Express",
     shortName: "TE",
     rating: 4.6,
@@ -98,9 +106,11 @@ export const OPERATORS: Operator[] = [
     accentColor: "#B45309",
     verified: true,
     fleetSize: 35,
+    onlineTicketFeeMinor: 300,
   },
   {
-    id: "musango",
+    id: "org_musango",
+    slug: "musango-bus",
     name: "Musango Bus",
     shortName: "MB",
     rating: 4.5,
@@ -108,9 +118,11 @@ export const OPERATORS: Operator[] = [
     accentColor: "#7C3AED",
     verified: true,
     fleetSize: 28,
+    onlineTicketFeeMinor: 300,
   },
   {
-    id: "garant",
+    id: "org_garant",
+    slug: "garant-express",
     name: "Garant Express",
     shortName: "GX",
     rating: 4.6,
@@ -118,9 +130,11 @@ export const OPERATORS: Operator[] = [
     accentColor: "#DC2626",
     verified: true,
     fleetSize: 31,
+    onlineTicketFeeMinor: 300,
   },
   {
-    id: "mentravel",
+    id: "org_mentravel",
+    slug: "men-travel",
     name: "Men Travel",
     shortName: "MT",
     rating: 4.7,
@@ -128,6 +142,7 @@ export const OPERATORS: Operator[] = [
     accentColor: "#0F766E",
     verified: true,
     fleetSize: 22,
+    onlineTicketFeeMinor: 300,
   },
 ];
 
@@ -138,7 +153,7 @@ export const POPULAR_ROUTES: PopularRoute[] = [
     fromCityName: "Douala",
     toCityId: "yaounde",
     toCityName: "Yaoundé",
-    fromPriceXAF: 5000,
+    fromPriceMinor: 5000,
     durationMinutes: 215,
     dailyDepartures: 24,
   },
@@ -148,7 +163,7 @@ export const POPULAR_ROUTES: PopularRoute[] = [
     fromCityName: "Yaoundé",
     toCityId: "bafoussam",
     toCityName: "Bafoussam",
-    fromPriceXAF: 6500,
+    fromPriceMinor: 6500,
     durationMinutes: 270,
     dailyDepartures: 14,
   },
@@ -158,7 +173,7 @@ export const POPULAR_ROUTES: PopularRoute[] = [
     fromCityName: "Douala",
     toCityId: "bafoussam",
     toCityName: "Bafoussam",
-    fromPriceXAF: 5500,
+    fromPriceMinor: 5500,
     durationMinutes: 240,
     dailyDepartures: 16,
   },
@@ -168,7 +183,7 @@ export const POPULAR_ROUTES: PopularRoute[] = [
     fromCityName: "Douala",
     toCityId: "kribi",
     toCityName: "Kribi",
-    fromPriceXAF: 4500,
+    fromPriceMinor: 4500,
     durationMinutes: 165,
     dailyDepartures: 10,
   },
@@ -178,7 +193,7 @@ export const POPULAR_ROUTES: PopularRoute[] = [
     fromCityName: "Douala",
     toCityId: "buea",
     toCityName: "Buea",
-    fromPriceXAF: 2500,
+    fromPriceMinor: 2500,
     durationMinutes: 95,
     dailyDepartures: 20,
   },
@@ -188,13 +203,12 @@ export const POPULAR_ROUTES: PopularRoute[] = [
     fromCityName: "Yaoundé",
     toCityId: "bamenda",
     toCityName: "Bamenda",
-    fromPriceXAF: 8000,
+    fromPriceMinor: 8000,
     durationMinutes: 360,
     dailyDepartures: 8,
   },
 ];
 
-// Base route distance/price matrix (in XAF & minutes)
 const ROUTE_BASE: Record<string, { price: number; duration: number }> = {
   "douala-yaounde": { price: 5000, duration: 215 },
   "douala-bafoussam": { price: 5500, duration: 240 },
@@ -211,6 +225,17 @@ const ROUTE_BASE: Record<string, { price: number; duration: number }> = {
   "yaounde-garoua": { price: 16500, duration: 720 },
   "bafoussam-bamenda": { price: 3000, duration: 110 },
   "buea-limbe": { price: 1500, duration: 45 },
+};
+
+const CITY_CODES: Record<string, string> = {
+  douala: "DLA",
+  yaounde: "YAO",
+  bafoussam: "BFM",
+  bamenda: "BMD",
+  buea: "BUE",
+  limbe: "LMB",
+  kribi: "KBI",
+  garoua: "GOU",
 };
 
 function getRouteMetrics(fromId: string, toId: string): { price: number; duration: number } {
@@ -230,12 +255,22 @@ function hashString(str: string): number {
   return Math.abs(hash);
 }
 
-function addMinutesToTime(time: string, minsToAdd: number): string {
-  const [h, m] = time.split(":").map(Number);
-  const total = h * 60 + m + minsToAdd;
-  const newH = Math.floor((total % 1440) / 60);
-  const newM = total % 60;
-  return `${String(newH).padStart(2, "0")}:${String(newM).padStart(2, "0")}`;
+function buildIsoTimestamp(dateISO: string, hhmm: string): string {
+  // Cameroon is UTC+1 (WAT)
+  return new Date(`${dateISO}T${hhmm}:00+01:00`).toISOString();
+}
+
+function addMinutesIso(iso: string, minutes: number): string {
+  return new Date(new Date(iso).getTime() + minutes * 60 * 1000).toISOString();
+}
+
+function formatHHMMWat(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Africa/Douala",
+  }).format(new Date(iso));
 }
 
 const DEPARTURE_SLOTS: {
@@ -250,7 +285,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "06:00",
     operatorIdx: 0,
-    busClass: "VIP",
+    busClass: "vip",
     priceMult: 1.4,
     durOffset: -15,
     amenities: ["ac", "wifi", "usb", "reclining", "snacks"],
@@ -259,7 +294,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "07:15",
     operatorIdx: 1,
-    busClass: "Standard",
+    busClass: "standard",
     priceMult: 1.0,
     durOffset: 10,
     amenities: ["ac", "usb"],
@@ -268,7 +303,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "08:30",
     operatorIdx: 5,
-    busClass: "VIP",
+    busClass: "vip",
     priceMult: 1.5,
     durOffset: -20,
     amenities: ["ac", "wifi", "usb", "toilet", "reclining", "snacks"],
@@ -277,7 +312,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "10:00",
     operatorIdx: 2,
-    busClass: "Standard",
+    busClass: "standard",
     priceMult: 1.05,
     durOffset: 5,
     amenities: ["ac", "usb", "reclining"],
@@ -286,7 +321,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "12:30",
     operatorIdx: 3,
-    busClass: "Standard",
+    busClass: "standard",
     priceMult: 0.95,
     durOffset: 20,
     amenities: ["ac"],
@@ -295,7 +330,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "14:00",
     operatorIdx: 0,
-    busClass: "VIP",
+    busClass: "vip",
     priceMult: 1.35,
     durOffset: -10,
     amenities: ["ac", "wifi", "usb", "reclining"],
@@ -304,7 +339,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "16:30",
     operatorIdx: 4,
-    busClass: "Standard",
+    busClass: "standard",
     priceMult: 1.0,
     durOffset: 0,
     amenities: ["ac", "usb", "reclining"],
@@ -313,7 +348,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "19:00",
     operatorIdx: 1,
-    busClass: "VIP",
+    busClass: "vip",
     priceMult: 1.45,
     durOffset: -15,
     amenities: ["ac", "wifi", "usb", "toilet", "reclining"],
@@ -322,7 +357,7 @@ const DEPARTURE_SLOTS: {
   {
     time: "21:30",
     operatorIdx: 2,
-    busClass: "VIP",
+    busClass: "vip",
     priceMult: 1.3,
     durOffset: -5,
     amenities: ["ac", "usb", "reclining", "snacks"],
@@ -330,96 +365,180 @@ const DEPARTURE_SLOTS: {
   },
 ];
 
+export function resolveCityByIdOrName(query?: string): City | undefined {
+  if (!query) return undefined;
+  const norm = query
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return CITIES.find((c) => {
+    const cName = c.name
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    return c.id === norm || cName.includes(norm) || norm.includes(cName);
+  });
+}
+
 export function generateTripsForRoute(
   fromCityId: string,
   toCityId: string,
   date: string
-): Trip[] {
-  const fromCity = CITIES.find((c) => c.id === fromCityId) ?? CITIES[0];
+): OnlineTrip[] {
+  const fromCity = resolveCityByIdOrName(fromCityId) ?? CITIES[0];
   const toCity =
-    CITIES.find((c) => c.id === toCityId) ??
+    resolveCityByIdOrName(toCityId) ??
     CITIES.find((c) => c.id !== fromCity.id) ??
     CITIES[1];
 
   const base = getRouteMetrics(fromCity.id, toCity.id);
   const dateSeed = hashString(`${fromCity.id}-${toCity.id}-${date}`);
+  const dayOfWeek = new Date(`${date}T12:00:00`).getDay();
+  const dayPriceDelta =
+    dayOfWeek === 2 || dayOfWeek === 3
+      ? -500
+      : dayOfWeek === 5 || dayOfWeek === 0
+      ? 500
+      : 0;
+
+  const routeCode = `${CITY_CODES[fromCity.id] ?? "CM1"}-${CITY_CODES[toCity.id] ?? "CM2"}`;
 
   return DEPARTURE_SLOTS.map((slot, idx) => {
     const operator = OPERATORS[(slot.operatorIdx + (dateSeed % 2)) % OPERATORS.length];
-    const durationMinutes = Math.max(45, base.duration + slot.durOffset);
-    const rawPrice = Math.round((base.price * slot.priceMult) / 500) * 500;
-    const totalSeats = slot.busClass === "VIP" ? 36 : 45;
-    const seatsLeft = Math.max(2, ((dateSeed + idx * 7) % (totalSeats - 6)) + 2);
-    const boardingPoint = fromCity.stations[idx % fromCity.stations.length];
-    const dropoffPoint = toCity.stations[idx % toCity.stations.length];
-    const arrivalTime = addMinutesToTime(slot.time, durationMinutes);
-    const midTime = addMinutesToTime(slot.time, Math.floor(durationMinutes / 2));
+    const estimatedDurationMin = Math.max(45, base.duration + slot.durOffset);
+    const priceMinor = Math.max(
+      1500,
+      Math.round((base.price * slot.priceMult) / 500) * 500 + dayPriceDelta
+    );
+    const seatsTotal = slot.busClass === "vip" ? 36 : 45;
+    const seatsAvailable = Math.max(2, ((dateSeed + idx * 7) % (seatsTotal - 6)) + 2);
+    const originName = fromCity.stations[idx % fromCity.stations.length];
+    const destinationName = toCity.stations[idx % toCity.stations.length];
+    const departureAt = buildIsoTimestamp(date, slot.time);
+    const estimatedArrivalAt = addMinutesIso(departureAt, estimatedDurationMin);
+    const midTimeIso = addMinutesIso(departureAt, Math.floor(estimatedDurationMin / 2));
 
     return {
       id: `trip_${fromCity.id}_${toCity.id}_${date}_${idx}`,
-      operatorId: operator.id,
-      operator,
-      fromCityId: fromCity.id,
-      fromCityName: fromCity.name,
-      toCityId: toCity.id,
-      toCityName: toCity.name,
-      boardingPoint,
-      dropoffPoint,
-      date,
-      departureTime: slot.time,
-      arrivalTime,
-      durationMinutes,
+      organizationId: operator.id,
+      organizationName: operator.name,
+      organizationSlug: operator.slug,
+      routeId: `route_${fromCity.id}_${toCity.id}`,
+      routeName: `${fromCity.name} - ${toCity.name} Express`,
+      routeCode,
+      originName,
+      originCity: fromCity.name,
+      destinationName,
+      destinationCity: toCity.name,
+      departureAt,
+      estimatedArrivalAt,
+      estimatedDurationMin,
+      priceMinor,
+      currency: "XAF",
+      seatsTotal,
+      seatsAvailable,
+      status: "scheduled",
       busClass: slot.busClass,
-      priceXAF: rawPrice,
-      seatsLeft,
-      totalSeats,
       amenities: slot.amenities,
+
+      organizationShortName: operator.shortName,
+      organizationRating: operator.rating,
+      organizationReviewCount: operator.reviewCount,
+      organizationAccentColor: operator.accentColor,
       stops: [
-        { station: `${fromCity.name} — ${boardingPoint}`, time: slot.time, type: "boarding" },
-        ...(durationMinutes > 180
-          ? [{ station: "Edéa / Rest Stop (15 min)", time: midTime, type: "stop" as const }]
+        {
+          id: `stop_${idx}_0`,
+          station: `${fromCity.name}, ${originName}`,
+          time: formatHHMMWat(departureAt),
+          type: "boarding",
+        },
+        ...(estimatedDurationMin > 180
+          ? [
+              {
+                id: `stop_${idx}_1`,
+                station: "Edéa / Rest Stop (15 min)",
+                time: formatHHMMWat(midTimeIso),
+                type: "stop" as const,
+              },
+            ]
           : []),
-        { station: `${toCity.name} — ${dropoffPoint}`, time: arrivalTime, type: "dropoff" },
+        {
+          id: `stop_${idx}_2`,
+          station: `${toCity.name}, ${destinationName}`,
+          time: formatHHMMWat(estimatedArrivalAt),
+          type: "dropoff",
+        },
       ],
       luggagePolicy:
-        slot.busClass === "VIP"
+        slot.busClass === "vip"
           ? "1 carry-on + 2 checked bags (up to 30kg) included"
           : "1 carry-on + 1 checked bag (up to 20kg) included",
-      cancellationPolicy: "Free reschedule up to 2h before departure. 80% refund on cancellation.",
+      cancellationPolicy:
+        "Cancel online before departure to release your seats immediately.",
       busModel: slot.busModel,
-      layoutType: slot.busClass === "VIP" ? "2x2" : "2x3",
     };
   });
 }
 
-export function generateSeatMap(trip: Trip): Seat[] {
+export function generateSeatMapResponse(trip: OnlineTrip): OnlineSeatMapResponse {
   const seed = hashString(trip.id);
-  const is2x2 = trip.layoutType === "2x2";
-  const rows = is2x2 ? 9 : 9;
-  const cols = is2x2 ? [0, 1, 3, 4] : [0, 1, 3, 4, 5];
-  const letters = is2x2 ? ["A", "B", "C", "D"] : ["A", "B", "C", "D", "E"];
-  const seats: Seat[] = [];
+  const isVip = trip.busClass === "vip";
+  const rows = 9;
+  const columns = isVip ? 4 : 5;
+  const letters = isVip ? ["A", "B", "C", "D"] : ["A", "B", "C", "D", "E"];
+
+  const seats: LayoutSeat[] = [];
+  const occupiedSeats: string[] = [];
 
   for (let row = 1; row <= rows; row++) {
-    cols.forEach((col, cIdx) => {
-      const seatNum = `${row}${letters[cIdx]}`;
-      const r = (seed + row * 17 + cIdx * 31) % 100;
-      let status: Seat["status"] = "available";
-      if (r < 32) status = "taken";
-      else if (r < 38) status = "reserved";
+    for (let col = 1; col <= columns; col++) {
+      const seatNumber = `${row}${letters[col - 1]}`;
+      let type: LayoutSeat["type"] = "aisle";
+      if (col === 1 || col === columns) {
+        type = "window";
+      } else if (!isVip && col === 4) {
+        type = "middle";
+      }
 
       seats.push({
-        id: `${trip.id}_${seatNum}`,
-        number: seatNum,
+        number: seatNumber,
         row,
         col,
-        status,
-        isWindow: cIdx === 0 || cIdx === cols.length - 1,
+        type,
       });
-    });
+
+      const r = (seed + row * 17 + col * 31) % 100;
+      if (r < 34) {
+        occupiedSeats.push(seatNumber);
+      }
+    }
   }
 
-  return seats;
+  const seatsTotal = seats.length;
+  const seatsBooked = occupiedSeats.length;
+
+  return {
+    tripId: trip.id,
+    organizationId: trip.organizationId,
+    priceMinor: trip.priceMinor,
+    currency: trip.currency,
+    seatsTotal,
+    seatsBooked,
+    seatsAvailable: Math.max(0, seatsTotal - seatsBooked),
+    occupiedSeats,
+    layout: {
+      id: `layout_${trip.organizationId}_${isVip ? "2x2" : "2x3"}`,
+      organizationId: trip.organizationId,
+      name: isVip ? `2x2 - ${seatsTotal} seats` : `2x3 - ${seatsTotal} seats`,
+      totalSeats: seatsTotal,
+      rows,
+      columns,
+      seats,
+      createdAt: "2026-11-01T10:00:00.000Z",
+      updatedAt: "2026-11-01T10:00:00.000Z",
+    },
+  };
 }
 
 export function getExploreFromCity(fromCityId: string): ExploreDestination[] {
@@ -429,30 +548,124 @@ export function getExploreFromCity(fromCityId: string): ExploreDestination[] {
       cityId: city.id,
       cityName: city.name,
       region: city.region,
-      lowestPriceXAF: metrics.price,
+      lowestPriceMinor: metrics.price,
       durationMinutes: metrics.duration,
       operatorsCount: 3 + (hashString(city.id) % 4),
     };
   });
 }
 
-export function getInitialDemoBookings(): Booking[] {
+export function getInitialDemoBookings(): OnlineBookingDetail[] {
   const tomorrow = addDaysISO(getTodayISO(), 1);
   const sampleTrip = generateTripsForRoute("douala", "yaounde", tomorrow)[0];
+  const now = new Date().toISOString();
+  const serviceFeeMinor = DEFAULT_ONLINE_TICKET_FEE_MINOR * 2;
+  const totalMinor = sampleTrip.priceMinor * 2 + serviceFeeMinor;
+
   return [
     {
-      code: "BAY-8K4M2P",
-      trip: sampleTrip,
-      seats: ["3A", "3B"],
-      passenger: {
-        fullName: "Jean-Paul Kamga",
-        phone: "+237 677 123 456",
-        email: "jp.kamga@example.cm",
-      },
-      paymentMethod: "mtn_momo",
-      totalPaidXAF: sampleTrip.priceXAF * 2,
+      id: "bk_demo_001",
+      organizationId: sampleTrip.organizationId,
+      reference: "BK-8F3K2A",
+      customerId: "cust_demo_001",
+      soldAtLocationId: null,
+      soldByMemberId: null,
+      channel: "online",
       status: "confirmed",
-      createdAt: new Date().toISOString(),
+      totalMinor,
+      serviceFeeMinor,
+      discountMinor: 0,
+      currency: "XAF",
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      idempotencyKey: "idem-demo-8f3k2a",
+      cancelledAt: null,
+      cancelReason: null,
+      notes: "Window seat requested",
+      createdAt: now,
+      updatedAt: now,
+      customer: {
+        id: "cust_demo_001",
+        organizationId: sampleTrip.organizationId,
+        userId: null,
+        firstName: "Marie",
+        lastName: "Tchoupo",
+        email: "marie@example.com",
+        phone: "+237677123456",
+        nationality: "CM",
+        preferredLanguage: "fr",
+        isGuest: true,
+        isBlocked: false,
+      },
+      tickets: [
+        {
+          id: "tkt_demo_001",
+          organizationId: sampleTrip.organizationId,
+          bookingId: "bk_demo_001",
+          tripId: sampleTrip.id,
+          passengerId: "pax_demo_001",
+          seatNumber: "3A",
+          boardingStopId: null,
+          alightingStopId: null,
+          fareMinor: sampleTrip.priceMinor,
+          luggageCount: 1,
+          qrCode: "TKT-A1B2C3D4E5",
+          status: "valid",
+          checkedInAt: null,
+          checkedInByMemberId: null,
+          createdAt: now,
+          updatedAt: now,
+          passengerName: "Marie Tchoupo",
+          passengerPhone: "+237677123456",
+          departureAt: sampleTrip.departureAt,
+          routeName: sampleTrip.routeName,
+          routeCode: sampleTrip.routeCode,
+        },
+        {
+          id: "tkt_demo_002",
+          organizationId: sampleTrip.organizationId,
+          bookingId: "bk_demo_001",
+          tripId: sampleTrip.id,
+          passengerId: "pax_demo_002",
+          seatNumber: "3B",
+          boardingStopId: null,
+          alightingStopId: null,
+          fareMinor: sampleTrip.priceMinor,
+          luggageCount: 0,
+          qrCode: "TKT-F6G7H8J9K0",
+          status: "valid",
+          checkedInAt: null,
+          checkedInByMemberId: null,
+          createdAt: now,
+          updatedAt: now,
+          passengerName: "Paul Tchoupo",
+          passengerPhone: "+237677123456",
+          departureAt: sampleTrip.departureAt,
+          routeName: sampleTrip.routeName,
+          routeCode: sampleTrip.routeCode,
+        },
+      ],
+      payments: [
+        {
+          id: "pay_demo_001",
+          organizationId: sampleTrip.organizationId,
+          bookingId: "bk_demo_001",
+          locationId: null,
+          recordedByMemberId: null,
+          method: "mobile_money",
+          status: "paid",
+          amountMinor: totalMinor,
+          currency: "XAF",
+          provider: "mtn_momo",
+          providerReference: "ext_ref_8f3k2a",
+          idempotencyKey: "pay:idem-demo-8f3k2a",
+          failureReason: null,
+          metadata: {},
+          paidAt: now,
+          refundedMinor: 0,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
     },
   ];
 }

@@ -10,7 +10,7 @@ import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
 import { getTripById, getTripSeats } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
-import { formatDate, formatXAF } from "@/lib/utils";
+import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
 
 const SeatMap = dynamic(
   () => import("@/components/seat-map/SeatMap").then((m) => m.SeatMap),
@@ -57,28 +57,39 @@ export default function SeatSelectionPage({
     }
   }, [fetchedTrip, selectedTrip?.id, paxParam, setSelectedTrip]);
 
-  const { data: seats = [], isLoading: seatsLoading } = useQuery({
+  const { data: seatMap, isLoading: seatsLoading } = useQuery({
     queryKey: ["seats", trip?.id],
-    queryFn: () => getTripSeats(trip!),
+    queryFn: () => getTripSeats(trip!.id),
     enabled: Boolean(trip),
   });
 
   const targetPax = passengerCount || paxParam || 1;
   const remaining = Math.max(0, targetPax - selectedSeats.length);
-  const totalPrice = (trip?.priceXAF ?? 0) * selectedSeats.length;
+  const unitPrice = seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
+  const totalPrice = unitPrice * selectedSeats.length;
   const canContinue = selectedSeats.length === targetPax && Boolean(trip);
 
   const handleContinue = () => {
     if (!canContinue || !trip) return;
-    startHoldTimer();
+    startHoldTimer(15);
     router.push(`/${locale}/booking/${trip.id}/checkout`);
   };
+
+  const backDate = trip ? toISODateString(trip.departureAt) : "";
+  const shortName =
+    trip?.organizationShortName ||
+    (trip?.organizationName ?? "GO")
+      .split(" ")
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-36 pt-6 sm:px-6 lg:pb-16 lg:px-8">
       <div className="mb-4">
         <Link
-          href={`/${locale}/search?from=${trip?.fromCityId ?? "douala"}&to=${trip?.toCityId ?? "yaounde"}&date=${trip?.date ?? ""}&pax=${targetPax}`}
+          href={`/${locale}/search?from=${trip?.originCity.toLowerCase() ?? "douala"}&to=${trip?.destinationCity.toLowerCase() ?? "yaounde"}&date=${backDate}&pax=${targetPax}`}
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
@@ -100,12 +111,11 @@ export default function SeatSelectionPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
         {/* Seat Map */}
         <div>
-          {tripLoading || seatsLoading || !trip ? (
+          {tripLoading || seatsLoading || !trip || !seatMap ? (
             <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-muted/60" />
           ) : (
             <SeatMap
-              seats={seats}
-              layoutType={trip.layoutType}
+              seatMap={seatMap}
               selectedSeats={selectedSeats}
               onToggleSeat={toggleSeat}
             />
@@ -120,17 +130,20 @@ export default function SeatSelectionPage({
                 <div className="flex items-center gap-2.5 border-b border-border pb-4">
                   <span
                     className="flex h-10 w-10 items-center justify-center rounded-xl text-xs font-extrabold text-white"
-                    style={{ backgroundColor: trip.operator.accentColor }}
+                    style={{
+                      backgroundColor: trip.organizationAccentColor || "#3563FF",
+                    }}
                   >
-                    {trip.operator.shortName}
+                    {shortName}
                   </span>
                   <div>
                     <div className="text-sm font-bold text-foreground">
-                      {trip.fromCityName} → {trip.toCityName}
+                      {trip.originCity} → {trip.destinationCity}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {formatDate(trip.date, locale)} · {trip.departureTime} ·{" "}
-                      {trip.busClass}
+                      {formatDate(trip.departureAt, locale)} ·{" "}
+                      {formatTime(trip.departureAt, locale)} ·{" "}
+                      {trip.busClass.toUpperCase()}
                     </div>
                   </div>
                 </div>
@@ -147,7 +160,7 @@ export default function SeatSelectionPage({
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Fare</span>
                     <span className="tabular-nums text-foreground">
-                      {t("pricePerSeat", { price: formatXAF(trip.priceXAF, locale) })}
+                      {t("pricePerSeat", { price: formatXAF(unitPrice, locale) })}
                     </span>
                   </div>
                   <div className="flex items-center justify-between border-t border-border pt-3 text-base font-extrabold">

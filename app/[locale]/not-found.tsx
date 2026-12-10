@@ -17,7 +17,7 @@ export default function NotFound() {
         href="/en"
         className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary-500 px-6 text-sm font-semibold text-white hover:bg-primary-600"
       >
-        Back to Bayline Home
+        Back to Goyangi Home
       </Link>
     </main>
   );

@@ -27,7 +27,7 @@ export default function ShowcasePage() {
       <section className="bg-primary-600 text-white py-12">
         <div className="container">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">
-            Bayline Design System Showcase
+            Goyangi Design System Showcase
           </h1>
           <p className="text-xl text-primary-100">
             All components styled with our centralized design tokens

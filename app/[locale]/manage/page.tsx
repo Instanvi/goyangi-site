@@ -7,29 +7,30 @@ import { toast } from "sonner";
 import {
   MagnifyingGlass,
   Ticket,
-  CalendarBlank,
   XCircle,
   QrCode,
 } from "@phosphor-icons/react";
 import {
-  cancelBooking,
-  lookupBooking,
-  rescheduleBooking,
+  cancelOnlineBooking,
+  lookupOnlineBooking,
 } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
-import type { Booking } from "@/lib/types";
-import { addDaysISO, cn, formatDate, formatXAF } from "@/lib/utils";
+import type { OnlineBookingDetail } from "@/lib/types";
+import { cn, formatDate, formatTime, formatXAF, normalizePhone } from "@/lib/utils";
 
 export default function ManageBookingPage() {
   const t = useTranslations("manage");
   const locale = useLocale();
   const router = useRouter();
-  const { savedBookings, setLatestBooking } = useBookingStore();
+  const { savedBookings, setLatestBookingResponse, upsertSavedBooking } =
+    useBookingStore();
 
-  const [code, setCode] = useState("BAY-8K4M2P");
-  const [phone, setPhone] = useState("+237 677 123 456");
+  const [reference, setReference] = useState("BK-8F3K2A");
+  const [contact, setContact] = useState("+237677123456");
+  const [cancelReason, setCancelReason] = useState("");
   const [loading, setLoading] = useState(false);
-  const [booking, setBooking] = useState<Booking | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [booking, setBooking] = useState<OnlineBookingDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
 
   const handleLookup = async (e: React.FormEvent) => {
@@ -37,12 +38,21 @@ export default function ManageBookingPage() {
     setLoading(true);
     setNotFound(false);
     try {
-      // Check persisted store first, then API layer
-      const normCode = code.trim().toUpperCase();
-      const fromStore = savedBookings.find(
-        (b) => b.code.toUpperCase() === normCode
-      );
-      const found = fromStore ?? (await lookupBooking(code, phone));
+      const normRef = reference.trim().toUpperCase();
+      const normContact = contact.trim();
+      const fromStore = savedBookings.find((b) => {
+        if (b.reference.toUpperCase() !== normRef) return false;
+        if (!normContact) return true;
+        const emailMatch =
+          b.customer?.email?.toLowerCase() === normContact.toLowerCase();
+        const phoneMatch =
+          normalizePhone(b.customer?.phone ?? "") === normalizePhone(normContact);
+        return emailMatch || phoneMatch;
+      });
+
+      const found =
+        fromStore ?? (await lookupOnlineBooking(normRef, normContact));
+
       if (!found) {
         setBooking(null);
         setNotFound(true);
@@ -54,34 +64,56 @@ export default function ManageBookingPage() {
     }
   };
 
-  const handleReschedule = async () => {
-    if (!booking) return;
-    const nextDay = addDaysISO(booking.trip.date, 1);
-    const updated =
-      (await rescheduleBooking(booking.code, nextDay)) ?? {
-        ...booking,
-        trip: { ...booking.trip, date: nextDay },
-      };
-    setBooking(updated);
-    setLatestBooking(updated);
-    toast.success(t("rescheduleSuccess", { date: formatDate(nextDay, locale) }));
-  };
-
   const handleCancel = async () => {
     if (!booking) return;
-    const updated =
-      (await cancelBooking(booking.code)) ?? {
-        ...booking,
-        status: "cancelled" as const,
-      };
-    setBooking(updated);
-    setLatestBooking(updated);
-    toast.info(t("cancelConfirm"));
+    setCancelling(true);
+    try {
+      const contactValue =
+        contact.trim() ||
+        booking.customer?.phone ||
+        booking.customer?.email ||
+        "";
+      const updated =
+        (await cancelOnlineBooking(booking.reference, {
+          contact: contactValue,
+          reason: cancelReason.trim() || "Customer requested cancellation",
+        })) ?? {
+          ...booking,
+          status: "cancelled" as const,
+          cancelledAt: new Date().toISOString(),
+          cancelReason: cancelReason.trim() || "Customer requested cancellation",
+          tickets: booking.tickets.map((tk) => ({
+            ...tk,
+            status: "cancelled" as const,
+          })),
+        };
+      setBooking(updated);
+      upsertSavedBooking(updated);
+      toast.info(t("cancelConfirm"));
+    } finally {
+      setCancelling(false);
+    }
   };
 
-  const handleViewTicket = (b: Booking) => {
-    setLatestBooking(b);
-    router.push(`/${locale}/booking/${b.trip.id}/ticket`);
+  const handleViewTicket = (b: OnlineBookingDetail) => {
+    const tripId = b.tickets[0]?.tripId ?? "trip";
+    setLatestBookingResponse({
+      booking: b,
+      payment: null,
+      checkoutUrl: null,
+      instructions: null,
+    });
+    router.push(`/${locale}/booking/${tripId}/ticket`);
+  };
+
+  const statusBadge = (status: OnlineBookingDetail["status"]) => {
+    if (status === "confirmed") {
+      return "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300";
+    }
+    if (status === "pending") {
+      return "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300";
+    }
+    return "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300";
   };
 
   return (
@@ -101,17 +133,17 @@ export default function ManageBookingPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label
-              htmlFor="bookingCode"
+              htmlFor="bookingReference"
               className="mb-1.5 block text-sm font-semibold text-foreground"
             >
               {t("codeLabel")}
             </label>
             <input
-              id="bookingCode"
+              id="bookingReference"
               type="text"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder={t("codePlaceholder")}
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              placeholder="e.g. BK-8F3K2A"
               required
               className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base uppercase text-foreground outline-none focus:border-primary-500"
             />
@@ -119,19 +151,19 @@ export default function ManageBookingPage() {
 
           <div>
             <label
-              htmlFor="bookingPhone"
+              htmlFor="bookingContact"
               className="mb-1.5 block text-sm font-semibold text-foreground"
             >
-              {t("phoneLabel")}
+              Phone number or email
             </label>
             <input
-              id="bookingPhone"
-              type="tel"
-              inputMode="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              id="bookingContact"
+              type="text"
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              placeholder="+237677123456 or marie@example.com"
               required
-              className="tabular-nums min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
+              className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
             />
           </div>
         </div>
@@ -162,20 +194,20 @@ export default function ManageBookingPage() {
             <div className="flex items-center gap-2.5">
               <Ticket size={22} weight="duotone" className="text-primary-500" />
               <span className="tabular-nums font-heading text-lg font-extrabold text-foreground">
-                {booking.code}
+                {booking.reference}
               </span>
             </div>
             <span
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-bold",
-                booking.status === "confirmed"
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  : "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300"
+                "rounded-full px-3 py-1 text-xs font-bold capitalize",
+                statusBadge(booking.status)
               )}
             >
               {booking.status === "confirmed"
                 ? t("statusConfirmed")
-                : t("statusCancelled")}
+                : booking.status === "cancelled"
+                ? t("statusCancelled")
+                : booking.status}
             </span>
           </div>
 
@@ -183,28 +215,52 @@ export default function ManageBookingPage() {
             <div>
               <div className="text-xs text-muted-foreground">Route</div>
               <div className="font-bold text-foreground">
-                {booking.trip.fromCityName} → {booking.trip.toCityName}
+                {booking.tickets[0]?.routeName ?? "Intercity Bus"}
               </div>
             </div>
             <div>
               <div className="text-xs text-muted-foreground">Departure</div>
               <div className="tabular-nums font-bold text-foreground">
-                {formatDate(booking.trip.date, locale)} · {booking.trip.departureTime}
+                {booking.tickets[0]?.departureAt
+                  ? `${formatDate(booking.tickets[0].departureAt, locale)} · ${formatTime(booking.tickets[0].departureAt, locale)}`
+                  : formatDate(booking.createdAt, locale)}
               </div>
             </div>
             <div>
               <div className="text-xs text-muted-foreground">Passenger & Seats</div>
               <div className="font-bold text-foreground">
-                {booking.passenger.fullName} · Seats {booking.seats.join(", ")}
+                {booking.customer
+                  ? `${booking.customer.firstName} ${booking.customer.lastName}`
+                  : booking.tickets[0]?.passengerName}{" "}
+                · Seats {booking.tickets.map((tk) => tk.seatNumber).join(", ")}
               </div>
             </div>
             <div>
-              <div className="text-xs text-muted-foreground">Total Paid</div>
+              <div className="text-xs text-muted-foreground">Total</div>
               <div className="tabular-nums font-bold text-primary-600 dark:text-primary-400">
-                {formatXAF(booking.totalPaidXAF, locale)}
+                {formatXAF(booking.totalMinor, locale)}
               </div>
             </div>
           </div>
+
+          {(booking.status === "confirmed" || booking.status === "pending") && (
+            <div className="mt-4 border-t border-border pt-4">
+              <label
+                htmlFor="cancelReason"
+                className="mb-1 block text-xs font-semibold text-muted-foreground"
+              >
+                Cancellation reason (optional)
+              </label>
+              <input
+                id="cancelReason"
+                type="text"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="e.g. Change of travel plans"
+                className="min-h-[42px] w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary-500"
+              />
+            </div>
+          )}
 
           <div className="mt-5 flex flex-wrap gap-2.5 border-t border-border pt-4">
             <button
@@ -216,25 +272,16 @@ export default function ManageBookingPage() {
               {t("viewTicket")}
             </button>
 
-            {booking.status === "confirmed" && (
-              <>
-                <button
-                  type="button"
-                  onClick={handleReschedule}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-muted"
-                >
-                  <CalendarBlank size={16} />
-                  {t("reschedule")} (+1 day)
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
-                >
-                  <XCircle size={16} />
-                  {t("cancel")}
-                </button>
-              </>
+            {(booking.status === "confirmed" || booking.status === "pending") && (
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={handleCancel}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+              >
+                <XCircle size={16} />
+                {t("cancel")}
+              </button>
             )}
           </div>
         </div>
@@ -249,16 +296,18 @@ export default function ManageBookingPage() {
           <div className="mt-3 space-y-3">
             {savedBookings.map((b) => (
               <div
-                key={b.code}
+                key={b.reference}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4"
               >
                 <div>
                   <div className="tabular-nums text-sm font-bold text-foreground">
-                    {b.code} · {b.trip.fromCityName} → {b.trip.toCityName}
+                    {b.reference} · {b.tickets[0]?.routeName ?? "Intercity Bus"}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {formatDate(b.trip.date, locale)} · {b.trip.departureTime} · Seats{" "}
-                    {b.seats.join(", ")}
+                    {b.tickets[0]?.departureAt
+                      ? `${formatDate(b.tickets[0].departureAt, locale)} · ${formatTime(b.tickets[0].departureAt, locale)}`
+                      : formatDate(b.createdAt, locale)}{" "}
+                    · Seats {b.tickets.map((tk) => tk.seatNumber).join(", ")}
                   </div>
                 </div>
                 <button

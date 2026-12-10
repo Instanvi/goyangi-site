@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Command } from "cmdk";
 import { Drawer } from "vaul";
 import { MapPin, Check, MagnifyingGlass } from "@phosphor-icons/react";
@@ -27,7 +27,16 @@ export function CityCombobox({
   compact = false,
 }: CityComboboxProps) {
   const [open, setOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
   const selectedCity = cities.find((c) => c.id === value);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const handleSelect = (cityId: string) => {
     onChange(cityId);
@@ -35,16 +44,16 @@ export function CityCombobox({
   };
 
   const listContent = (
-    <Command className="flex flex-col overflow-hidden rounded-xl bg-popover text-popover-foreground">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-        <MagnifyingGlass size={18} className="shrink-0 text-muted-foreground" />
+    <Command className="flex flex-col overflow-hidden rounded-lg bg-popover text-popover-foreground">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <MagnifyingGlass size={16} className="shrink-0 text-muted-foreground" />
         <Command.Input
           placeholder={placeholder}
-          className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
+          className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
-      <Command.List className="max-h-72 overflow-y-auto p-1.5">
-        <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
+      <Command.List className="max-h-64 overflow-y-auto p-1">
+        <Command.Empty className="py-5 text-center text-xs text-muted-foreground">
           No city found.
         </Command.Empty>
         {cities
@@ -57,7 +66,7 @@ export function CityCombobox({
                 value={`${city.name} ${city.region} ${city.stations.join(" ")}`}
                 onSelect={() => handleSelect(city.id)}
                 className={cn(
-                  "flex min-h-[48px] cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left transition-colors aria-selected:bg-primary-50 dark:aria-selected:bg-primary-950/60",
+                  "flex min-h-[42px] cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left transition-colors aria-selected:bg-primary-50 dark:aria-selected:bg-primary-950/60",
                   isSelected && "bg-primary-50/70 dark:bg-primary-950/40"
                 )}
               >
@@ -74,7 +83,7 @@ export function CityCombobox({
                 </div>
                 {isSelected && (
                   <Check
-                    size={18}
+                    size={16}
                     weight="bold"
                     className="shrink-0 text-primary-600 dark:text-primary-400"
                   />
@@ -88,60 +97,59 @@ export function CityCombobox({
 
   return (
     <div className="relative w-full">
-      {/* Desktop Popover Trigger */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={label}
         className={cn(
-          "flex w-full items-center gap-3 rounded-xl border border-border bg-background text-left transition-colors hover:border-primary-400 focus-visible:border-primary-500",
-          compact ? "min-h-[48px] px-3 py-2" : "min-h-[58px] px-3.5 py-2.5"
+          "flex w-full items-center gap-2.5 rounded-lg border border-border bg-background text-left transition-colors hover:border-primary-400 focus-visible:border-primary-500",
+          compact ? "min-h-[44px] px-3 py-1.5" : "min-h-[52px] px-3 py-2 md:min-h-[48px]"
         )}
       >
         <MapPin
-          size={20}
+          size={18}
           weight={selectedCity ? "duotone" : "regular"}
           className="shrink-0 text-primary-500"
           aria-hidden="true"
         />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             {label}
           </div>
-          <div className="truncate text-sm font-semibold text-foreground sm:text-base">
+          <div className="truncate text-sm font-semibold text-foreground">
             {selectedCity ? selectedCity.name : placeholder}
           </div>
         </div>
       </button>
 
       {/* Desktop Dropdown */}
-      {open && (
+      {isDesktop && open && (
         <>
           <div
-            className="fixed inset-0 z-40 hidden md:block"
+            className="fixed inset-0 z-40"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute left-0 top-full z-50 mt-2 hidden w-80 rounded-2xl border border-border bg-popover shadow-xl md:block">
+          <div className="absolute left-0 top-full z-50 mt-1.5 w-72 rounded-lg border border-border bg-popover shadow-xl">
             {listContent}
           </div>
         </>
       )}
 
       {/* Mobile Vaul Bottom Sheet */}
-      <div className="md:hidden">
+      {!isDesktop && (
         <Drawer.Root open={open} onOpenChange={setOpen}>
           <Drawer.Portal>
             <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs" />
-            <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl bg-popover p-4 shadow-2xl">
-              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-neutral-300 dark:bg-neutral-700" />
-              <Drawer.Title className="mb-3 font-heading text-base font-bold text-foreground">
+            <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col rounded-t-xl bg-popover p-4 shadow-2xl">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700" />
+              <Drawer.Title className="mb-3 font-heading text-sm font-bold text-foreground">
                 {label}
               </Drawer.Title>
               {listContent}
             </Drawer.Content>
           </Drawer.Portal>
         </Drawer.Root>
-      </div>
+      )}
     </div>
   );
 }

@@ -1,34 +1,28 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-/**
- * Combines class names with tailwind-merge for proper Tailwind CSS class merging
- */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 /**
- * Format currency in Central African CFA Franc (XAF)
+ * Format minor units in Central African CFA Franc (XAF)
  */
-export function formatXAF(amount: number, locale: string = "en"): string {
+export function formatXAF(amountMinor: number, locale: string = "en"): string {
   const intlLocale = locale === "fr" ? "fr-CM" : "en-CM";
   try {
     return new Intl.NumberFormat(intlLocale, {
       style: "currency",
       currency: "XAF",
       maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(amountMinor);
   } catch {
-    return `XAF ${Math.round(amount).toLocaleString("en-US")}`;
+    return `XAF ${Math.round(amountMinor).toLocaleString("en-US")}`;
   }
 }
 
-/**
- * Backward-compatible alias for formatXAF
- */
-export function formatCurrency(amount: number, locale: string = "en"): string {
-  return formatXAF(amount, locale);
+export function formatCurrency(amountMinor: number, locale: string = "en"): string {
+  return formatXAF(amountMinor, locale);
 }
 
 /**
@@ -52,7 +46,7 @@ export function formatDate(
 }
 
 /**
- * Format time based on locale
+ * Extract 24-hour HH:mm from an ISO 8601 timestamp or pass through HH:mm
  */
 export function formatTime(date: Date | string, locale: string = "en"): string {
   if (typeof date === "string" && /^\d{2}:\d{2}$/.test(date)) {
@@ -64,7 +58,16 @@ export function formatTime(date: Date | string, locale: string = "en"): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
+    timeZone: "Africa/Douala",
   }).format(dateObj);
+}
+
+/**
+ * Extract YYYY-MM-DD from an ISO timestamp
+ */
+export function toISODateString(isoTimestamp: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(isoTimestamp)) return isoTimestamp;
+  return isoTimestamp.slice(0, 10);
 }
 
 /**
@@ -93,40 +96,49 @@ export function isValidCameroonPhone(phone: string): boolean {
   return /^(\+237|237)?6[256789]\d{7}$/.test(cleaned);
 }
 
-/**
- * Format Cameroon phone number
- */
-export function formatCameroonPhone(phone: string): string {
+export function normalizePhone(phone: string): string {
   const digits = phone.replace(/\D/g, "");
-  const local = digits.startsWith("237") ? digits.slice(3) : digits;
-  if (local.length === 9) {
-    return `+237 ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
-  }
-  return phone;
+  if (digits.startsWith("237") && digits.length === 12) return `+${digits}`;
+  if (digits.length === 9 && digits.startsWith("6")) return `+237${digits}`;
+  return phone.trim();
 }
 
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-export function debounce<T extends (...args: never[]) => unknown>(
-  func: T,
-  wait: number
-): (...args: Parameters<T>) => void {
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-  return (...args: Parameters<T>) => {
-    if (timeout) clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
-  };
-}
-
-export function generateBookingCode(): string {
+/**
+ * Generate backend-matching booking reference: BK-XXXXXX
+ */
+export function generateBookingReference(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "BAY-";
+  let code = "BK-";
   for (let i = 0; i < 6; i++) {
     code += chars[Math.floor(Math.random() * chars.length)];
   }
   return code;
+}
+
+/**
+ * Generate backend-matching ticket QR code: TKT-XXXXXXXXXX
+ */
+export function generateTicketQrCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
+  let code = "TKT-";
+  for (let i = 0; i < 10; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+/**
+ * Generate client idempotency key per checkout attempt
+ */
+export function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `idem-${crypto.randomUUID()}`;
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function getTodayISO(): string {

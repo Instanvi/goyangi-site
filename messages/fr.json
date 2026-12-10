@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "Bayline",
+    "name": "Goyangi",
     "tagline": "Réservation de bus interurbains rapide et fiable au Cameroun"
   },
   "nav": {
@@ -39,7 +39,7 @@
     "departingFrom": "Au départ de",
     "operatorsTitle": "Agences partenaires vérifiées",
     "operatorsSubtitle": "Des transporteurs fiables avec disponibilité des sièges en temps réel",
-    "whyTitle": "Pourquoi voyager avec Bayline",
+    "whyTitle": "Pourquoi voyager avec Goyangi",
     "whySubtitle": "Pensé pour la rapidité, la transparence des prix et un embarquement serein",
     "why1Title": "Plan de sièges en direct",
     "why1Desc": "Visualisez les places libres en temps réel et choisissez votre siège fenêtre ou couloir.",
@@ -53,7 +53,15 @@
     "reviewsSubtitle": "Avis vérifiés de passagers réguliers",
     "whatsappCtaTitle": "Besoin d'aide ou envie de réserver sur WhatsApp ?",
     "whatsappCtaSubtitle": "Notre équipe au Cameroun vous répond en quelques minutes, 7j/7.",
-    "whatsappCtaButton": "Discuter sur WhatsApp"
+    "whatsappCtaButton": "Discuter sur WhatsApp",
+    "appBadge": "Application mobile Goyangi",
+    "appTitle": "Réservez plus vite et embarquez hors ligne avec l'app Goyangi",
+    "appSubtitle": "Gardez votre QR billet sur votre téléphone, recevez les alertes de départ en direct et payez en un geste par MTN MoMo ou Orange Money.",
+    "appBullet1": "E-billets QR accessibles hors ligne à la gare routière",
+    "appBullet2": "Notifications d'embarquement et de départ en temps réel",
+    "appBullet3": "Profil passager enregistré pour réserver en 15 secondes",
+    "appStoreSub": "Télécharger dans l'",
+    "playStoreSub": "Disponible sur"
   },
   "search": {
     "editSearch": "Modifier",
@@ -66,9 +74,9 @@
     "clearFilters": "Réinitialiser",
     "applyFilters": "Appliquer ({count} résultats)",
     "departureTime": "Heure de départ",
-    "morning": "Matin (05h00–11h59)",
-    "afternoon": "Après-midi (12h00–17h59)",
-    "evening": "Soir (18h00–23h59)",
+    "morning": "Matin (05h00 - 11h59)",
+    "afternoon": "Après-midi (12h00 - 17h59)",
+    "evening": "Soir (18h00 - 23h59)",
     "busClass": "Classe",
     "vip": "VIP",
     "standard": "Standard",
@@ -170,12 +178,12 @@
   },
   "manage": {
     "title": "Gérer ma réservation",
-    "subtitle": "Saisissez votre code Bayline et votre numéro de téléphone pour consulter, modifier ou annuler.",
+    "subtitle": "Saisissez votre code Goyangi et votre numéro de téléphone pour consulter, modifier ou annuler.",
     "codeLabel": "Code de réservation",
-    "codePlaceholder": "ex. BAY-8K4M2P",
-    "phoneLabel": "Numéro de téléphone",
+    "codePlaceholder": "ex. BK-8F3K2A",
+    "phoneLabel": "Numéro de téléphone ou email",
     "lookupCta": "Rechercher",
-    "demoHint": "Code démo : BAY-8K4M2P avec +237 677 123 456",
+    "demoHint": "Code démo : BK-8F3K2A avec +237677123456 ou marie@example.com",
     "notFound": "Aucune réservation trouvée avec ce code et ce numéro.",
     "statusConfirmed": "Confirmé",
     "statusCancelled": "Annulé",
@@ -187,18 +195,18 @@
   },
   "help": {
     "title": "Aide & Support",
-    "subtitle": "Réponses aux questions fréquentes sur la réservation avec Bayline",
+    "subtitle": "Réponses aux questions fréquentes sur la réservation avec Goyangi",
     "contactTitle": "Encore besoin d'aide ?",
     "contactSubtitle": "Contactez notre support à Douala & Yaoundé",
     "whatsapp": "WhatsApp : +237 670 000 111",
     "phone": "Appel : +237 699 000 222",
-    "email": "Email : support@bayline.cm"
+    "email": "Email : support@goyangi.cm"
   },
   "footer": {
     "description": "Réservation de bus interurbains rapide et transparente au Cameroun. Comparez les agences, choisissez votre siège et embarquez avec un QR code.",
     "popularRoutes": "Trajets populaires",
     "company": "Entreprise",
     "support": "Support",
-    "copyright": "© {year} Bayline Cameroun. Tous droits réservés."
+    "copyright": "© {year} Goyangi Cameroun. Tous droits réservés."
   }
 }

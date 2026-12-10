@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "Bayline",
+    "name": "Goyangi",
     "tagline": "Fast, trusted intercity bus booking across Cameroon"
   },
   "nav": {
@@ -39,12 +39,12 @@
     "departingFrom": "Departing from",
     "operatorsTitle": "Trusted bus operators",
     "operatorsSubtitle": "Verified Cameroon agencies with live seat availability",
-    "whyTitle": "Why travel with Bayline",
+    "whyTitle": "Why travel with Goyangi",
     "whySubtitle": "Built for speed, price clarity, and stress-free boarding",
     "why1Title": "Live seat maps",
     "why1Desc": "See available seats in real time and pick your exact window or aisle spot before paying.",
     "why2Title": "MTN MoMo & Orange Money",
-    "why2Desc": "Pay securely with mobile money or card. No hidden fees — the price you see is final.",
+    "why2Desc": "Pay securely with mobile money or card. No hidden fees, the price you see is final.",
     "why3Title": "Instant WhatsApp e-ticket",
     "why3Desc": "Get your QR boarding pass immediately on screen and shareable to WhatsApp in one tap.",
     "why4Title": "Easy trip changes",
@@ -53,7 +53,15 @@
     "reviewsSubtitle": "Real feedback from daily commuters and weekend travelers",
     "whatsappCtaTitle": "Need help or prefer booking on WhatsApp?",
     "whatsappCtaSubtitle": "Our Cameroon support team replies in minutes, 7 days a week.",
-    "whatsappCtaButton": "Chat on WhatsApp"
+    "whatsappCtaButton": "Chat on WhatsApp",
+    "appBadge": "Goyangi Mobile App",
+    "appTitle": "Book faster and board offline with the Goyangi app",
+    "appSubtitle": "Carry your QR boarding pass everywhere, get instant departure reminders, and pay in one tap with MTN MoMo or Orange Money.",
+    "appBullet1": "Offline QR tickets, no mobile data needed at the bus station",
+    "appBullet2": "Live boarding & departure notifications for Cameroon routes",
+    "appBullet3": "Saved passenger details for 15-second repeat bookings",
+    "appStoreSub": "Download on the",
+    "playStoreSub": "Get it on"
   },
   "search": {
     "editSearch": "Edit search",
@@ -66,9 +74,9 @@
     "clearFilters": "Reset",
     "applyFilters": "Apply ({count} results)",
     "departureTime": "Departure time",
-    "morning": "Morning (05:00–11:59)",
-    "afternoon": "Afternoon (12:00–17:59)",
-    "evening": "Evening (18:00–23:59)",
+    "morning": "Morning (05:00 - 11:59)",
+    "afternoon": "Afternoon (12:00 - 17:59)",
+    "evening": "Evening (18:00 - 23:59)",
     "busClass": "Bus class",
     "vip": "VIP",
     "standard": "Standard",
@@ -170,12 +178,12 @@
   },
   "manage": {
     "title": "Manage your booking",
-    "subtitle": "Enter your Bayline booking code and phone number to view, reschedule, or cancel.",
+    "subtitle": "Enter your Goyangi booking code and phone number to view, reschedule, or cancel.",
     "codeLabel": "Booking code",
-    "codePlaceholder": "e.g. BAY-8K4M2P",
-    "phoneLabel": "Phone number",
+    "codePlaceholder": "e.g. BK-8F3K2A",
+    "phoneLabel": "Phone number or email",
     "lookupCta": "Find booking",
-    "demoHint": "Demo code: BAY-8K4M2P with +237 677 123 456",
+    "demoHint": "Demo code: BK-8F3K2A with +237677123456 or marie@example.com",
     "notFound": "No booking found with that code and phone number.",
     "statusConfirmed": "Confirmed",
     "statusCancelled": "Cancelled",
@@ -187,18 +195,18 @@
   },
   "help": {
     "title": "Help & Support",
-    "subtitle": "Answers to common questions about booking buses on Bayline",
+    "subtitle": "Answers to common questions about booking buses on Goyangi",
     "contactTitle": "Still need help?",
     "contactSubtitle": "Reach our Douala & Yaoundé support desk",
     "whatsapp": "WhatsApp: +237 670 000 111",
     "phone": "Call: +237 699 000 222",
-    "email": "Email: support@bayline.cm"
+    "email": "Email: support@goyangi.cm"
   },
   "footer": {
     "description": "Fast, transparent intercity bus booking across Cameroon. Compare operators, pick your seat, and board with a QR pass.",
     "popularRoutes": "Popular routes",
     "company": "Company",
     "support": "Support",
-    "copyright": "© {year} Bayline Cameroon. All rights reserved."
+    "copyright": "© {year} Goyangi Cameroon. All rights reserved."
   }
 }

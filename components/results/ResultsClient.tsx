@@ -1,16 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { Drawer } from "vaul";
 import {
+  CaretLeft,
+  CaretRight,
   Funnel,
   ArrowCounterClockwise,
   WarningCircle,
   Bus,
+  LockSimple,
 } from "@phosphor-icons/react";
 import { getDatePrices, searchTrips } from "@/lib/api/trips";
 import { SearchCard } from "@/components/search/SearchCard";
@@ -21,15 +25,16 @@ import type {
   BusClass,
   City,
   DeparturePeriod,
+  OnlineTrip,
   Operator,
   SortOption,
-  Trip,
 } from "@/lib/types";
 import {
   addDaysISO,
   cn,
   formatDate,
   formatDuration,
+  formatTime,
   formatXAF,
   getTodayISO,
 } from "@/lib/utils";
@@ -51,26 +56,49 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
     "date",
     parseAsString.withDefault(getTodayISO())
   );
+  const [returnDate, setReturnDate] = useQueryState(
+    "returnDate",
+    parseAsString.withDefault("")
+  );
+  const [tripType, setTripType] = useQueryState(
+    "tripType",
+    parseAsString.withDefault("one-way")
+  );
   const [pax, setPax] = useQueryState("pax", parseAsInteger.withDefault(1));
   const [sort, setSort] = useQueryState("sort", parseAsString.withDefault("best"));
+  const [operatorParam] = useQueryState("operator", parseAsString.withDefault(""));
 
-  // Local instant filters
   const [selectedPeriods, setSelectedPeriods] = useState<DeparturePeriod[]>([]);
   const [selectedClasses, setSelectedClasses] = useState<BusClass[]>([]);
-  const [selectedOperators, setSelectedOperators] = useState<string[]>([]);
+  const [selectedOperators, setSelectedOperators] = useState<string[]>(
+    operatorParam ? [operatorParam] : []
+  );
   const [selectedAmenities, setSelectedAmenities] = useState<Amenity[]>([]);
   const [maxPrice, setMaxPrice] = useState<number>(25000);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  const fromCity = cities.find((c) => c.id === from) ?? cities[0];
+  const toCity = cities.find((c) => c.id === to) ?? cities[1];
+
   const {
-    data: trips = [],
+    data: tripsResponse,
     isLoading,
     isError,
     refetch,
   } = useQuery({
     queryKey: ["trips", from, to, date, pax],
-    queryFn: () => searchTrips({ from, to, date, pax }),
+    queryFn: () =>
+      searchTrips({
+        originCity: fromCity.name,
+        destinationCity: toCity.name,
+        dateFrom: `${date}T00:00:00Z`,
+        dateTo: `${date}T23:59:59Z`,
+        page: 1,
+        limit: 50,
+      }),
   });
+
+  const trips = tripsResponse?.data ?? [];
 
   const { data: datePrices = [] } = useQuery({
     queryKey: ["datePrices", from, to, date],
@@ -98,7 +126,8 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
 
   const filteredTrips = useMemo(() => {
     return trips.filter((trip) => {
-      const hour = Number(trip.departureTime.split(":")[0]);
+      const depTimeStr = formatTime(trip.departureAt, "en");
+      const hour = Number(depTimeStr.split(":")[0]);
       if (selectedPeriods.length > 0) {
         const period: DeparturePeriod =
           hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
@@ -109,7 +138,8 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
       }
       if (
         selectedOperators.length > 0 &&
-        !selectedOperators.includes(trip.operatorId)
+        !selectedOperators.includes(trip.organizationId) &&
+        !selectedOperators.includes(trip.organizationSlug)
       ) {
         return false;
       }
@@ -119,7 +149,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
       ) {
         return false;
       }
-      if (trip.priceXAF > maxPrice) return false;
+      if (trip.priceMinor > maxPrice) return false;
       return true;
     });
   }, [
@@ -134,19 +164,20 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
   const sortedTrips = useMemo(() => {
     const copy = [...filteredTrips];
     if (sort === "cheapest") {
-      copy.sort((a, b) => a.priceXAF - b.priceXAF);
+      copy.sort((a, b) => a.priceMinor - b.priceMinor);
     } else if (sort === "fastest") {
-      copy.sort((a, b) => a.durationMinutes - b.durationMinutes);
+      copy.sort((a, b) => a.estimatedDurationMin - b.estimatedDurationMin);
     } else if (sort === "earliest") {
-      copy.sort((a, b) => a.departureTime.localeCompare(b.departureTime));
+      copy.sort((a, b) => a.departureAt.localeCompare(b.departureAt));
     } else {
-      // Best: balanced score of price, duration, and rating
       copy.sort(
         (a, b) =>
-          a.priceXAF / 1000 +
-          a.durationMinutes / 60 -
-          a.operator.rating -
-          (b.priceXAF / 1000 + b.durationMinutes / 60 - b.operator.rating)
+          a.priceMinor / 1000 +
+          a.estimatedDurationMin / 60 -
+          (a.organizationRating ?? 4.5) -
+          (b.priceMinor / 1000 +
+            b.estimatedDurationMin / 60 -
+            (b.organizationRating ?? 4.5))
       );
     }
     return copy;
@@ -155,8 +186,8 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
   const cheapestPrice = useMemo(
     () =>
       filteredTrips.reduce(
-        (min, t) => Math.min(min, t.priceXAF),
-        filteredTrips[0]?.priceXAF ?? 0
+        (min, trip) => Math.min(min, trip.priceMinor),
+        filteredTrips[0]?.priceMinor ?? 0
       ),
     [filteredTrips]
   );
@@ -164,89 +195,116 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
   const fastestDuration = useMemo(
     () =>
       filteredTrips.reduce(
-        (min, t) => Math.min(min, t.durationMinutes),
-        filteredTrips[0]?.durationMinutes ?? 0
+        (min, trip) => Math.min(min, trip.estimatedDurationMin),
+        filteredTrips[0]?.estimatedDurationMin ?? 0
       ),
     [filteredTrips]
   );
 
   const sortSummary = useMemo(() => {
-    const byCheapest = [...filteredTrips].sort((a, b) => a.priceXAF - b.priceXAF)[0];
+    const byCheapest = [...filteredTrips].sort((a, b) => a.priceMinor - b.priceMinor)[0];
     const byFastest = [...filteredTrips].sort(
-      (a, b) => a.durationMinutes - b.durationMinutes
+      (a, b) => a.estimatedDurationMin - b.estimatedDurationMin
     )[0];
     const byEarliest = [...filteredTrips].sort((a, b) =>
-      a.departureTime.localeCompare(b.departureTime)
+      a.departureAt.localeCompare(b.departureAt)
     )[0];
-    const byBest = sortedTrips[0];
     return {
-      best: byBest,
+      best: sortedTrips[0],
       cheapest: byCheapest,
       fastest: byFastest,
       earliest: byEarliest,
     };
   }, [filteredTrips, sortedTrips]);
 
-  const handleSelectTrip = (trip: Trip) => {
+  const handleSelectTrip = (trip: OnlineTrip) => {
     setSelectedTrip(trip, pax);
     router.push(`/${locale}/booking/${trip.id}/seats?pax=${pax}`);
   };
 
   const filterPanel = (
-    <div className="space-y-6">
-      {/* Departure Time */}
+    <div className="space-y-5">
+      {/* Operators */}
       <div>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {t("departureTime")}
-        </h3>
-        <div className="mt-2.5 space-y-2">
-          {(["morning", "afternoon", "evening"] as DeparturePeriod[]).map((p) => (
+        <h3 className="text-xs font-bold text-foreground">{t("operator")}</h3>
+        <div className="mt-2 space-y-1.5">
+          {operators.map((op) => (
             <label
-              key={p}
-              className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-foreground"
+              key={op.id}
+              className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground"
             >
               <input
                 type="checkbox"
-                checked={selectedPeriods.includes(p)}
-                onChange={() => toggleItem(selectedPeriods, p, setSelectedPeriods)}
-                className="h-4 w-4 rounded accent-primary-500"
+                checked={
+                  selectedOperators.includes(op.id) ||
+                  selectedOperators.includes(op.slug)
+                }
+                onChange={() => toggleItem(selectedOperators, op.id, setSelectedOperators)}
+                className="h-4 w-4 rounded border-border accent-primary-500"
               />
-              <span>{t(p)}</span>
+              <span>{op.name}</span>
             </label>
           ))}
         </div>
       </div>
 
-      {/* Bus Class */}
-      <div>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {t("busClass")}
-        </h3>
-        <div className="mt-2.5 flex gap-2">
-          {(["VIP", "Standard"] as BusClass[]).map((cls) => (
-            <button
-              key={cls}
-              type="button"
-              onClick={() => toggleItem(selectedClasses, cls, setSelectedClasses)}
-              className={cn(
-                "min-h-[40px] flex-1 rounded-xl border text-sm font-semibold transition-colors",
-                selectedClasses.includes(cls)
-                  ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
-                  : "border-border bg-background text-foreground hover:bg-muted"
-              )}
+      {/* Departure Time */}
+      <div className="border-t border-border pt-4">
+        <h3 className="text-xs font-bold text-foreground">{t("departureTime")}</h3>
+        <div className="mt-2 space-y-1.5">
+          {(["morning", "afternoon", "evening"] as DeparturePeriod[]).map((p) => {
+            const active = selectedPeriods.includes(p);
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => toggleItem(selectedPeriods, p, setSelectedPeriods)}
+                className={cn(
+                  "flex min-h-[36px] w-full items-center justify-between rounded-lg border px-3 text-left text-xs font-medium transition-colors",
+                  active
+                    ? "border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span>{t(p)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Seat / Bus Class */}
+      <div className="border-t border-border pt-4">
+        <h3 className="text-xs font-bold text-foreground">{t("busClass")}</h3>
+        <div className="mt-2 space-y-1.5">
+          {(
+            [
+              { value: "standard", label: "Standard" },
+              { value: "vip", label: "VIP" },
+            ] as { value: BusClass; label: string }[]
+          ).map((cls) => (
+            <label
+              key={cls.value}
+              className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground"
             >
-              {cls}
-            </button>
+              <input
+                type="checkbox"
+                checked={selectedClasses.includes(cls.value)}
+                onChange={() =>
+                  toggleItem(selectedClasses, cls.value, setSelectedClasses)
+                }
+                className="h-4 w-4 rounded border-border accent-primary-500"
+              />
+              <span>{cls.label}</span>
+            </label>
           ))}
         </div>
       </div>
 
       {/* Max Price */}
-      <div>
+      <div className="border-t border-border pt-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            {t("maxPrice")}
-          </h3>
+          <h3 className="text-xs font-bold text-foreground">{t("maxPrice")}</h3>
           <span className="tabular-nums text-xs font-bold text-primary-600 dark:text-primary-400">
             {formatXAF(maxPrice, locale)}
           </span>
@@ -258,46 +316,21 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
           step={500}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="mt-3 w-full accent-primary-500"
+          className="mt-2.5 w-full accent-primary-500"
         />
       </div>
 
-      {/* Operators */}
-      <div>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {t("operator")}
-        </h3>
-        <div className="mt-2.5 space-y-2">
-          {operators.map((op) => (
-            <label
-              key={op.id}
-              className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-foreground"
-            >
-              <input
-                type="checkbox"
-                checked={selectedOperators.includes(op.id)}
-                onChange={() => toggleItem(selectedOperators, op.id, setSelectedOperators)}
-                className="h-4 w-4 rounded accent-primary-500"
-              />
-              <span>{op.name}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
       {/* Amenities */}
-      <div>
-        <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {t("amenities")}
-        </h3>
-        <div className="mt-2.5 flex flex-wrap gap-2">
+      <div className="border-t border-border pt-4">
+        <h3 className="text-xs font-bold text-foreground">{t("amenities")}</h3>
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {(["ac", "wifi", "usb", "toilet", "reclining"] as Amenity[]).map((a) => (
             <button
               key={a}
               type="button"
               onClick={() => toggleItem(selectedAmenities, a, setSelectedAmenities)}
               className={cn(
-                "min-h-[36px] rounded-lg border px-3 text-xs font-semibold uppercase transition-colors",
+                "min-h-[32px] rounded-md border px-2.5 text-xs font-semibold uppercase transition-colors",
                 selectedAmenities.includes(a)
                   ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
                   : "border-border bg-background text-muted-foreground hover:text-foreground"
@@ -311,269 +344,382 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
     </div>
   );
 
-  const lowestDatePrice = datePrices.reduce(
-    (min, d) => Math.min(min, d.lowestPriceXAF),
-    datePrices[0]?.lowestPriceXAF ?? 0
-  );
+  const today = getTodayISO();
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 pb-24 pt-4 sm:px-6 lg:px-8">
-      {/* Pinned Editable Search Bar */}
-      <SearchCard
-        cities={cities}
-        initialFrom={from}
-        initialTo={to}
-        initialDate={date}
-        initialPax={pax}
-        variant="compact"
-        onSearchSubmit={(params) => {
-          setFrom(params.from);
-          setTo(params.to);
-          setDate(params.date);
-          setPax(params.pax);
-        }}
-      />
+    <div className="min-h-dvh bg-neutral-50/70 dark:bg-neutral-950">
+      {/* Top White Search Bar Container + Payment Trust Strip */}
+      <div className="border-b border-border bg-card shadow-xs">
+        <div className="mx-auto max-w-6xl px-4 pb-3 pt-4 sm:px-6 lg:px-8">
+          <SearchCard
+            cities={cities}
+            initialFrom={from}
+            initialTo={to}
+            initialDate={date}
+            initialReturnDate={returnDate || undefined}
+            initialTripType={tripType === "round-trip" ? "round-trip" : "one-way"}
+            initialPax={pax}
+            variant="compact"
+            onSearchSubmit={(params) => {
+              setFrom(params.from);
+              setTo(params.to);
+              setDate(params.date);
+              setTripType(params.tripType);
+              setReturnDate(params.returnDate || "");
+              setPax(params.pax);
+            }}
+          />
 
-      {/* Price-by-Date Strip */}
-      {datePrices.length > 0 && (
-        <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
-          {datePrices.map((dp) => {
-            const isSelected = dp.date === date;
-            const isCheapestDay = dp.lowestPriceXAF === lowestDatePrice;
-            return (
-              <button
-                key={dp.date}
-                type="button"
-                onClick={() => setDate(dp.date)}
-                className={cn(
-                  "flex min-h-[60px] min-w-[112px] shrink-0 flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition-colors",
-                  isSelected
-                    ? "border-primary-500 bg-primary-500 text-white shadow-xs"
-                    : "border-border bg-card text-foreground hover:border-primary-300"
-                )}
-              >
-                <span
-                  className={cn(
-                    "text-xs font-medium",
-                    isSelected ? "text-primary-100" : "text-muted-foreground"
-                  )}
-                >
-                  {formatDate(dp.date, locale, { weekday: "short", day: "numeric", month: "short" })}
-                </span>
-                <span
-                  className={cn(
-                    "tabular-nums mt-0.5 text-xs font-bold",
-                    isSelected
-                      ? "text-white"
-                      : isCheapestDay
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-foreground"
-                  )}
-                >
-                  {formatXAF(dp.lowestPriceXAF, locale)}
-                </span>
-              </button>
-            );
-          })}
+          {/* Real Payment Logos Trust Strip */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <LockSimple size={13} weight="fill" className="text-emerald-600" />
+              Pay securely with
+            </span>
+            <div className="flex items-center gap-3">
+              <Image
+                src="/images/payments/mtn.png"
+                alt="MTN Mobile Money"
+                width={44}
+                height={20}
+                className="h-5 w-auto object-contain"
+              />
+              <Image
+                src="/images/payments/orange.png"
+                alt="Orange Money"
+                width={44}
+                height={20}
+                className="h-5 w-auto object-contain"
+              />
+              <Image
+                src="/images/payments/visa.png"
+                alt="Visa"
+                width={40}
+                height={20}
+                className="h-4 w-auto object-contain"
+              />
+              <Image
+                src="/images/payments/card.png"
+                alt="Debit and credit cards"
+                width={28}
+                height={20}
+                className="h-5 w-auto object-contain"
+              />
+            </div>
+          </div>
         </div>
-      )}
+      </div>
 
-      {/* Main Content Grid */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
-        {/* Desktop Sidebar Filters */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-20 rounded-2xl border border-border bg-card p-5 shadow-xs">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-heading text-base font-bold text-foreground">
-                {t("filters")}
-              </h2>
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
-                >
-                  {t("clearFilters")}
-                </button>
-              )}
-            </div>
-            {filterPanel}
-          </div>
-        </aside>
-
-        {/* Results Column */}
-        <div>
-          {/* Mobile Filter Trigger + Count */}
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p aria-live="polite" className="text-sm font-semibold text-foreground">
-              {isLoading ? "Searching buses..." : t("resultsCount", { count: sortedTrips.length })}
+      <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
+        {/* Route Heading & Count Pill */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-heading text-xl font-extrabold text-foreground sm:text-2xl">
+              {fromCity.name} → {toCity.name}
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+              {formatDate(date, locale, {
+                weekday: "long",
+                day: "numeric",
+                month: "short",
+              })}{" "}
+              ·{" "}
+              {tripType === "round-trip" && returnDate
+                ? `Round-trip (Return ${formatDate(returnDate, locale, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })})`
+                : "One way"}{" "}
+              · Buses from {fromCity.name}
             </p>
-
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground lg:hidden"
-            >
-              <Funnel size={16} weight="bold" />
-              <span>{t("filters")}</span>
-              {activeFilterCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-500 text-xs text-white">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
           </div>
 
-          {/* Sort Tabs (Google Flights style) */}
-          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {(
-              [
-                { id: "best", label: t("sortBest"), trip: sortSummary.best },
-                { id: "cheapest", label: t("sortCheapest"), trip: sortSummary.cheapest },
-                { id: "fastest", label: t("sortFastest"), trip: sortSummary.fastest },
-                { id: "earliest", label: t("sortEarliest"), trip: sortSummary.earliest },
-              ] as { id: SortOption; label: string; trip?: Trip }[]
-            ).map((tab) => {
-              const active = sort === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSort(tab.id)}
-                  className={cn(
-                    "flex min-h-[60px] flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left transition-colors",
-                    active
-                      ? "border-primary-500 bg-primary-50 dark:bg-primary-950/50"
-                      : "border-border bg-card hover:bg-muted/60"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "text-xs font-bold",
-                      active ? "text-primary-600 dark:text-primary-300" : "text-foreground"
-                    )}
-                  >
-                    {tab.label}
-                  </span>
-                  {tab.trip && (
-                    <span className="tabular-nums mt-0.5 text-[11px] text-muted-foreground">
-                      {formatXAF(tab.trip.priceXAF, locale)} ·{" "}
-                      {formatDuration(tab.trip.durationMinutes, locale)}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <span
+            aria-live="polite"
+            className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-xs"
+          >
+            {isLoading ? "Searching..." : t("resultsCount", { count: sortedTrips.length })}
+          </span>
+        </div>
 
-          {/* Loading Skeletons */}
-          {isLoading && (
-            <div className="space-y-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-44 animate-pulse rounded-2xl border border-border bg-muted/60"
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Error State */}
-          {isError && (
-            <div className="flex flex-col items-center rounded-2xl border border-border bg-card p-10 text-center">
-              <WarningCircle size={40} className="text-red-500" />
-              <h3 className="mt-3 font-heading text-lg font-bold text-foreground">
-                {t("errorTitle")}
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">{t("errorSubtitle")}</p>
+        {/* Price-by-Date Strip */}
+        {datePrices.length > 0 && (() => {
+          const minDatePrice = datePrices.reduce(
+            (min, d) => Math.min(min, d.lowestPriceMinor),
+            datePrices[0].lowestPriceMinor
+          );
+          return (
+            <div className="mb-6 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => refetch()}
-                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary-500 px-5 text-sm font-semibold text-white"
+                disabled={date <= today}
+                onClick={() => setDate(addDaysISO(date, -1))}
+                aria-label="Previous day"
+                className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground disabled:opacity-35"
               >
-                <ArrowCounterClockwise size={16} />
-                {t("retry")}
+                <CaretLeft size={16} weight="bold" />
+              </button>
+
+              <div className="no-scrollbar grid flex-1 auto-cols-[minmax(108px,1fr)] grid-flow-col gap-2 overflow-x-auto py-0.5">
+                {datePrices.map((dp) => {
+                  const isSelected = dp.date === date;
+                  const isLowest = dp.lowestPriceMinor === minDatePrice;
+                  const dayLabel = formatDate(dp.date, locale, { weekday: "short" });
+                  const dateNumLabel = formatDate(dp.date, locale, {
+                    day: "numeric",
+                    month: "short",
+                  });
+                  return (
+                    <button
+                      key={dp.date}
+                      type="button"
+                      onClick={() => setDate(dp.date)}
+                      className={cn(
+                        "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center transition-all",
+                        isSelected
+                          ? "border-primary-500 bg-primary-500 text-white shadow-sm"
+                          : "border-border bg-card text-foreground hover:border-primary-300 hover:bg-muted/40"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "text-[11px] font-medium",
+                          isSelected ? "text-primary-100" : "text-muted-foreground"
+                        )}
+                      >
+                        {dayLabel}, {dateNumLabel}
+                      </span>
+                      <span
+                        className={cn(
+                          "tabular-nums mt-0.5 inline-flex items-center gap-1 text-xs font-bold",
+                          isSelected
+                            ? "text-white"
+                            : isLowest
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-foreground"
+                        )}
+                      >
+                        {isLowest && !isSelected && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        )}
+                        {formatXAF(dp.lowestPriceMinor, locale)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDate(addDaysISO(date, 1))}
+                aria-label="Next day"
+                className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground"
+              >
+                <CaretRight size={16} weight="bold" />
               </button>
             </div>
-          )}
+          );
+        })()}
 
-          {/* Empty State */}
-          {!isLoading && !isError && sortedTrips.length === 0 && (
-            <div className="flex flex-col items-center rounded-2xl border border-border bg-card p-10 text-center">
-              <Bus size={40} className="text-muted-foreground" />
-              <h3 className="mt-3 font-heading text-lg font-bold text-foreground">
-                {t("emptyTitle")}
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">{t("emptySubtitle")}</p>
-              <div className="mt-5 flex flex-wrap justify-center gap-3">
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[235px_1fr]">
+          {/* Desktop Sidebar Filters */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-20 rounded-xl border border-border bg-card p-4 shadow-xs">
+              <div className="mb-3 flex items-start justify-between border-b border-border pb-3">
+                <div>
+                  <h2 className="font-heading text-sm font-bold text-foreground">
+                    {t("filters")}
+                  </h2>
+                  <p className="text-[11px] text-muted-foreground">
+                    Results update automatically.
+                  </p>
+                </div>
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="min-h-[44px] rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted"
+                    className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
                   >
                     {t("clearFilters")}
                   </button>
                 )}
+              </div>
+              {filterPanel}
+            </div>
+          </aside>
+
+          {/* Results Column */}
+          <div>
+            {/* Mobile Filter Trigger */}
+            <div className="mb-3 flex items-center justify-between lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-semibold text-foreground shadow-xs"
+              >
+                <Funnel size={16} weight="bold" />
+                <span>{t("filters")}</span>
+                {activeFilterCount > 0 && (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-500 text-xs text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Sort Tabs */}
+            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {(
+                [
+                  { id: "best", label: t("sortBest"), trip: sortSummary.best },
+                  { id: "cheapest", label: t("sortCheapest"), trip: sortSummary.cheapest },
+                  { id: "fastest", label: t("sortFastest"), trip: sortSummary.fastest },
+                  { id: "earliest", label: t("sortEarliest"), trip: sortSummary.earliest },
+                ] as { id: SortOption; label: string; trip?: OnlineTrip }[]
+              ).map((tab) => {
+                const active = sort === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSort(tab.id)}
+                    className={cn(
+                      "flex min-h-[54px] flex-col items-start justify-center rounded-lg border px-3 py-1.5 text-left transition-colors",
+                      active
+                        ? "border-primary-500 bg-primary-50 dark:bg-primary-950/50"
+                        : "border-border bg-card hover:bg-muted/60"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "text-xs font-bold",
+                        active ? "text-primary-600 dark:text-primary-300" : "text-foreground"
+                      )}
+                    >
+                      {tab.label}
+                    </span>
+                    {tab.trip && (
+                      <span className="tabular-nums mt-0.5 text-[11px] text-muted-foreground">
+                        {formatXAF(tab.trip.priceMinor, locale)} ·{" "}
+                        {formatDuration(tab.trip.estimatedDurationMin, locale)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Loading Skeletons */}
+            {isLoading && (
+              <div className="space-y-3.5">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-36 animate-pulse rounded-xl border border-border bg-card"
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Error State */}
+            {isError && (
+              <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center">
+                <WarningCircle size={36} className="text-red-500" />
+                <h3 className="mt-3 font-heading text-base font-bold text-foreground">
+                  {t("errorTitle")}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">{t("errorSubtitle")}</p>
                 <button
                   type="button"
-                  onClick={() => setDate(addDaysISO(date, 1))}
-                  className="min-h-[44px] rounded-xl bg-primary-500 px-5 text-sm font-semibold text-white hover:bg-primary-600"
+                  onClick={() => refetch()}
+                  className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-primary-500 px-5 text-sm font-semibold text-white"
                 >
-                  {t("tryTomorrow", { price: formatXAF(5000, locale) })}
+                  <ArrowCounterClockwise size={16} />
+                  {t("retry")}
                 </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Trip Cards */}
-          {!isLoading && !isError && sortedTrips.length > 0 && (
-            <div className="space-y-4">
-              {sortedTrips.map((trip) => (
-                <TripCard
-                  key={trip.id}
-                  trip={trip}
-                  isCheapest={trip.priceXAF === cheapestPrice}
-                  isFastest={trip.durationMinutes === fastestDuration}
-                  onSelect={handleSelectTrip}
-                />
-              ))}
-            </div>
-          )}
+            {/* Empty State */}
+            {!isLoading && !isError && sortedTrips.length === 0 && (
+              <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center">
+                <Bus size={36} className="text-muted-foreground" />
+                <h3 className="mt-3 font-heading text-base font-bold text-foreground">
+                  {t("emptyTitle")}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">{t("emptySubtitle")}</p>
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  {activeFilterCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="min-h-[42px] rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted"
+                    >
+                      {t("clearFilters")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDate(addDaysISO(date, 1))}
+                    className="min-h-[42px] rounded-lg bg-primary-500 px-5 text-sm font-semibold text-white hover:bg-primary-600"
+                  >
+                    {t("tryTomorrow", { price: formatXAF(5000, locale) })}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Trip Cards */}
+            {!isLoading && !isError && sortedTrips.length > 0 && (
+              <div className="space-y-3.5">
+                {sortedTrips.map((trip) => (
+                  <TripCard
+                    key={trip.id}
+                    trip={trip}
+                    isCheapest={trip.priceMinor === cheapestPrice}
+                    isFastest={trip.estimatedDurationMin === fastestDuration}
+                    onSelect={handleSelectTrip}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Mobile Vaul Filter Bottom Sheet */}
-      <Drawer.Root open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-        <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs" />
-          <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl bg-popover shadow-2xl">
-            <div className="mx-auto my-3 h-1.5 w-12 rounded-full bg-neutral-300 dark:bg-neutral-700" />
-            <div className="flex items-center justify-between border-b border-border px-5 pb-3">
-              <Drawer.Title className="font-heading text-base font-bold text-foreground">
-                {t("filters")}
-              </Drawer.Title>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="text-xs font-semibold text-primary-600 dark:text-primary-400"
-              >
-                {t("clearFilters")}
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-5 py-4">{filterPanel}</div>
-            <div className="border-t border-border p-4">
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="min-h-[48px] w-full rounded-xl bg-primary-500 text-sm font-semibold text-white"
-              >
-                {t("applyFilters", { count: sortedTrips.length })}
-              </button>
-            </div>
-          </Drawer.Content>
-        </Drawer.Portal>
-      </Drawer.Root>
-    </main>
+        {/* Mobile Vaul Filter Bottom Sheet */}
+        <Drawer.Root open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+          <Drawer.Portal>
+            <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs" />
+            <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-xl bg-popover shadow-2xl">
+              <div className="mx-auto my-3 h-1 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700" />
+              <div className="flex items-center justify-between border-b border-border px-5 pb-3">
+                <Drawer.Title className="font-heading text-sm font-bold text-foreground">
+                  {t("filters")}
+                </Drawer.Title>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-primary-600 dark:text-primary-400"
+                >
+                  {t("clearFilters")}
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-5 py-4">{filterPanel}</div>
+              <div className="border-t border-border p-4">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="min-h-[46px] w-full rounded-lg bg-primary-500 text-sm font-semibold text-white"
+                >
+                  {t("applyFilters", { count: sortedTrips.length })}
+                </button>
+              </div>
+            </Drawer.Content>
+          </Drawer.Portal>
+        </Drawer.Root>
+      </main>
+    </div>
   );
 }

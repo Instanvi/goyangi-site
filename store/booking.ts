@@ -2,7 +2,15 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Booking, Passenger, PaymentMethod, Trip } from "@/lib/types";
+import type {
+  CreateOnlineBookingResponse,
+  OnlineBookingDetail,
+  OnlineCustomerInput,
+  OnlineTrip,
+  PaymentMethod,
+  PaymentProvider,
+} from "@/lib/types";
+import { generateIdempotencyKey } from "@/lib/utils";
 
 export interface RecentSearch {
   from: string;
@@ -14,28 +22,31 @@ export interface RecentSearch {
 }
 
 interface BookingState {
-  selectedTrip: Trip | null;
+  selectedTrip: OnlineTrip | null;
   passengerCount: number;
   selectedSeats: string[];
   holdExpiresAt: number | null;
-  passenger: Passenger | null;
+  idempotencyKey: string | null;
+  customer: OnlineCustomerInput | null;
   paymentMethod: PaymentMethod;
-  latestBooking: Booking | null;
+  paymentProvider: PaymentProvider;
+  latestBookingResponse: CreateOnlineBookingResponse | null;
   recentSearches: RecentSearch[];
-  savedBookings: Booking[];
+  savedBookings: OnlineBookingDetail[];
 
-  setSelectedTrip: (trip: Trip, pax: number) => void;
+  setSelectedTrip: (trip: OnlineTrip, pax: number) => void;
   toggleSeat: (seatNumber: string) => void;
   clearSeats: () => void;
-  startHoldTimer: () => void;
-  setPassenger: (passenger: Passenger) => void;
-  setPaymentMethod: (method: PaymentMethod) => void;
-  setLatestBooking: (booking: Booking) => void;
+  startHoldTimer: (holdMinutes?: number) => void;
+  setCustomer: (customer: OnlineCustomerInput) => void;
+  setPaymentSelection: (method: PaymentMethod, provider: PaymentProvider) => void;
+  setLatestBookingResponse: (response: CreateOnlineBookingResponse) => void;
+  upsertSavedBooking: (booking: OnlineBookingDetail) => void;
   addRecentSearch: (search: RecentSearch) => void;
   resetFlow: () => void;
 }
 
-const HOLD_DURATION_MS = 10 * 60 * 1000; // 10 minutes
+const DEFAULT_HOLD_MINUTES = 15; // Matches backend default holdMinutes: 15
 
 export const useBookingStore = create<BookingState>()(
   persist(
@@ -44,9 +55,11 @@ export const useBookingStore = create<BookingState>()(
       passengerCount: 1,
       selectedSeats: [],
       holdExpiresAt: null,
-      passenger: null,
-      paymentMethod: "mtn_momo",
-      latestBooking: null,
+      idempotencyKey: null,
+      customer: null,
+      paymentMethod: "mobile_money",
+      paymentProvider: "mtn_momo",
+      latestBookingResponse: null,
       recentSearches: [],
       savedBookings: [],
 
@@ -56,42 +69,62 @@ export const useBookingStore = create<BookingState>()(
           passengerCount: Math.max(1, pax),
           selectedSeats: [],
           holdExpiresAt: null,
+          idempotencyKey: generateIdempotencyKey(),
         }),
 
       toggleSeat: (seatNumber) => {
         const { selectedSeats, passengerCount } = get();
-        if (selectedSeats.includes(seatNumber)) {
+        const normalized = seatNumber.toUpperCase();
+        if (selectedSeats.includes(normalized)) {
           set({
-            selectedSeats: selectedSeats.filter((s) => s !== seatNumber),
+            selectedSeats: selectedSeats.filter((s) => s !== normalized),
           });
           return;
         }
         if (selectedSeats.length >= passengerCount) {
-          // Replace oldest seat if user taps another when full
           set({
-            selectedSeats: [...selectedSeats.slice(1), seatNumber],
+            selectedSeats: [...selectedSeats.slice(1), normalized],
           });
           return;
         }
-        set({ selectedSeats: [...selectedSeats, seatNumber] });
+        set({ selectedSeats: [...selectedSeats, normalized] });
       },
 
       clearSeats: () => set({ selectedSeats: [], holdExpiresAt: null }),
 
-      startHoldTimer: () =>
-        set({ holdExpiresAt: Date.now() + HOLD_DURATION_MS }),
+      startHoldTimer: (holdMinutes = DEFAULT_HOLD_MINUTES) =>
+        set({
+          holdExpiresAt: Date.now() + holdMinutes * 60 * 1000,
+          idempotencyKey: get().idempotencyKey ?? generateIdempotencyKey(),
+        }),
 
-      setPassenger: (passenger) => set({ passenger }),
+      setCustomer: (customer) => set({ customer }),
 
-      setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
+      setPaymentSelection: (paymentMethod, paymentProvider) =>
+        set({ paymentMethod, paymentProvider }),
 
-      setLatestBooking: (booking) =>
+      setLatestBookingResponse: (response) =>
         set((state) => ({
-          latestBooking: booking,
+          latestBookingResponse: response,
+          idempotencyKey: generateIdempotencyKey(),
+          savedBookings: [
+            response.booking,
+            ...state.savedBookings.filter(
+              (b) => b.reference !== response.booking.reference
+            ),
+          ].slice(0, 10),
+        })),
+
+      upsertSavedBooking: (booking) =>
+        set((state) => ({
           savedBookings: [
             booking,
-            ...state.savedBookings.filter((b) => b.code !== booking.code),
+            ...state.savedBookings.filter((b) => b.reference !== booking.reference),
           ].slice(0, 10),
+          latestBookingResponse:
+            state.latestBookingResponse?.booking.reference === booking.reference
+              ? { ...state.latestBookingResponse, booking }
+              : state.latestBookingResponse,
         })),
 
       addRecentSearch: (search) =>
@@ -109,15 +142,16 @@ export const useBookingStore = create<BookingState>()(
           selectedTrip: null,
           selectedSeats: [],
           holdExpiresAt: null,
+          idempotencyKey: null,
         }),
     }),
     {
-      name: "bayline-booking-store",
+      name: "goyangi-online-booking-store",
       partialize: (state) => ({
         recentSearches: state.recentSearches,
         savedBookings: state.savedBookings,
-        passenger: state.passenger,
-        latestBooking: state.latestBooking,
+        customer: state.customer,
+        latestBookingResponse: state.latestBookingResponse,
       }),
     }
   )

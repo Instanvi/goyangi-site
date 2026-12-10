@@ -1,14 +1,79 @@
-export type BusClass = "VIP" | "Standard";
+// ============================================================
+// GOYANGI BUS CORE - ONLINE BOOKING API ENTITIES & DTOs
+// Matches /api/v1/online/* OpenAPI specification 1:1
+// ============================================================
+
+export type BusClass = "vip" | "standard";
 
 export type Amenity = "ac" | "wifi" | "usb" | "toilet" | "snacks" | "reclining";
 
-export type SeatStatus = "available" | "selected" | "taken" | "reserved";
+export type TripStatus = "scheduled" | "boarding";
 
-export type PaymentMethod = "mtn_momo" | "orange_money" | "card";
+export type BookingChannel = "online" | "mobile_app";
+
+export type BookingStatus = "pending" | "confirmed" | "cancelled" | "expired";
+
+export type TicketStatus = "valid" | "cancelled" | "checked_in";
+
+export type PaymentMethod = "mobile_money" | "card" | "bank_transfer" | "wallet";
+
+export type PaymentProvider =
+  | "mtn_momo"
+  | "orange_money"
+  | "stripe"
+  | "flutterwave"
+  | "wallet";
+
+export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+
+export type PassengerGender = "male" | "female" | "other" | "unspecified";
+
+export type IdDocType = "national_id" | "passport" | "driver_license" | "other";
+
+export type LayoutSeatType = "window" | "aisle" | "middle" | "driver";
 
 export type SortOption = "best" | "cheapest" | "fastest" | "earliest";
 
 export type DeparturePeriod = "morning" | "afternoon" | "evening";
+
+// ---------------- Standard Response Envelopes ----------------
+
+export interface ApiSuccessResponse<T> {
+  success: true;
+  statusCode: number;
+  data: T;
+  timestamp: string;
+  path: string;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface ApiPaginatedResponse<T> {
+  success: true;
+  statusCode: number;
+  data: T[];
+  meta: PaginationMeta;
+  timestamp: string;
+  path: string;
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  statusCode: number;
+  error: string;
+  message: string | string[];
+  timestamp: string;
+  path: string;
+}
+
+// ---------------- Reference / UI Directory Types ----------------
 
 export interface City {
   id: string;
@@ -19,78 +84,263 @@ export interface City {
 }
 
 export interface Operator {
-  id: string;
-  name: string;
+  id: string; // matches organizationId
+  slug: string; // matches organizationSlug
+  name: string; // matches organizationName
   shortName: string;
   rating: number;
   reviewCount: number;
   accentColor: string;
   verified: boolean;
   fleetSize: number;
+  onlineTicketFeeMinor: number; // default 300 XAF
 }
 
 export interface TripStop {
+  id?: string;
   station: string;
   time: string;
   type: "boarding" | "stop" | "dropoff";
 }
 
-export interface Trip {
+// ---------------- 1. GET /api/v1/online/trips ----------------
+
+export interface SearchOnlineTripsParams {
+  originCity?: string;
+  destinationCity?: string;
+  organizationId?: string;
+  dateFrom?: string; // ISO 8601
+  dateTo?: string; // ISO 8601
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface OnlineTrip {
   id: string;
-  operatorId: string;
-  operator: Operator;
-  fromCityId: string;
-  fromCityName: string;
-  toCityId: string;
-  toCityName: string;
-  boardingPoint: string;
-  dropoffPoint: string;
-  date: string; // YYYY-MM-DD
-  departureTime: string; // HH:mm
-  arrivalTime: string; // HH:mm
-  durationMinutes: number;
+  organizationId: string;
+  organizationName: string;
+  organizationSlug: string;
+  routeId: string;
+  routeName: string;
+  routeCode: string;
+  originName: string;
+  originCity: string;
+  destinationName: string;
+  destinationCity: string;
+  departureAt: string; // ISO 8601
+  estimatedArrivalAt: string; // ISO 8601
+  estimatedDurationMin: number;
+  priceMinor: number; // e.g. 5000 for 5000 XAF
+  currency: string; // "XAF"
+  seatsTotal: number;
+  seatsAvailable: number;
+  status: TripStatus;
   busClass: BusClass;
-  priceXAF: number;
-  seatsLeft: number;
-  totalSeats: number;
   amenities: Amenity[];
-  stops: TripStop[];
-  luggagePolicy: string;
-  cancellationPolicy: string;
-  busModel: string;
-  layoutType: "2x2" | "2x3";
+
+  // Optional UI enrichment fields (not required from backend)
+  organizationShortName?: string;
+  organizationRating?: number;
+  organizationReviewCount?: number;
+  organizationAccentColor?: string;
+  stops?: TripStop[];
+  luggagePolicy?: string;
+  cancellationPolicy?: string;
+  busModel?: string;
 }
 
-export interface Seat {
-  id: string;
+// ---------------- 2. GET /api/v1/online/trips/:tripId/seats ----------------
+
+export interface LayoutSeat {
   number: string;
-  row: number;
-  col: number; // 0,1 = left; 2 = aisle; 3,4 = right (or 3,4,5 for 2x3)
-  status: Exclude<SeatStatus, "selected">;
-  isWindow: boolean;
+  row: number; // 1-indexed
+  col: number; // 1-indexed
+  type: LayoutSeatType;
 }
 
-export interface Passenger {
-  fullName: string;
-  phone: string;
-  email?: string;
-  idNumber?: string;
-}
-
-export interface Booking {
-  code: string;
-  trip: Trip;
-  seats: string[];
-  passenger: Passenger;
-  paymentMethod: PaymentMethod;
-  totalPaidXAF: number;
-  status: "confirmed" | "cancelled";
+export interface SeatLayout {
+  id: string;
+  organizationId: string;
+  name: string;
+  totalSeats: number;
+  rows: number;
+  columns: number;
+  seats: LayoutSeat[];
   createdAt: string;
+  updatedAt: string;
 }
+
+export interface OnlineSeatMapResponse {
+  tripId: string;
+  organizationId: string;
+  priceMinor: number;
+  currency: string;
+  seatsTotal: number;
+  seatsBooked: number;
+  seatsAvailable: number;
+  occupiedSeats: string[];
+  layout: SeatLayout | null;
+}
+
+// ---------------- 3. POST /api/v1/online/bookings ----------------
+
+export interface OnlineCustomerInput {
+  firstName: string;
+  lastName: string;
+  email?: string;
+  phone?: string;
+  nationality?: string;
+  preferredLanguage?: string;
+}
+
+export interface OnlinePassengerInput {
+  firstName: string;
+  lastName: string;
+  seatNumber: string;
+  phone?: string;
+  gender?: PassengerGender;
+  idDocType?: IdDocType;
+  idDocNumber?: string;
+  boardingStopId?: string;
+  alightingStopId?: string;
+  luggageCount?: number;
+  specialNeeds?: string;
+}
+
+export interface OnlinePaymentInput {
+  method: PaymentMethod;
+  provider?: PaymentProvider;
+  phoneNumber?: string;
+  returnUrl?: string;
+  autoConfirm?: boolean;
+}
+
+export interface CreateOnlineBookingInput {
+  tripId: string;
+  organizationId?: string;
+  channel?: BookingChannel;
+  customer: OnlineCustomerInput;
+  passengers: OnlinePassengerInput[];
+  payment?: OnlinePaymentInput;
+  holdMinutes?: number; // 5..30, default 15
+  idempotencyKey?: string;
+  notes?: string;
+}
+
+export interface OnlineCustomer {
+  id: string;
+  organizationId: string;
+  userId: string | null;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  nationality: string | null;
+  preferredLanguage: string;
+  isGuest: boolean;
+  isBlocked: boolean;
+}
+
+export interface OnlineTicket {
+  id: string;
+  organizationId: string;
+  bookingId: string;
+  tripId: string;
+  passengerId: string;
+  seatNumber: string;
+  boardingStopId: string | null;
+  alightingStopId: string | null;
+  fareMinor: number;
+  luggageCount: number;
+  qrCode: string; // e.g. "TKT-A1B2C3D4E5"
+  status: TicketStatus;
+  checkedInAt: string | null;
+  checkedInByMemberId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  passengerName: string;
+  passengerPhone: string | null;
+  departureAt: string;
+  routeName: string;
+  routeCode: string;
+}
+
+export interface OnlinePayment {
+  id: string;
+  organizationId: string;
+  bookingId: string;
+  locationId: string | null;
+  recordedByMemberId: string | null;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amountMinor: number;
+  currency: string;
+  provider: PaymentProvider | null;
+  providerReference: string | null;
+  idempotencyKey: string | null;
+  failureReason: string | null;
+  metadata: Record<string, unknown>;
+  paidAt: string | null;
+  refundedMinor: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OnlineBookingDetail {
+  id: string;
+  organizationId: string;
+  reference: string; // e.g. "BK-8F3K2A"
+  customerId: string;
+  soldAtLocationId: string | null;
+  soldByMemberId: string | null;
+  channel: BookingChannel;
+  status: BookingStatus;
+  totalMinor: number;
+  serviceFeeMinor: number;
+  discountMinor: number;
+  currency: string;
+  expiresAt: string;
+  idempotencyKey: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  customer: OnlineCustomer;
+  tickets: OnlineTicket[];
+  payments: OnlinePayment[];
+}
+
+export interface OnlinePaymentSummary {
+  id: string;
+  status: PaymentStatus;
+  method: PaymentMethod;
+  amountMinor: number;
+  currency: string;
+  provider: PaymentProvider | null;
+  providerReference: string | null;
+}
+
+export interface CreateOnlineBookingResponse {
+  booking: OnlineBookingDetail;
+  payment: OnlinePaymentSummary | null;
+  checkoutUrl: string | null;
+  instructions: string | null;
+}
+
+// ---------------- 5. POST /api/v1/online/bookings/:reference/cancel ----------------
+
+export interface CancelOnlineBookingInput {
+  contact: string;
+  reason?: string;
+}
+
+// ---------------- UI Helpers ----------------
 
 export interface DatePrice {
   date: string; // YYYY-MM-DD
-  lowestPriceXAF: number;
+  lowestPriceMinor: number;
   availableTrips: number;
 }
 
@@ -100,7 +350,7 @@ export interface PopularRoute {
   fromCityName: string;
   toCityId: string;
   toCityName: string;
-  fromPriceXAF: number;
+  fromPriceMinor: number;
   durationMinutes: number;
   dailyDepartures: number;
 }
@@ -109,14 +359,7 @@ export interface ExploreDestination {
   cityId: string;
   cityName: string;
   region: string;
-  lowestPriceXAF: number;
+  lowestPriceMinor: number;
   durationMinutes: number;
   operatorsCount: number;
-}
-
-export interface SearchTripParams {
-  from: string;
-  to: string;
-  date: string;
-  pax?: number;
 }

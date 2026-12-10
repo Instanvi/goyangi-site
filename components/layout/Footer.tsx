@@ -35,7 +35,7 @@ export function Footer({
               <Bus size={20} weight="fill" aria-hidden="true" />
             </span>
             <span className="font-heading text-lg font-extrabold text-foreground">
-              Bayline
+              Goyangi
             </span>
           </Link>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -65,7 +65,12 @@ export function Footer({
           <h3 className="text-sm font-semibold text-foreground">{companyLabel}</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
             <li>
-              <Link href={`/${locale}#operators`} className="hover:text-primary-600">
+              <Link href={`/${locale}/routes`} className="hover:text-primary-600">
+                Routes
+              </Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/operators`} className="hover:text-primary-600">
                 Operators
               </Link>
             </li>
@@ -85,9 +90,20 @@ export function Footer({
         <div>
           <h3 className="text-sm font-semibold text-foreground">{supportLabel}</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li>Douala & Yaoundé, Cameroon</li>
-            <li>WhatsApp: +237 670 000 111</li>
-            <li>support@bayline.cm</li>
+            <li>
+              <Link href={`/${locale}/privacy`} className="hover:text-primary-600">
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/terms`} className="hover:text-primary-600">
+                Terms & Conditions
+              </Link>
+            </li>
+            <li className="mt-4 pt-2 border-t border-border">
+              WhatsApp: +237 670 000 111
+            </li>
+            <li>support@goyangi.cm</li>
           </ul>
         </div>
       </div>
