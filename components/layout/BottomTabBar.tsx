@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  MagnifyingGlass,
+  Ticket,
+  Question,
+  UserCircle,
+} from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
+
+export function BottomTabBar() {
+  const t = useTranslations("nav");
+  const locale = useLocale();
+  const pathname = usePathname();
+
+  const tabs = [
+    {
+      href: `/${locale}`,
+      label: t("search"),
+      icon: MagnifyingGlass,
+      isActive:
+        pathname === `/${locale}` ||
+        pathname === `/${locale}/` ||
+        pathname.startsWith(`/${locale}/search`),
+    },
+    {
+      href: `/${locale}/manage`,
+      label: t("manage"),
+      icon: Ticket,
+      isActive: pathname.startsWith(`/${locale}/manage`),
+    },
+    {
+      href: `/${locale}/help`,
+      label: t("help"),
+      icon: Question,
+      isActive: pathname.startsWith(`/${locale}/help`),
+    },
+    {
+      href: `/${locale}/manage#recent`,
+      label: t("account"),
+      icon: UserCircle,
+      isActive: false,
+    },
+  ];
+
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="no-print pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-md md:hidden"
+    >
+      <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <Link
+              key={tab.label}
+              href={tab.href}
+              className={cn(
+                "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors",
+                tab.isActive
+                  ? "text-primary-600 dark:text-primary-400"
+                  : "text-neutral-500 hover:text-foreground dark:text-neutral-400"
+              )}
+            >
+              <Icon
+                size={22}
+                weight={tab.isActive ? "fill" : "regular"}
+                aria-hidden="true"
+              />
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
