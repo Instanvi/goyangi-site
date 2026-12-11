@@ -87,7 +87,7 @@ export default function AccountPage() {
     if (!nameDraft.trim() || !user) return;
     setSavingName(true);
     try {
-      const res = await updateAccountProfile(nameDraft.trim(), user);
+      const res = await updateAccountProfile(nameDraft.trim());
       updateUser({ name: res.user.name });
       setEditingName(false);
       toast.success(t("profileUpdated"));

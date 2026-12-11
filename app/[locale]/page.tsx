@@ -122,7 +122,9 @@ export default async function HomePage({
                     {route.fromCityName} → {route.toCityName}
                   </div>
                   <div className="mt-0.5 text-xs text-muted-foreground">
-                    {formatDuration(route.durationMinutes, locale)} ·{" "}
+                    {route.durationMinutes > 0
+                      ? `${formatDuration(route.durationMinutes, locale)} · `
+                      : ""}
                     {route.dailyDepartures} daily buses
                   </div>
                 </div>

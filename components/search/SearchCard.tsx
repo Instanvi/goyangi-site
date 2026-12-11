@@ -110,27 +110,48 @@ export function SearchCard({
     setSwapCount((c) => c + 1);
   };
 
-  const handleSelectDate = (day: Date | undefined) => {
-    if (!day) return;
+  const toIsoDay = (day: Date) => {
     const y = day.getFullYear();
     const m = String(day.getMonth() + 1).padStart(2, "0");
     const d = String(day.getDate()).padStart(2, "0");
-    const iso = `${y}-${m}-${d}`;
+    return `${y}-${m}-${d}`;
+  };
 
-    if (activeCalendar === "depart") {
-      setDate(iso);
-      if (returnDate < iso) {
-        setReturnDate(addDaysISO(iso, 2));
-      }
-      if (tripType === "round-trip") {
-        setActiveCalendar("return");
-      } else {
-        setActiveCalendar(null);
-      }
-    } else if (activeCalendar === "return") {
-      setReturnDate(iso < date ? date : iso);
-      setActiveCalendar(null);
+  const handleSelectSingleDate = (day: Date | undefined) => {
+    if (!day) return;
+    const iso = toIsoDay(day);
+    setDate(iso);
+    if (returnDate < iso) {
+      setReturnDate(addDaysISO(iso, 2));
     }
+    setActiveCalendar(null);
+  };
+
+  const handleSelectRangeDate = (
+    range: { from?: Date; to?: Date } | undefined,
+    selectedDay: Date
+  ) => {
+    const clickedIso = toIsoDay(selectedDay);
+    if (activeCalendar === "depart") {
+      setDate(clickedIso);
+      if (returnDate < clickedIso) {
+        setReturnDate(addDaysISO(clickedIso, 2));
+      }
+      // Automatically prompt user to pick return date
+      setActiveCalendar("return");
+      return;
+    }
+
+    // Picking return date
+    if (clickedIso < date) {
+      // User clicked an earlier day -> treat as new departure date and keep asking for return
+      setDate(clickedIso);
+      setActiveCalendar("return");
+      return;
+    }
+
+    setReturnDate(range?.to ? toIsoDay(range.to) : clickedIso);
+    setActiveCalendar(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -179,35 +200,70 @@ export function SearchCard({
   const departObj = new Date(`${date}T12:00:00`);
   const returnObj = new Date(`${returnDate}T12:00:00`);
 
+  const dayPickerClassNames = {
+    months: "flex flex-col",
+    month_caption:
+      "flex justify-center py-1.5 font-heading text-sm font-bold text-foreground",
+    nav: "flex items-center justify-between px-1",
+    button_previous:
+      "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted",
+    button_next:
+      "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted",
+    weekdays:
+      "grid grid-cols-7 text-center text-[11px] text-muted-foreground mb-1",
+    week: "grid grid-cols-7 gap-0.5",
+    day: "flex h-8 w-8 items-center justify-center rounded-md text-xs font-medium transition-colors hover:bg-primary-50 dark:hover:bg-primary-950/60",
+    selected: "!bg-primary-500 !text-white font-bold",
+    range_start: "!bg-primary-500 !text-white font-bold rounded-l-md",
+    range_end: "!bg-primary-500 !text-white font-bold rounded-r-md",
+    range_middle:
+      "!bg-primary-100 !text-primary-900 dark:!bg-primary-950/70 dark:!text-primary-200 rounded-none",
+    today: "border border-primary-400 text-primary-600 dark:text-primary-400",
+    disabled: "opacity-35 pointer-events-none",
+  };
+
   const calendarContent = (
     <div className="p-2">
-      <div className="mb-1 text-center text-xs font-semibold text-muted-foreground">
-        {activeCalendar === "return" ? t("returnDate") : t("date")}
+      <div className="mb-1.5 flex items-center justify-between px-1 text-xs font-semibold">
+        <span className="text-primary-600 dark:text-primary-400">
+          {tripType === "round-trip"
+            ? activeCalendar === "return"
+              ? "Select return date"
+              : "Select departure date"
+            : t("date")}
+        </span>
+        {tripType === "round-trip" && (
+          <span className="tabular-nums text-[11px] text-muted-foreground">
+            {formatDate(date, locale, { day: "numeric", month: "short" })}
+            {returnDate >= date
+              ? ` → ${formatDate(returnDate, locale, { day: "numeric", month: "short" })}`
+              : ""}
+          </span>
+        )}
       </div>
-      <DayPicker
-        mode="single"
-        selected={activeCalendar === "return" ? returnObj : departObj}
-        disabled={{ before: activeCalendar === "return" ? departObj : todayObj }}
-        onSelect={handleSelectDate}
-        className="mx-auto text-xs"
-        classNames={{
-          months: "flex flex-col",
-          month_caption:
-            "flex justify-center py-1.5 font-heading text-sm font-bold text-foreground",
-          nav: "flex items-center justify-between px-1",
-          button_previous:
-            "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted",
-          button_next:
-            "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted",
-          weekdays:
-            "grid grid-cols-7 text-center text-[11px] text-muted-foreground mb-1",
-          week: "grid grid-cols-7 gap-0.5",
-          day: "flex h-8 w-8 items-center justify-center rounded-md text-xs font-medium transition-colors hover:bg-primary-50 dark:hover:bg-primary-950/60",
-          selected: "!bg-primary-500 !text-white font-bold",
-          today: "border border-primary-400 text-primary-600 dark:text-primary-400",
-          disabled: "opacity-35 pointer-events-none",
-        }}
-      />
+
+      {tripType === "round-trip" ? (
+        <DayPicker
+          mode="range"
+          selected={{
+            from: departObj,
+            to: activeCalendar === "return" ? undefined : returnObj,
+          }}
+          disabled={{ before: todayObj }}
+          onSelect={handleSelectRangeDate}
+          className="mx-auto text-xs"
+          classNames={dayPickerClassNames}
+        />
+      ) : (
+        <DayPicker
+          mode="single"
+          selected={departObj}
+          disabled={{ before: todayObj }}
+          onSelect={handleSelectSingleDate}
+          className="mx-auto text-xs"
+          classNames={dayPickerClassNames}
+        />
+      )}
     </div>
   );
 
@@ -479,14 +535,19 @@ export function SearchCard({
             </button>
           )}
 
-          {/* Desktop Calendar Popover */}
+          {/* Desktop Calendar Popover — anchored under active DATE (left-0) or RETURN (right-0) host */}
           {isDesktop && activeCalendar && (
             <>
               <div
                 className="fixed inset-0 z-40"
                 onClick={() => setActiveCalendar(null)}
               />
-              <div className="absolute right-0 top-full z-50 mt-1.5 w-[276px] rounded-lg border border-border bg-popover p-1.5 shadow-xl">
+              <div
+                className={cn(
+                  "absolute top-full z-50 mt-1.5 w-[292px] rounded-xl border border-border bg-popover p-1.5 shadow-xl",
+                  activeCalendar === "return" ? "right-0" : "left-0"
+                )}
+              >
                 {calendarContent}
               </div>
             </>

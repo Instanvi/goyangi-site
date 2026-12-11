@@ -1,7 +1,8 @@
 import axios from "axios";
 
-export const CORE_URL =
-  process.env.NEXT_PUBLIC_CORE_URL || "http://localhost:3000";
+export const CORE_URL = (
+  process.env.NEXT_PUBLIC_CORE_URL || "https://fvmfgmzh-3000.use2.devtunnels.ms"
+).replace(/\/+$/, "");
 
 export const GOOGLE_CLIENT_ID =
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
@@ -10,7 +11,7 @@ export const GOOGLE_CLIENT_ID =
 export const authApi = axios.create({
   baseURL: `${CORE_URL}/api/auth`,
   withCredentials: true,
-  timeout: 8000,
+  timeout: 15000,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -18,6 +19,33 @@ export const authApi = axios.create({
 export const coreApi = axios.create({
   baseURL: `${CORE_URL}/api/v1`,
   withCredentials: true,
-  timeout: 8000,
+  timeout: 15000,
   headers: { "Content-Type": "application/json" },
 });
+
+/**
+ * Extracts a clean human-readable message from standard Core API error envelopes
+ * ({ success: false, statusCode, error, message: string | string[] }).
+ */
+export function extractApiErrorMessage(
+  error: unknown,
+  fallback = "Request failed. Please try again."
+): string {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as
+      | { message?: string | string[]; error?: string }
+      | undefined;
+    if (Array.isArray(data?.message) && data.message.length > 0) {
+      return data.message.join(". ");
+    }
+    if (typeof data?.message === "string" && data.message.trim()) {
+      return data.message;
+    }
+    if (typeof data?.error === "string" && data.error.trim()) {
+      return data.error;
+    }
+    if (error.message) return error.message;
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+}

@@ -283,7 +283,6 @@ export default function CheckoutPage({
             ? (data.paymentPhone || data.contactPhone).trim()
             : undefined,
           returnUrl,
-          autoConfirm: true,
         },
         holdMinutes: 15,
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
@@ -291,12 +290,20 @@ export default function CheckoutPage({
       });
 
       setLatestBookingResponse(response);
+      if (response.checkoutUrl && typeof window !== "undefined") {
+        window.location.href = response.checkoutUrl;
+        return;
+      }
       toast.success(
-        response.instructions || "Payment confirmed! Your QR tickets are ready."
+        response.instructions || "Booking created! Check your ticket status."
       );
       router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
-    } catch {
-      toast.error("Payment could not be completed. Please try again.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Payment could not be completed. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }

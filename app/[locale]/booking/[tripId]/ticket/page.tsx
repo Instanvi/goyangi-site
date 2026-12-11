@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
@@ -12,6 +13,7 @@ import {
   CalendarPlus,
   Bus,
 } from "@phosphor-icons/react";
+import { lookupOnlineBooking } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
@@ -21,7 +23,35 @@ export default function TicketPage() {
   const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
   const latestResponse = useBookingStore((s) => s.latestBookingResponse);
+  const setLatestBookingResponse = useBookingStore(
+    (s) => s.setLatestBookingResponse
+  );
   const booking = latestResponse?.booking ?? null;
+
+  // Poll GET /api/v1/online/bookings/:reference?contact=... while payment is pending
+  useEffect(() => {
+    if (!booking || booking.status !== "pending") return;
+    const contact = booking.customer?.phone || booking.customer?.email || undefined;
+    const timer = setInterval(async () => {
+      try {
+        const updated = await lookupOnlineBooking(booking.reference, contact);
+        if (updated && updated.status !== booking.status) {
+          setLatestBookingResponse({
+            booking: updated,
+            payment: latestResponse?.payment ?? null,
+            checkoutUrl: latestResponse?.checkoutUrl ?? null,
+            instructions:
+              updated.status === "confirmed"
+                ? null
+                : latestResponse?.instructions ?? null,
+          });
+        }
+      } catch {
+        // Keep polling until confirmed or expired
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [booking, latestResponse, setLatestBookingResponse]);
 
   if (!booking) {
     return (

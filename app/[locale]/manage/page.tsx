@@ -25,40 +25,31 @@ export default function ManageBookingPage() {
   const { savedBookings, setLatestBookingResponse, upsertSavedBooking } =
     useBookingStore();
 
-  const [reference, setReference] = useState("BK-8F3K2A");
-  const [contact, setContact] = useState("+237677123456");
+  const [reference, setReference] = useState("");
+  const [contact, setContact] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [booking, setBooking] = useState<OnlineBookingDetail | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  const [notFound, setNotFound] = useState<string | null>(null);
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setNotFound(false);
+    setNotFound(null);
     try {
       const normRef = reference.trim().toUpperCase();
       const normContact = contact.trim();
-      const fromStore = savedBookings.find((b) => {
-        if (b.reference.toUpperCase() !== normRef) return false;
-        if (!normContact) return true;
-        const emailMatch =
-          b.customer?.email?.toLowerCase() === normContact.toLowerCase();
-        const phoneMatch =
-          normalizePhone(b.customer?.phone ?? "") === normalizePhone(normContact);
-        return emailMatch || phoneMatch;
-      });
-
-      const found =
-        fromStore ?? (await lookupOnlineBooking(normRef, normContact));
-
+      const found = await lookupOnlineBooking(normRef, normContact);
       if (!found) {
         setBooking(null);
-        setNotFound(true);
+        setNotFound(t("notFound"));
       } else {
         setBooking(found);
       }
+    } catch (err) {
+      setBooking(null);
+      setNotFound(err instanceof Error ? err.message : t("notFound"));
     } finally {
       setLoading(false);
     }
@@ -183,7 +174,7 @@ export default function ManageBookingPage() {
 
       {notFound && (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-          {t("notFound")}
+          {notFound}
         </div>
       )}
 
