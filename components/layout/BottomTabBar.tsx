@@ -39,10 +39,12 @@ export function BottomTabBar() {
       isActive: pathname.startsWith(`/${locale}/help`),
     },
     {
-      href: `/${locale}/manage#recent`,
+      href: `/${locale}/account`,
       label: t("account"),
       icon: UserCircle,
-      isActive: false,
+      isActive:
+        pathname.startsWith(`/${locale}/account`) ||
+        pathname.startsWith(`/${locale}/login`),
     },
   ];
 

@@ -7,6 +7,7 @@ import { Providers } from "@/components/layout/Providers";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { Footer } from "@/components/layout/Footer";
+import { AuthModal } from "@/components/auth/AuthModal";
 
 export default async function LocaleLayout({
   children,
@@ -45,6 +46,7 @@ export default async function LocaleLayout({
               copyright={tFooter("copyright", { year: new Date().getFullYear() })}
             />
             <BottomTabBar />
+            <AuthModal />
           </Providers>
         </NextIntlClientProvider>
       </body>

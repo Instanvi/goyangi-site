@@ -84,7 +84,7 @@ export default async function HomePage({
             </span>
             <h1 className="mt-3 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
               {t("heroTitle")}
-            </h1>
+          </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-primary-100 sm:text-base">
               {t("heroSubtitle")}
             </p>
@@ -294,6 +294,6 @@ export default async function HomePage({
           </a>
         </div>
       </section>
-    </main>
+      </main>
   );
 }

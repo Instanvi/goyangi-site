@@ -363,3 +363,51 @@ export interface ExploreDestination {
   durationMinutes: number;
   operatorsCount: number;
 }
+
+// -----------------------------------------------------------------------------
+// 11. Client Auth & Account Entities (CLIENT_AUTH_NEXTJS.md)
+// -----------------------------------------------------------------------------
+
+export interface AccountUser {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  phoneNumber: string | null;
+  phoneNumberVerified: boolean;
+  image: string | null;
+  createdAt: string;
+}
+
+export interface AccountBookingItem {
+  id: string;
+  reference: string;
+  status: BookingStatus;
+  channel: BookingChannel;
+  totalMinor: number;
+  currency: string;
+  createdAt: string;
+}
+
+export interface AccountTicketItem {
+  id: string;
+  bookingId: string;
+  seatNumber: string;
+  fareMinor: number;
+  qrCode: string;
+  status: TicketStatus;
+  departureAt: string;
+  routeCode: string;
+  routeName: string;
+}
+
+export interface AccountPaymentItem {
+  id: string;
+  bookingId: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amountMinor: number;
+  currency: string;
+  paidAt: string | null;
+  createdAt: string;
+}

@@ -11,8 +11,11 @@ import {
   Ticket,
   Question,
   MagnifyingGlass,
+  UserCircle,
 } from "@phosphor-icons/react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/store/auth";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
@@ -20,6 +23,7 @@ export function SiteHeader() {
   const locale = useLocale();
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
+  const { user, openAuthModal } = useAuthStore();
 
   const navLinks = [
     { href: `/${locale}`, label: t("search"), icon: MagnifyingGlass, exact: true },
@@ -72,15 +76,49 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             aria-label={t("darkMode")}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted md:h-9 md:w-9"
+            className="h-9 w-9 rounded-lg border border-border bg-card text-foreground hover:bg-muted"
           >
             <Sun size={17} weight="regular" className="hidden dark:block" aria-hidden="true" />
             <Moon size={17} weight="regular" className="block dark:hidden" aria-hidden="true" />
-          </button>
+          </Button>
+
+          <div className="hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+
+          {user ? (
+            <Link
+              href={`/${locale}/account`}
+              aria-label={t("account")}
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-sm font-semibold text-foreground shadow-2xs transition-colors hover:border-primary-300 hover:bg-muted"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-[11px] font-bold text-white">
+                {user.name
+                  .split(" ")
+                  .map((n) => n[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </span>
+              <span className="hidden max-w-[100px] truncate sm:inline">
+                {user.name.split(" ")[0]}
+              </span>
+            </Link>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              onClick={openAuthModal}
+              className="h-9 rounded-full bg-primary-500 px-4 text-xs font-semibold text-white shadow-xs hover:bg-primary-600 sm:text-sm"
+            >
+              <UserCircle size={17} weight="fill" aria-hidden="true" />
+              <span>{t("signIn")}</span>
+            </Button>
+          )}
         </div>
       </div>
     </header>
