@@ -1,5 +1,9 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import {
+  isValidPhoneNumber,
+  parsePhoneNumberFromString,
+} from "libphonenumber-js";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -89,7 +93,21 @@ export function formatDuration(minutes: number, locale: string = "en"): string {
 }
 
 /**
- * Validate Cameroon phone number (+237 6XX XXX XXX)
+ * Validate any international phone number using libphonenumber-js
+ */
+export function isValidPhone(phone: string): boolean {
+  if (!phone) return false;
+  const trimmed = phone.trim();
+  if (!trimmed) return false;
+  try {
+    return isValidPhoneNumber(trimmed, "CM");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validate Cameroon mobile phone number (+237 6XX XXX XXX) for MoMo / Orange Money
  */
 export function isValidCameroonPhone(phone: string): boolean {
   const cleaned = phone.replace(/[\s\-\(\)]/g, "");
@@ -97,10 +115,18 @@ export function isValidCameroonPhone(phone: string): boolean {
 }
 
 export function normalizePhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
+  const trimmed = phone.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = parsePhoneNumberFromString(trimmed, "CM");
+    if (parsed) return parsed.number;
+  } catch {
+    // fallback below
+  }
+  const digits = trimmed.replace(/\D/g, "");
   if (digits.startsWith("237") && digits.length === 12) return `+${digits}`;
   if (digits.length === 9 && digits.startsWith("6")) return `+237${digits}`;
-  return phone.trim();
+  return trimmed;
 }
 
 export function isValidEmail(email: string): boolean {

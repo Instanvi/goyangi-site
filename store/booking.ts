@@ -25,6 +25,9 @@ interface BookingState {
   selectedTrip: OnlineTrip | null;
   passengerCount: number;
   selectedSeats: string[];
+  boardingStopId: string | null;
+  alightingStopId: string | null;
+  segmentPriceMinor: number | null;
   holdExpiresAt: number | null;
   idempotencyKey: string | null;
   customer: OnlineCustomerInput | null;
@@ -35,6 +38,11 @@ interface BookingState {
   savedBookings: OnlineBookingDetail[];
 
   setSelectedTrip: (trip: OnlineTrip, pax: number) => void;
+  setSegment: (
+    boardingStopId: string | null,
+    alightingStopId: string | null,
+    segmentPriceMinor: number | null
+  ) => void;
   toggleSeat: (seatNumber: string) => void;
   clearSeats: () => void;
   startHoldTimer: (holdMinutes?: number) => void;
@@ -54,6 +62,9 @@ export const useBookingStore = create<BookingState>()(
       selectedTrip: null,
       passengerCount: 1,
       selectedSeats: [],
+      boardingStopId: null,
+      alightingStopId: null,
+      segmentPriceMinor: null,
       holdExpiresAt: null,
       idempotencyKey: null,
       customer: null,
@@ -68,9 +79,18 @@ export const useBookingStore = create<BookingState>()(
           selectedTrip: trip,
           passengerCount: Math.max(1, pax),
           selectedSeats: [],
+          boardingStopId: trip.stops?.[0]?.id ?? "stop-0",
+          alightingStopId:
+            trip.stops && trip.stops.length > 0
+              ? trip.stops[trip.stops.length - 1].id ?? `stop-${trip.stops.length - 1}`
+              : null,
+          segmentPriceMinor: trip.priceMinor,
           holdExpiresAt: null,
           idempotencyKey: generateIdempotencyKey(),
         }),
+
+      setSegment: (boardingStopId, alightingStopId, segmentPriceMinor) =>
+        set({ boardingStopId, alightingStopId, segmentPriceMinor }),
 
       toggleSeat: (seatNumber) => {
         const { selectedSeats, passengerCount } = get();

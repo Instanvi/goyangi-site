@@ -135,6 +135,9 @@ export function TripCard({
           <div className="flex flex-1 flex-col items-center">
             <span className="tabular-nums text-xs font-medium text-muted-foreground">
               {formatDuration(trip.estimatedDurationMin, locale)}
+              {trip.stops && trip.stops.length > 2
+                ? ` · ${trip.stops.length - 2} stop${trip.stops.length - 2 > 1 ? "s" : ""} in between`
+                : " · Direct"}
             </span>
             <div className="relative my-1.5 flex w-full items-center">
               <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-600" />

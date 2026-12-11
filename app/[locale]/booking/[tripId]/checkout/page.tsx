@@ -4,7 +4,7 @@ import { use, useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -15,10 +15,20 @@ import {
   QrCode,
   Headset,
   WarningCircle,
+  User,
+  DeviceMobile,
+  CaretDown,
+  CheckCircle,
+  CreditCard,
 } from "@phosphor-icons/react";
 import { createOnlineBooking, getTripById } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
+import { useAuthStore } from "@/store/auth";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import type {
   IdDocType,
   PaymentMethod,
@@ -32,21 +42,33 @@ import {
   formatXAF,
   generateIdempotencyKey,
   isValidCameroonPhone,
+  isValidPhone,
 } from "@/lib/utils";
 
 const SERVICE_FEE_PER_PAX_MINOR = 300;
 
-const checkoutSchema = z.object({
-  firstName: z.string().min(2, "Please enter first name"),
-  lastName: z.string().min(2, "Please enter last name"),
+const passengerEntrySchema = z.object({
+  seatNumber: z.string().min(1),
+  firstName: z.string().min(2, "First name is required"),
+  lastName: z.string().min(2, "Last name is required"),
   phone: z
     .string()
-    .refine(isValidCameroonPhone, "Enter a valid Cameroon number (+237 6XX XXX XXX)"),
-  email: z.string().email("Invalid email").optional().or(z.literal("")),
+    .refine(isValidPhone, "Enter a valid phone number"),
   gender: z.enum(["", "male", "female", "other"]).optional(),
   idDocType: z.enum(["", "national_id", "passport", "driver_license"]).optional(),
   idDocNumber: z.string().optional(),
   luggageCount: z.number().int().min(0).max(5),
+});
+
+const checkoutSchema = z.object({
+  contactFirstName: z.string().min(2, "First name is required"),
+  contactLastName: z.string().min(2, "Last name is required"),
+  contactPhone: z
+    .string()
+    .refine(isValidPhone, "Enter a valid phone number"),
+  contactEmail: z.string().email("Invalid email").optional().or(z.literal("")),
+  passengers: z.array(passengerEntrySchema).min(1),
+  paymentPhone: z.string().optional(),
   notes: z.string().max(300).optional(),
 });
 
@@ -62,9 +84,13 @@ export default function CheckoutPage({
   const locale = useLocale();
   const router = useRouter();
 
+  const authUser = useAuthStore((s) => s.user);
   const {
     selectedTrip,
     selectedSeats,
+    boardingStopId,
+    alightingStopId,
+    segmentPriceMinor,
     holdExpiresAt,
     idempotencyKey,
     customer,
@@ -77,8 +103,12 @@ export default function CheckoutPage({
     startHoldTimer,
   } = useBookingStore();
 
+  const seatsToUse = selectedSeats.length > 0 ? selectedSeats : ["2A"];
   const [secondsLeft, setSecondsLeft] = useState<number>(900);
   const [submitting, setSubmitting] = useState(false);
+  const [sameAsContact, setSameAsContact] = useState(true);
+  const [expandedOptional, setExpandedOptional] = useState<Record<number, boolean>>({});
+  const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(null);
 
   // Hydrate trip if user refreshed directly on checkout
   useEffect(() => {
@@ -90,13 +120,7 @@ export default function CheckoutPage({
     if (!holdExpiresAt) {
       startHoldTimer(15);
     }
-  }, [
-    selectedTrip,
-    tripId,
-    holdExpiresAt,
-    setSelectedTrip,
-    startHoldTimer,
-  ]);
+  }, [selectedTrip, tripId, holdExpiresAt, setSelectedTrip, startHoldTimer]);
 
   // Countdown timer
   useEffect(() => {
@@ -110,63 +134,141 @@ export default function CheckoutPage({
     return () => clearInterval(timer);
   }, [holdExpiresAt]);
 
+  const authNameParts = (authUser?.name ?? "").trim().split(" ");
+  const defaultFirst = customer?.firstName || authNameParts[0] || "";
+  const defaultLast =
+    customer?.lastName || authNameParts.slice(1).join(" ") || "";
+  const defaultPhone = customer?.phone || authUser?.phoneNumber || "+237 6";
+  const defaultEmail = customer?.email || authUser?.email || "";
+
   const {
     register,
+    control,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      firstName: customer?.firstName ?? "",
-      lastName: customer?.lastName ?? "",
-      phone: customer?.phone ?? "+237 6",
-      email: customer?.email ?? "",
-      gender: "",
-      idDocType: "",
-      idDocNumber: "",
-      luggageCount: 0,
+      contactFirstName: defaultFirst,
+      contactLastName: defaultLast,
+      contactPhone: defaultPhone,
+      contactEmail: defaultEmail,
+      paymentPhone: defaultPhone,
       notes: "",
+      passengers: seatsToUse.map((seat, idx) => ({
+        seatNumber: seat,
+        firstName: idx === 0 ? defaultFirst : "",
+        lastName: idx === 0 ? defaultLast : "",
+        phone: idx === 0 ? defaultPhone : "+237 6",
+        gender: "",
+        idDocType: "",
+        idDocNumber: "",
+        luggageCount: 0,
+      })),
     },
   });
+
+  const { fields, replace } = useFieldArray({
+    control,
+    name: "passengers",
+  });
+
+  // Keep passenger cards synced if selectedSeats changes
+  const seatsKey = seatsToUse.join(",");
+  useEffect(() => {
+    const current = watch("passengers");
+    if (
+      current.length !== seatsToUse.length ||
+      current.some((p, i) => p.seatNumber !== seatsToUse[i])
+    ) {
+      replace(
+        seatsToUse.map((seat, idx) => ({
+          seatNumber: seat,
+          firstName:
+            current[idx]?.firstName ?? (idx === 0 ? watch("contactFirstName") : ""),
+          lastName:
+            current[idx]?.lastName ?? (idx === 0 ? watch("contactLastName") : ""),
+          phone:
+            current[idx]?.phone ?? (idx === 0 ? watch("contactPhone") : "+237 6"),
+          gender: current[idx]?.gender ?? "",
+          idDocType: current[idx]?.idDocType ?? "",
+          idDocNumber: current[idx]?.idDocNumber ?? "",
+          luggageCount: current[idx]?.luggageCount ?? 0,
+        }))
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seatsKey]);
+
+  // Sync Passenger 1 with Booking Contact when "Same as booking contact" is checked
+  const contactFirstName = watch("contactFirstName");
+  const contactLastName = watch("contactLastName");
+  const contactPhone = watch("contactPhone");
+
+  useEffect(() => {
+    if (!sameAsContact || fields.length === 0) return;
+    setValue("passengers.0.firstName", contactFirstName, { shouldValidate: false });
+    setValue("passengers.0.lastName", contactLastName, { shouldValidate: false });
+    setValue("passengers.0.phone", contactPhone, { shouldValidate: false });
+  }, [sameAsContact, contactFirstName, contactLastName, contactPhone, fields.length, setValue]);
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
   const isExpired = secondsLeft === 0;
   const isLowTime = secondsLeft > 0 && secondsLeft < 180;
 
-  const seatsToUse = selectedSeats.length > 0 ? selectedSeats : ["2A"];
-  const unitPriceMinor = selectedTrip?.priceMinor ?? 5000;
+  const unitPriceMinor = segmentPriceMinor ?? selectedTrip?.priceMinor ?? 5000;
   const subtotalMinor = unitPriceMinor * seatsToUse.length;
   const serviceFeeMinor = SERVICE_FEE_PER_PAX_MINOR * seatsToUse.length;
   const totalMinor = subtotalMinor + serviceFeeMinor;
 
+  const isMobileMoney = paymentMethod === "mobile_money";
+
   const onSubmit = async (data: CheckoutFormValues) => {
     if (!selectedTrip || isExpired) return;
+    setPaymentPhoneError(null);
+
+    if (isMobileMoney) {
+      const payerPhone = (data.paymentPhone || "").trim();
+      if (!isValidCameroonPhone(payerPhone)) {
+        setPaymentPhoneError(
+          `Enter a valid ${paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"} number (+237 6XX XXX XXX)`
+        );
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       const customerPayload = {
-        firstName: data.firstName.trim(),
-        lastName: data.lastName.trim(),
-        phone: data.phone.trim(),
-        email: data.email?.trim() || undefined,
+        firstName: data.contactFirstName.trim(),
+        lastName: data.contactLastName.trim(),
+        phone: data.contactPhone.trim(),
+        email: data.contactEmail?.trim() || undefined,
         nationality: "CM",
         preferredLanguage: (locale === "fr" ? "fr" : "en") as "en" | "fr",
       };
       setCustomer(customerPayload);
 
-      const passengersPayload = seatsToUse.map((seatNumber, idx) => ({
-        firstName: data.firstName.trim(),
-        lastName:
-          idx === 0
-            ? data.lastName.trim()
-            : `${data.lastName.trim()} (${idx + 1})`,
-        seatNumber,
-        phone: data.phone.trim(),
-        gender: (data.gender || undefined) as PassengerGender | undefined,
-        idDocType: (data.idDocType || undefined) as IdDocType | undefined,
-        idDocNumber: data.idDocNumber?.trim() || undefined,
-        luggageCount: idx === 0 ? data.luggageCount : 0,
+      const passengersPayload = data.passengers.map((p) => ({
+        firstName: p.firstName.trim(),
+        lastName: p.lastName.trim(),
+        seatNumber: p.seatNumber,
+        phone: p.phone.trim(),
+        gender: (p.gender || undefined) as PassengerGender | undefined,
+        idDocType: (p.idDocType || undefined) as IdDocType | undefined,
+        idDocNumber: p.idDocNumber?.trim() || undefined,
+        boardingStopId: boardingStopId ?? undefined,
+        alightingStopId: alightingStopId ?? undefined,
+        luggageCount: Number.isFinite(p.luggageCount) ? p.luggageCount : 0,
       }));
+
+      const returnUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/${locale}/booking/${selectedTrip.id}/ticket`
+          : undefined;
 
       const response = await createOnlineBooking({
         tripId: selectedTrip.id,
@@ -177,8 +279,10 @@ export default function CheckoutPage({
         payment: {
           method: paymentMethod,
           provider: paymentProvider,
-          phoneNumber:
-            paymentMethod === "mobile_money" ? data.phone.trim() : undefined,
+          phoneNumber: isMobileMoney
+            ? (data.paymentPhone || data.contactPhone).trim()
+            : undefined,
+          returnUrl,
           autoConfirm: true,
         },
         holdMinutes: 15,
@@ -187,7 +291,9 @@ export default function CheckoutPage({
       });
 
       setLatestBookingResponse(response);
-      toast.success("Payment confirmed! Your QR ticket is ready.");
+      toast.success(
+        response.instructions || "Payment confirmed! Your QR tickets are ready."
+      );
       router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
     } catch {
       toast.error("Payment could not be completed. Please try again.");
@@ -202,8 +308,7 @@ export default function CheckoutPage({
     provider: PaymentProvider;
     title: string;
     desc: string;
-    logoSrc: string;
-    logoAlt: string;
+    logos: { src: string; alt: string }[];
   }[] = [
     {
       key: "mtn_momo",
@@ -211,8 +316,7 @@ export default function CheckoutPage({
       provider: "mtn_momo",
       title: t("mtnMomo"),
       desc: t("mtnDesc"),
-      logoSrc: "/images/payments/mtn.png",
-      logoAlt: "MTN Mobile Money",
+      logos: [{ src: "/images/payments/mtn.png", alt: "MTN Mobile Money" }],
     },
     {
       key: "orange_money",
@@ -220,8 +324,7 @@ export default function CheckoutPage({
       provider: "orange_money",
       title: t("orangeMoney"),
       desc: t("orangeDesc"),
-      logoSrc: "/images/payments/orange.png",
-      logoAlt: "Orange Money",
+      logos: [{ src: "/images/payments/orange.png", alt: "Orange Money" }],
     },
     {
       key: "stripe",
@@ -229,8 +332,10 @@ export default function CheckoutPage({
       provider: "stripe",
       title: t("card"),
       desc: t("cardDesc"),
-      logoSrc: "/images/payments/visa.png",
-      logoAlt: "Visa and Mastercard",
+      logos: [
+        { src: "/images/payments/visa.png", alt: "Visa" },
+        { src: "/images/payments/card.png", alt: "Mastercard / Debit Card" },
+      ],
     },
   ];
 
@@ -264,13 +369,14 @@ export default function CheckoutPage({
         </span>
 
         {isExpired && (
-          <button
+          <Button
             type="button"
+            variant="destructive"
+            size="sm"
             onClick={() => router.push(`/${locale}/booking/${tripId}/seats`)}
-            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white"
           >
             {t("holdExpiredCta")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -278,200 +384,336 @@ export default function CheckoutPage({
         onSubmit={handleSubmit(onSubmit)}
         className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]"
       >
-        {/* Left: Passenger + Payment */}
+        {/* Left: Booking Contact + Per-Seat Passengers + Payment */}
         <div className="space-y-6">
-          {/* Passenger Form */}
+          {/* 1. Primary Booking Contact (customer DTO) */}
           <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-            <h1 className="font-heading text-xl font-bold text-foreground">
-              {t("passengerTitle")}
-            </h1>
-
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <label
-                  htmlFor="firstName"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  First name *
-                </label>
-                <input
-                  id="firstName"
+                <h1 className="font-heading text-lg font-extrabold text-foreground sm:text-xl">
+                  Booking contact
+                </h1>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  We send your QR tickets, SMS updates, and receipts here.
+                </p>
+              </div>
+              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-bold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
+                Step 1 of 3
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="contactFirstName" required>
+                  First name
+                </Label>
+                <Input
+                  id="contactFirstName"
                   type="text"
                   autoComplete="given-name"
-                  placeholder="e.g. Jean-Paul"
-                  {...register("firstName")}
-                  className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
+                  placeholder="e.g. Marie"
+                  error={Boolean(errors.contactFirstName)}
+                  helperText={errors.contactFirstName?.message}
+                  className="h-12 rounded-xl text-base"
+                  {...register("contactFirstName")}
                 />
-                {errors.firstName && (
-                  <p className="mt-1 text-xs font-medium text-red-600">
-                    {errors.firstName.message}
-                  </p>
-                )}
               </div>
 
-              <div>
-                <label
-                  htmlFor="lastName"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  Last name *
-                </label>
-                <input
-                  id="lastName"
+              <div className="space-y-1.5">
+                <Label htmlFor="contactLastName" required>
+                  Last name
+                </Label>
+                <Input
+                  id="contactLastName"
                   type="text"
                   autoComplete="family-name"
-                  placeholder="e.g. Kamdem"
-                  {...register("lastName")}
-                  className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
+                  placeholder="e.g. Tchoupo"
+                  error={Boolean(errors.contactLastName)}
+                  helperText={errors.contactLastName?.message}
+                  className="h-12 rounded-xl text-base"
+                  {...register("contactLastName")}
                 />
-                {errors.lastName && (
-                  <p className="mt-1 text-xs font-medium text-red-600">
-                    {errors.lastName.message}
-                  </p>
-                )}
               </div>
 
-              <div>
-                <label
-                  htmlFor="phone"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  {t("phone")} *
-                </label>
-                <input
-                  id="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  {...register("phone")}
-                  className="tabular-nums min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
+              <div className="space-y-1.5">
+                <Label htmlFor="contactPhone" required>
+                  {t("phone")}
+                </Label>
+                <Controller
+                  name="contactPhone"
+                  control={control}
+                  render={({ field }) => (
+                    <PhoneInput
+                      id="contactPhone"
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      error={Boolean(errors.contactPhone)}
+                      helperText={errors.contactPhone?.message || t("phoneHint")}
+                    />
+                  )}
                 />
-                <p className="mt-1 text-xs text-muted-foreground">{t("phoneHint")}</p>
-                {errors.phone && (
-                  <p className="mt-1 text-xs font-medium text-red-600">
-                    {errors.phone.message}
-                  </p>
-                )}
               </div>
 
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  {t("email")}
-                </label>
-                <input
-                  id="email"
+              <div className="space-y-1.5">
+                <Label htmlFor="contactEmail">{t("email")}</Label>
+                <Input
+                  id="contactEmail"
                   type="email"
                   inputMode="email"
                   autoComplete="email"
                   placeholder={t("emailPlaceholder")}
-                  {...register("email")}
-                  className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
-                />
-                {errors.email && (
-                  <p className="mt-1 text-xs font-medium text-red-600">
-                    {errors.email.message}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="idDocType"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  ID document type (optional)
-                </label>
-                <select
-                  id="idDocType"
-                  {...register("idDocType")}
-                  className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
-                >
-                  <option value="">Select document</option>
-                  <option value="national_id">National ID (CNI)</option>
-                  <option value="passport">Passport</option>
-                  <option value="driver_license">Driver&apos;s license</option>
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="idDocNumber"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  {t("idNumber")}
-                </label>
-                <input
-                  id="idDocNumber"
-                  type="text"
-                  placeholder={t("idPlaceholder")}
-                  {...register("idDocNumber")}
-                  className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="gender"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  Gender (optional)
-                </label>
-                <select
-                  id="gender"
-                  {...register("gender")}
-                  className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
-                >
-                  <option value="">Prefer not to say</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="luggageCount"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  Extra luggage bags (0 to 5)
-                </label>
-                <input
-                  id="luggageCount"
-                  type="number"
-                  min={0}
-                  max={5}
-                  inputMode="numeric"
-                  {...register("luggageCount", { valueAsNumber: true })}
-                  className="tabular-nums min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="notes"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  Trip notes (optional)
-                </label>
-                <input
-                  id="notes"
-                  type="text"
-                  placeholder="Any special request for boarding"
-                  {...register("notes")}
-                  className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
+                  error={Boolean(errors.contactEmail)}
+                  helperText={errors.contactEmail?.message}
+                  className="h-12 rounded-xl text-base"
+                  {...register("contactEmail")}
                 />
               </div>
             </div>
           </section>
 
-          {/* Payment Tiles */}
+          {/* 2. Per-Seat Passenger Details (passengers[] DTO — 1 card per seat) */}
           <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-            <h2 className="font-heading text-xl font-bold text-foreground">
-              {t("paymentTitle")}
-            </h2>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-heading text-lg font-extrabold text-foreground sm:text-xl">
+                  {t("passengerTitle")} ({fields.length}{" "}
+                  {fields.length === 1 ? "seat" : "seats"})
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Enter each traveler&apos;s full name and phone number for their seat ticket.
+                </p>
+              </div>
+              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-bold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
+                Step 2 of 3
+              </span>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              {fields.map((field, index) => {
+                const paxErrors = errors.passengers?.[index];
+                const isOptOpen = Boolean(expandedOptional[index]);
+                return (
+                  <div
+                    key={field.id}
+                    className="rounded-xl border border-border bg-background/60 p-4"
+                  >
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-500 text-xs font-bold text-white">
+                          <User size={14} weight="bold" aria-hidden="true" />
+                        </span>
+                        <span className="text-sm font-bold text-foreground">
+                          Passenger {index + 1}
+                        </span>
+                        <span className="tabular-nums rounded-md bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950/70 dark:text-primary-300">
+                          Seat {field.seatNumber}
+                        </span>
+                      </div>
+
+                      {index === 0 && (
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
+                          <input
+                            type="checkbox"
+                            checked={sameAsContact}
+                            onChange={(e) => setSameAsContact(e.target.checked)}
+                            className="h-4 w-4 rounded border-border accent-primary-500"
+                          />
+                          <span>Same as booking contact</span>
+                        </label>
+                      )}
+                    </div>
+
+                    {index === 0 && sameAsContact ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <CheckCircle size={15} weight="fill" />
+                          <span>
+                            {contactFirstName || contactLastName
+                              ? `${contactFirstName} ${contactLastName}`.trim()
+                              : "Using booking contact details"}
+                            {contactPhone ? ` · ${contactPhone}` : ""}
+                          </span>
+                        </span>
+                        <span className="text-[11px] opacity-80">
+                          Uncheck above to enter a different traveler
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`pax-first-${index}`} required>
+                            First name
+                          </Label>
+                          <Input
+                            id={`pax-first-${index}`}
+                            type="text"
+                            placeholder="First name"
+                            error={Boolean(paxErrors?.firstName)}
+                            helperText={paxErrors?.firstName?.message}
+                            className="h-11 rounded-xl text-base"
+                            {...register(`passengers.${index}.firstName`)}
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`pax-last-${index}`} required>
+                            Last name
+                          </Label>
+                          <Input
+                            id={`pax-last-${index}`}
+                            type="text"
+                            placeholder="Last name"
+                            error={Boolean(paxErrors?.lastName)}
+                            helperText={paxErrors?.lastName?.message}
+                            className="h-11 rounded-xl text-base"
+                            {...register(`passengers.${index}.lastName`)}
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`pax-phone-${index}`} required>
+                            Phone number
+                          </Label>
+                          <Controller
+                            name={`passengers.${index}.phone`}
+                            control={control}
+                            render={({ field: phoneField }) => (
+                              <PhoneInput
+                                id={`pax-phone-${index}`}
+                                value={phoneField.value}
+                                onChange={phoneField.onChange}
+                                onBlur={phoneField.onBlur}
+                                error={Boolean(paxErrors?.phone)}
+                                helperText={paxErrors?.phone?.message}
+                                className="h-11"
+                              />
+                            )}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Optional ID / Gender / Luggage toggle */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedOptional((prev) => ({
+                          ...prev,
+                          [index]: !prev[index],
+                        }))
+                      }
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
+                    >
+                      <span>
+                        {isOptOpen
+                          ? "Hide ID & luggage details"
+                          : "+ Add ID document, gender & luggage (optional)"}
+                      </span>
+                      <CaretDown
+                        size={13}
+                        weight="bold"
+                        className={cn("transition-transform", isOptOpen && "rotate-180")}
+                      />
+                    </button>
+
+                    {isOptOpen && (
+                      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-dashed border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="space-y-1">
+                          <Label htmlFor={`pax-idtype-${index}`} className="text-xs">
+                            ID type
+                          </Label>
+                          <select
+                            id={`pax-idtype-${index}`}
+                            {...register(`passengers.${index}.idDocType`)}
+                            className="h-10 w-full rounded-lg border border-input-border bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary-500"
+                          >
+                            <option value="">None</option>
+                            <option value="national_id">National ID (CNI)</option>
+                            <option value="passport">Passport</option>
+                            <option value="driver_license">Driver&apos;s license</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label htmlFor={`pax-idnum-${index}`} className="text-xs">
+                            ID number
+                          </Label>
+                          <Input
+                            id={`pax-idnum-${index}`}
+                            type="text"
+                            placeholder="e.g. CM-123456"
+                            className="h-10 rounded-lg text-sm"
+                            {...register(`passengers.${index}.idDocNumber`)}
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label htmlFor={`pax-gender-${index}`} className="text-xs">
+                            Gender
+                          </Label>
+                          <select
+                            id={`pax-gender-${index}`}
+                            {...register(`passengers.${index}.gender`)}
+                            className="h-10 w-full rounded-lg border border-input-border bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary-500"
+                          >
+                            <option value="">Unspecified</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label htmlFor={`pax-luggage-${index}`} className="text-xs">
+                            Luggage bags
+                          </Label>
+                          <Input
+                            id={`pax-luggage-${index}`}
+                            type="number"
+                            min={0}
+                            max={5}
+                            inputMode="numeric"
+                            className="tabular-nums h-10 rounded-lg text-sm"
+                            {...register(`passengers.${index}.luggageCount`, {
+                              valueAsNumber: true,
+                            })}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 space-y-1.5">
+              <Label htmlFor="notes">Trip notes (optional)</Label>
+              <Input
+                id="notes"
+                type="text"
+                placeholder="Any special request for boarding"
+                className="h-11 rounded-xl text-sm"
+                {...register("notes")}
+              />
+            </div>
+          </section>
+
+          {/* 3. Payment Method with MoMo / Orange / Visa Images & Payer MoMo Number */}
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-heading text-lg font-extrabold text-foreground sm:text-xl">
+                  {t("paymentTitle")}
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Choose MTN MoMo, Orange Money, or Visa / Mastercard.
+                </p>
+              </div>
+              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-bold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
+                Step 3 of 3
+              </span>
+            </div>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {paymentOptions.map((opt) => {
@@ -481,22 +723,40 @@ export default function CheckoutPage({
                   <button
                     key={opt.key}
                     type="button"
-                    onClick={() => setPaymentSelection(opt.method, opt.provider)}
+                    onClick={() => {
+                      setPaymentSelection(opt.method, opt.provider);
+                      setPaymentPhoneError(null);
+                    }}
                     aria-pressed={active}
                     className={cn(
-                      "flex min-h-[96px] flex-col items-start justify-between rounded-xl border-2 p-4 text-left transition-all",
+                      "relative flex min-h-[112px] flex-col items-start justify-between rounded-xl border-2 p-4 text-left transition-all",
                       active
-                        ? "border-primary-500 bg-primary-50/70 dark:bg-primary-950/40"
+                        ? "border-primary-500 bg-primary-50/70 shadow-xs dark:bg-primary-950/40"
                         : "border-border bg-background hover:border-primary-300"
                     )}
                   >
-                    <Image
-                      src={opt.logoSrc}
-                      alt={opt.logoAlt}
-                      width={52}
-                      height={24}
-                      className="h-6 w-auto object-contain"
-                    />
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 shadow-2xs ring-1 ring-neutral-200/80">
+                        {opt.logos.map((logo) => (
+                          <Image
+                            key={logo.src}
+                            src={logo.src}
+                            alt={logo.alt}
+                            width={48}
+                            height={22}
+                            className="h-5 w-auto object-contain"
+                          />
+                        ))}
+                      </div>
+                      {active && (
+                        <CheckCircle
+                          size={20}
+                          weight="fill"
+                          className="shrink-0 text-primary-600 dark:text-primary-400"
+                        />
+                      )}
+                    </div>
+
                     <div className="mt-3">
                       <div className="text-sm font-bold text-foreground">
                         {opt.title}
@@ -509,10 +769,80 @@ export default function CheckoutPage({
                 );
               })}
             </div>
+
+            {/* Dedicated MoMo / Orange Money Phone Number Input */}
+            {isMobileMoney ? (
+              <div className="mt-4 rounded-xl border border-primary-200/80 bg-primary-50/40 p-4 dark:border-primary-900/70 dark:bg-primary-950/20">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label
+                    htmlFor="paymentPhone"
+                    required
+                    className="font-semibold text-foreground"
+                  >
+                    {paymentProvider === "orange_money"
+                      ? "Orange Money phone number"
+                      : "MTN MoMo phone number"}
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValue("paymentPhone", contactPhone);
+                      setPaymentPhoneError(null);
+                    }}
+                    className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
+                  >
+                    Use booking contact number
+                  </button>
+                </div>
+
+                <div className="mt-2">
+                  <Controller
+                    name="paymentPhone"
+                    control={control}
+                    render={({ field }) => (
+                      <PhoneInput
+                        id="paymentPhone"
+                        value={field.value || ""}
+                        onChange={(val) => {
+                          field.onChange(val);
+                          setPaymentPhoneError(null);
+                        }}
+                        onBlur={field.onBlur}
+                        error={Boolean(paymentPhoneError)}
+                        helperText={
+                          paymentPhoneError ||
+                          `Approve the USSD push prompt sent to this ${
+                            paymentProvider === "orange_money"
+                              ? "Orange Money"
+                              : "MTN MoMo"
+                          } number to confirm your seats.`
+                        }
+                      />
+                    )}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+                <CreditCard
+                  size={20}
+                  weight="duotone"
+                  className="shrink-0 text-primary-500"
+                />
+                <span>
+                  You will be redirected to our secure Visa &amp; Mastercard checkout
+                  to complete payment for{" "}
+                  <strong className="text-foreground">
+                    {formatXAF(totalMinor, locale)}
+                  </strong>
+                  .
+                </span>
+              </div>
+            )}
           </section>
         </div>
 
-        {/* Right: Price Breakdown & Pay CTA */}
+        {/* Right: Sticky Price Breakdown & Pay CTA */}
         <aside>
           <div className="sticky top-24 rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="font-heading text-base font-bold text-foreground">
@@ -530,7 +860,8 @@ export default function CheckoutPage({
                   {formatTime(selectedTrip.departureAt, locale)}
                 </div>
                 <div className="mt-1 font-semibold text-primary-600 dark:text-primary-400">
-                  Seats: {seatsToUse.join(", ")}
+                  Seats: {seatsToUse.join(", ")} ({seatsToUse.length}{" "}
+                  {seatsToUse.length === 1 ? "passenger" : "passengers"})
                 </div>
               </div>
             )}
@@ -558,18 +889,53 @@ export default function CheckoutPage({
               </div>
             </div>
 
-            <button
+            <Button
               type="submit"
-              disabled={submitting || isExpired}
-              className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 text-base font-bold text-white shadow-sm transition-colors hover:bg-primary-600 disabled:opacity-50"
+              size="lg"
+              fullWidth
+              loading={submitting}
+              disabled={isExpired}
+              className="mt-5 h-13 rounded-xl bg-primary-500 text-base font-bold text-white shadow-sm hover:bg-primary-600"
             >
-              <Lock size={18} weight="bold" aria-hidden="true" />
+              {!submitting && <Lock size={18} weight="bold" aria-hidden="true" />}
               <span>
                 {submitting
                   ? t("processing")
                   : t("payNow", { amount: formatXAF(totalMinor, locale) })}
               </span>
-            </button>
+            </Button>
+
+            {/* Accepted Payment Logos */}
+            <div className="mt-4 flex items-center justify-center gap-2.5 rounded-lg bg-muted/40 py-2">
+              <Image
+                src="/images/payments/mtn.png"
+                alt="MTN Mobile Money"
+                width={38}
+                height={18}
+                className="h-4 w-auto object-contain"
+              />
+              <Image
+                src="/images/payments/orange.png"
+                alt="Orange Money"
+                width={38}
+                height={18}
+                className="h-4 w-auto object-contain"
+              />
+              <Image
+                src="/images/payments/visa.png"
+                alt="Visa"
+                width={36}
+                height={18}
+                className="h-3.5 w-auto object-contain"
+              />
+              <Image
+                src="/images/payments/card.png"
+                alt="Debit and credit cards"
+                width={26}
+                height={18}
+                className="h-4 w-auto object-contain"
+              />
+            </div>
 
             {/* Trust Cues */}
             <div className="mt-4 space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
@@ -588,6 +954,31 @@ export default function CheckoutPage({
             </div>
           </div>
         </aside>
+
+        {/* Mobile Sticky Thumb-Zone Pay Bar */}
+        <div className="pb-safe fixed inset-x-0 bottom-[64px] z-30 border-t border-border bg-card/95 px-4 pt-3 shadow-lg backdrop-blur-md md:bottom-0 lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
+            <div>
+              <div className="text-[11px] font-medium text-muted-foreground">
+                {seatsToUse.length}{" "}
+                {seatsToUse.length === 1 ? "seat" : "seats"} · incl. fee
+              </div>
+              <div className="tabular-nums font-heading text-lg font-extrabold text-foreground">
+                {formatXAF(totalMinor, locale)}
+              </div>
+            </div>
+            <Button
+              type="submit"
+              size="lg"
+              loading={submitting}
+              disabled={isExpired}
+              className="h-12 rounded-xl bg-primary-500 px-6 text-sm font-bold text-white shadow-xs hover:bg-primary-600"
+            >
+              {!submitting && <Lock size={16} weight="bold" aria-hidden="true" />}
+              <span>{submitting ? t("processing") : "Pay now"}</span>
+            </Button>
+          </div>
+        </div>
       </form>
     </main>
   );

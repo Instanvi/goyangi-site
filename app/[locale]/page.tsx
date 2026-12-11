@@ -65,7 +65,7 @@ export default async function HomePage({
       {/* Hero Section with Bus Image & Blue Dim Overlay */}
       <section className="relative overflow-hidden bg-primary-950 pb-16 pt-10 text-white sm:pb-24 sm:pt-14 lg:pt-16">
         <Image
-          src="/images/hero-bus.jpg"
+          src="/images/bus.png"
           alt="Intercity bus travel in Cameroon"
           fill
           priority

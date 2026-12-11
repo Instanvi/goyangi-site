@@ -193,27 +193,40 @@ export default function TicketPage() {
 
         {/* Individual Per-Seat Tickets List if > 1 passenger */}
         {booking.tickets.length > 1 && (
-          <div className="border-t border-border bg-muted/40 px-6 py-4">
+          <div className="border-t border-border bg-muted/40 px-6 py-5">
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Passenger Tickets ({booking.tickets.length})
+              Individual Passenger Tickets ({booking.tickets.length})
             </h2>
-            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {booking.tickets.map((tk) => (
                 <div
                   key={tk.id}
-                  className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3.5 text-xs shadow-2xs"
                 >
-                  <div>
-                    <div className="font-bold text-foreground">
-                      {tk.passengerName} · Seat {tk.seatNumber}
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-bold text-foreground">
+                        {tk.passengerName}
+                      </span>
                     </div>
-                    <div className="tabular-nums text-muted-foreground">
+                    <div className="tabular-nums font-semibold text-primary-600 dark:text-primary-400">
+                      Seat {tk.seatNumber}
+                    </div>
+                    {tk.passengerPhone && (
+                      <div className="tabular-nums text-muted-foreground">
+                        {tk.passengerPhone}
+                      </div>
+                    )}
+                    <div className="tabular-nums font-mono text-[11px] text-muted-foreground">
                       {tk.qrCode}
                     </div>
                   </div>
-                  <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold capitalize text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    {tk.status}
-                  </span>
+                  <div className="flex shrink-0 flex-col items-center gap-1.5 rounded-lg border border-border bg-white p-2">
+                    <QRCodeSVG value={tk.qrCode} size={64} level="M" />
+                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold capitalize text-emerald-700">
+                      {tk.status}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>

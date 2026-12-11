@@ -112,12 +112,10 @@ const DEMO_PAYMENTS: AccountPaymentItem[] = [
 ];
 
 // -----------------------------------------------------------------------------
-// 1. Google OAuth: POST /api/auth/sign-in/social
+// 1. Google OAuth: POST /api/auth/sign-in/social (No fallback — live Core only)
 // -----------------------------------------------------------------------------
 
-export async function signInWithGoogle(
-  callbackURL: string
-): Promise<{ redirected: boolean; demoUser?: AccountUser }> {
+export async function signInWithGoogle(callbackURL: string): Promise<void> {
   try {
     const { data } = await authApi.post<{ url: string; redirect: boolean }>(
       "/sign-in/social",
@@ -128,20 +126,26 @@ export async function signInWithGoogle(
     );
     if (data?.url && typeof window !== "undefined") {
       window.location.href = data.url;
-      return { redirected: true };
+      return;
     }
-    throw new Error("Missing Google OAuth redirect URL");
+    throw new Error("Core API did not return a Google OAuth redirect URL.");
   } catch (error) {
-    if (isNetworkError(error)) {
-      return {
-        redirected: false,
-        demoUser: {
-          ...DEMO_USER,
-          name: "Alex Morgan",
-          email: "alex.morgan@gmail.com",
-          emailVerified: true,
-        },
-      };
+    if (axios.isAxiosError(error)) {
+      if (
+        error.response?.status === 404 &&
+        typeof window !== "undefined" &&
+        CORE_URL.replace(/\/$/, "") === window.location.origin
+      ) {
+        throw new Error(
+          `Port collision: NEXT_PUBLIC_CORE_URL (${CORE_URL}) is pointing to this Next.js app instead of the Core backend.`
+        );
+      }
+      const serverMsg =
+        (error.response?.data as { message?: string } | undefined)?.message;
+      throw new Error(
+        serverMsg ||
+          `Google OAuth request failed (${error.response?.status ?? error.code ?? "network error"}).`
+      );
     }
     throw error;
   }

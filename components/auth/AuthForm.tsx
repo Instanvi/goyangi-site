@@ -16,10 +16,10 @@ import {
 import { sendPhoneOtp, signInWithGoogle, verifyPhoneOtp } from "@/lib/api/auth";
 import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { cn, isValidCameroonPhone } from "@/lib/utils";
+import { cn, isValidPhone } from "@/lib/utils";
 
 interface AuthFormProps {
   onSuccess?: () => void;
@@ -66,7 +66,7 @@ export function AuthForm({
   const setSession = useAuthStore((s) => s.setSession);
 
   const [step, setStep] = useState<"phone" | "otp">("phone");
-  const [phone, setPhone] = useState("+237 6");
+  const [phone, setPhone] = useState("");
   const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [resendSeconds, setResendSeconds] = useState(0);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -89,18 +89,9 @@ export function AuthForm({
     setGoogleLoading(true);
     try {
       const callbackURL = `${window.location.origin}/${locale}/account`;
-      const res = await signInWithGoogle(callbackURL);
-      if (!res.redirected && res.demoUser) {
-        setSession(res.demoUser, true);
-        toast.success(t("demoSignedIn"));
-        onSuccess?.();
-        if (redirectToAccount) {
-          router.push(`/${locale}/account`);
-        }
-      }
-    } catch {
-      setErrorMsg(t("googleError"));
-    } finally {
+      await signInWithGoogle(callbackURL);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t("googleError"));
       setGoogleLoading(false);
     }
   };
@@ -108,7 +99,7 @@ export function AuthForm({
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!isValidCameroonPhone(phone)) {
+    if (!isValidPhone(phone)) {
       setErrorMsg(t("invalidPhone"));
       return;
     }
@@ -249,24 +240,12 @@ export function AuthForm({
                 <Label htmlFor="auth-phone" className="font-semibold text-foreground">
                   {t("phoneLabel")}
                 </Label>
-                <div className="relative">
-                  <DeviceMobile
-                    size={18}
-                    className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    id="auth-phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+237 6XX XXX XXX"
-                    error={Boolean(errorMsg)}
-                    className="tabular-nums h-12 rounded-xl pl-10 text-base"
-                  />
-                </div>
+                <PhoneInput
+                  id="auth-phone"
+                  value={phone}
+                  onChange={setPhone}
+                  error={Boolean(errorMsg)}
+                />
               </div>
 
               {errorMsg && (

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Goyangi Ferry Services - Luxury Water Transportation",
-  description: "Professional ferry and yacht charter services. Book your water transportation experience today.",
+  title: "Goyangi | Intercity Bus Booking in Cameroon",
+  description:
+    "Search, compare, and book intercity bus tickets across Cameroon. Pick your exact seat and pay with MTN MoMo, Orange Money, or card.",
 };
 
 export default function RootLayout({

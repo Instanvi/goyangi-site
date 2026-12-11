@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
 import { getTripById, getTripSeats } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
 import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
 
 const SeatMap = dynamic(
@@ -32,16 +33,22 @@ export default function SeatSelectionPage({
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const paxParam = Number(searchParams.get("pax") || "1");
+  const paxParam = Number(searchParams.get("pax") || "0");
 
   const {
     selectedTrip,
     passengerCount,
     selectedSeats,
+    boardingStopId,
+    alightingStopId,
+    segmentPriceMinor,
     setSelectedTrip,
+    setSegment,
     toggleSeat,
     startHoldTimer,
   } = useBookingStore();
+
+  const targetPax = paxParam > 0 ? paxParam : passengerCount || 1;
 
   const { data: fetchedTrip, isLoading: tripLoading } = useQuery({
     queryKey: ["trip", tripId],
@@ -52,10 +59,12 @@ export default function SeatSelectionPage({
   const trip = selectedTrip?.id === tripId ? selectedTrip : fetchedTrip ?? null;
 
   useEffect(() => {
-    if (fetchedTrip && selectedTrip?.id !== fetchedTrip.id) {
-      setSelectedTrip(fetchedTrip, paxParam);
+    if (fetchedTrip && (selectedTrip?.id !== fetchedTrip.id || (paxParam > 0 && passengerCount !== paxParam))) {
+      setSelectedTrip(fetchedTrip, targetPax);
+    } else if (trip && paxParam > 0 && passengerCount !== paxParam) {
+      setSelectedTrip(trip, paxParam);
     }
-  }, [fetchedTrip, selectedTrip?.id, paxParam, setSelectedTrip]);
+  }, [fetchedTrip, trip, selectedTrip?.id, paxParam, passengerCount, targetPax, setSelectedTrip]);
 
   const { data: seatMap, isLoading: seatsLoading } = useQuery({
     queryKey: ["seats", trip?.id],
@@ -63,9 +72,8 @@ export default function SeatSelectionPage({
     enabled: Boolean(trip),
   });
 
-  const targetPax = passengerCount || paxParam || 1;
   const remaining = Math.max(0, targetPax - selectedSeats.length);
-  const unitPrice = seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
+  const unitPrice = segmentPriceMinor ?? seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
   const totalPrice = unitPrice * selectedSeats.length;
   const canContinue = selectedSeats.length === targetPax && Boolean(trip);
 
@@ -109,8 +117,17 @@ export default function SeatSelectionPage({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
-        {/* Seat Map */}
+        {/* Segment Picker + Seat Map */}
         <div>
+          {trip && trip.stops && trip.stops.length >= 2 && (
+            <SegmentPicker
+              stops={trip.stops}
+              basePriceMinor={seatMap?.priceMinor ?? trip.priceMinor}
+              boardingStopId={boardingStopId}
+              alightingStopId={alightingStopId}
+              onChangeSegment={setSegment}
+            />
+          )}
           {tripLoading || seatsLoading || !trip || !seatMap ? (
             <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-muted/60" />
           ) : (

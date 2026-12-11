@@ -1,3 +1,4 @@
+import { coreApi } from "@/lib/client-api";
 import {
   CITIES,
   DEFAULT_ONLINE_TICKET_FEE_MINOR,
@@ -39,7 +40,34 @@ import {
 let sessionBookings: OnlineBookingDetail[] = getInitialDemoBookings();
 const idempotencyCache = new Map<string, CreateOnlineBookingResponse>();
 
+/**
+ * Fetches canonical Cameroon towns from GET /api/v1/towns (UI_LOCATION_SEARCH_BOOKING.md §1),
+ * falling back to the local CITIES directory if the core API is unreachable.
+ */
 export async function getCities(): Promise<City[]> {
+  try {
+    const res = await coreApi.get<{ data?: Array<Record<string, unknown>> }>("/towns");
+    const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+    if (rows.length > 0) {
+      return rows.map((row) => {
+        const name = String(row.nameEn ?? row.name ?? row.nameFr ?? "");
+        const id = String(row.id ?? name.toLowerCase().replace(/\s+/g, "-"));
+        const region = String(row.region ?? row.regionName ?? "Cameroon");
+        const fallback = CITIES.find(
+          (c) => c.name.toLowerCase() === name.toLowerCase() || c.id === id
+        );
+        return {
+          id,
+          name,
+          region,
+          stations: fallback?.stations ?? [`Gare de ${name}`],
+          popular: Boolean(row.tier && row.tier !== "basic") || fallback?.popular,
+        };
+      });
+    }
+  } catch {
+    // Fallback to local mock directory when backend is offline
+  }
   return CITIES;
 }
 
@@ -58,16 +86,80 @@ export async function getExploreDestinations(
 }
 
 /**
- * Mirrors GET /api/v1/online/trips
+ * Calls GET /api/v1/online/search?fromTownId=...&toTownId=...&date=YYYY-MM-DD
+ * (UI_LOCATION_SEARCH_BOOKING.md §3.1) for segment-aware search, falling back
+ * to GET /api/v1/online/trips and then local Cameroon mock trips when offline.
  */
 export async function searchTrips(
   params: SearchOnlineTripsParams
 ): Promise<ApiPaginatedResponse<OnlineTrip>> {
-  await sleep(160);
   const page = Math.max(1, params.page ?? 1);
   const limit = Math.min(100, Math.max(1, params.limit ?? 20));
   const dateISO = params.dateFrom ? toISODateString(params.dateFrom) : getTodayISO();
 
+  if (
+    params.originCity &&
+    params.destinationCity &&
+    params.originCity.toLowerCase() !== params.destinationCity.toLowerCase()
+  ) {
+    try {
+      const segRes = await coreApi.get<{ data?: OnlineTrip[] }>("/online/search", {
+        params: {
+          fromTownId: params.originCity,
+          toTownId: params.destinationCity,
+          date: dateISO,
+        },
+      });
+      const segData = Array.isArray(segRes.data?.data) ? segRes.data.data : [];
+      if (segData.length > 0) {
+        const total = segData.length;
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+        const start = (page - 1) * limit;
+        return {
+          success: true,
+          statusCode: 200,
+          data: segData.slice(start, start + limit),
+          meta: {
+            page,
+            limit,
+            total,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPrevPage: page > 1,
+          },
+          timestamp: new Date().toISOString(),
+          path: `/api/v1/online/search`,
+        };
+      }
+    } catch {
+      // Fall through to /online/trips or mock fallback
+    }
+
+    try {
+      const liveRes = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
+        "/online/trips",
+        {
+          params: {
+            originCity: params.originCity,
+            destinationCity: params.destinationCity,
+            dateFrom: `${dateISO}T00:00:00.000Z`,
+            dateTo: `${dateISO}T23:59:59.999Z`,
+            organizationId: params.organizationId,
+            search: params.search,
+            page,
+            limit,
+          },
+        }
+      );
+      if (Array.isArray(liveRes.data?.data) && liveRes.data.data.length > 0) {
+        return liveRes.data;
+      }
+    } catch {
+      // Fallback to mock trips when backend is offline
+    }
+  }
+
+  await sleep(160);
   let trips: OnlineTrip[] = [];
   if (
     params.originCity &&
@@ -154,9 +246,19 @@ export async function getTripById(tripId: string): Promise<OnlineTrip | null> {
 }
 
 /**
- * Mirrors GET /api/v1/online/trips/:tripId/seats
+ * Calls GET /api/v1/online/trips/:tripId/seats with mock fallback
  */
 export async function getTripSeats(tripId: string): Promise<OnlineSeatMapResponse> {
+  if (!tripId.startsWith("trip_")) {
+    try {
+      const res = await coreApi.get<{ data?: OnlineSeatMapResponse }>(
+        `/online/trips/${tripId}/seats`
+      );
+      if (res.data?.data) return res.data.data;
+    } catch {
+      // Fallback to mock seat map
+    }
+  }
   await sleep(110);
   const trip = await getTripById(tripId);
   if (!trip) {
@@ -166,11 +268,24 @@ export async function getTripSeats(tripId: string): Promise<OnlineSeatMapRespons
 }
 
 /**
- * Mirrors POST /api/v1/online/bookings
+ * Calls POST /api/v1/online/bookings (carrying boardingStopId & alightingStopId per passenger)
+ * with graceful mock fallback when backend is offline.
  */
 export async function createOnlineBooking(
   input: CreateOnlineBookingInput
 ): Promise<CreateOnlineBookingResponse> {
+  if (!input.tripId.startsWith("trip_")) {
+    try {
+      const res = await coreApi.post<{ data?: CreateOnlineBookingResponse }>(
+        "/online/bookings",
+        input
+      );
+      if (res.data?.data) return res.data.data;
+    } catch {
+      // Fallback to local mock booking when backend is unreachable
+    }
+  }
+
   await sleep(500);
 
   if (input.idempotencyKey && idempotencyCache.has(input.idempotencyKey)) {
@@ -339,12 +454,22 @@ function matchesContact(booking: OnlineBookingDetail, contact?: string): boolean
 }
 
 /**
- * Mirrors GET /api/v1/online/bookings/:reference?contact=...
+ * Calls GET /api/v1/online/bookings/:reference?contact=... with mock fallback
  */
 export async function lookupOnlineBooking(
   reference: string,
   contact?: string
 ): Promise<OnlineBookingDetail | null> {
+  try {
+    const res = await coreApi.get<{ data?: OnlineBookingDetail }>(
+      `/online/bookings/${encodeURIComponent(reference.trim())}`,
+      { params: contact ? { contact } : undefined }
+    );
+    if (res.data?.data) return res.data.data;
+  } catch {
+    // Fallback to local mock store
+  }
+
   await sleep(220);
   const normRef = reference.trim().toUpperCase();
   const found = sessionBookings.find(
@@ -354,12 +479,22 @@ export async function lookupOnlineBooking(
 }
 
 /**
- * Mirrors POST /api/v1/online/bookings/:reference/cancel
+ * Calls POST /api/v1/online/bookings/:reference/cancel with mock fallback
  */
 export async function cancelOnlineBooking(
   reference: string,
   input: CancelOnlineBookingInput
 ): Promise<OnlineBookingDetail | null> {
+  try {
+    const res = await coreApi.post<{ data?: OnlineBookingDetail }>(
+      `/online/bookings/${encodeURIComponent(reference.trim())}/cancel`,
+      input
+    );
+    if (res.data?.data) return res.data.data;
+  } catch {
+    // Fallback to local mock store
+  }
+
   await sleep(280);
   const normRef = reference.trim().toUpperCase();
   const nowIso = new Date().toISOString();

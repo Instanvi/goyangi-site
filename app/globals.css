@@ -237,6 +237,8 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input-border: var(--input-border);
 
   --font-sans: var(--font-sans);
   --font-heading: var(--font-heading);
