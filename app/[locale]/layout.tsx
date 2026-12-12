@@ -7,6 +7,7 @@ import { Providers } from "@/components/layout/Providers";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { Footer } from "@/components/layout/Footer";
+import { getCachedPopularRoutes } from "@/lib/cache/directory";
 import { AuthModal } from "@/components/auth/AuthModal";
 
 export default async function LocaleLayout({
@@ -22,9 +23,10 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, tFooter] = await Promise.all([
+  const [messages, tFooter, popularRoutes] = await Promise.all([
     getMessages(),
     getTranslations("footer"),
+    getCachedPopularRoutes(),
   ]);
 
   return (
@@ -41,6 +43,7 @@ export default async function LocaleLayout({
               locale={locale}
               description={tFooter("description")}
               popularRoutesLabel={tFooter("popularRoutes")}
+              popularRoutes={popularRoutes}
               companyLabel={tFooter("company")}
               supportLabel={tFooter("support")}
               copyright={tFooter("copyright", { year: new Date().getFullYear() })}

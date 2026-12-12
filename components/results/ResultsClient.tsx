@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { Drawer } from "vaul";
 import {
@@ -98,6 +98,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
   const {
     data: tripsResponse,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useQuery({
@@ -109,15 +110,34 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
         date,
       }),
     staleTime: TRIPS_QUERY_STALE_MS,
+    placeholderData: keepPreviousData,
   });
 
   const trips = tripsResponse ?? [];
 
   const { data: datePrices = [] } = useQuery({
-    queryKey: ["datePrices", fromCity.id, toCity.id, date],
-    queryFn: () => getDatePrices(fromCity.id, toCity.id, date),
+    queryKey: ["datePrices", fromCity.id, toCity.id],
+    queryFn: () => getDatePrices(fromCity.id, toCity.id),
     staleTime: TRIPS_QUERY_STALE_MS,
+    placeholderData: keepPreviousData,
   });
+
+  const stripDays = useMemo(() => {
+    const todayISO = getTodayISO();
+    const anchoredEnd = addDaysISO(todayISO, 6);
+    const start = date > anchoredEnd ? addDaysISO(date, -6) : todayISO;
+    return Array.from({ length: 7 }, (_, index) => addDaysISO(start, index));
+  }, [date]);
+
+  const priceByDate = useMemo(() => {
+    const prices = new Map<string, number>();
+    for (const entry of datePrices) prices.set(entry.date, entry.lowestPriceMinor);
+    return prices;
+  }, [datePrices]);
+
+  const selectDay = (next: string) => {
+    void setDate(next, { scroll: false });
+  };
 
   const toggleItem = <T,>(list: T[], item: T, setter: (v: T[]) => void) => {
     setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
@@ -453,22 +473,26 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
             aria-live="polite"
             className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-xs"
           >
-            {isLoading ? "Searching..." : t("resultsCount", { count: sortedTrips.length })}
+            {isLoading
+              ? "Searching..."
+              : isFetching
+                ? t("updating")
+                : t("resultsCount", { count: sortedTrips.length })}
           </span>
         </div>
 
         {/* Price-by-Date Strip */}
-        {datePrices.length > 0 && (() => {
-          const minDatePrice = datePrices.reduce(
-            (min, d) => Math.min(min, d.lowestPriceMinor),
-            datePrices[0].lowestPriceMinor
-          );
+        {(() => {
+          const pricedDays = stripDays
+            .map((day) => priceByDate.get(day))
+            .filter((price): price is number => price !== undefined);
+          const minDatePrice = pricedDays.length > 0 ? Math.min(...pricedDays) : null;
           return (
             <div className="mb-6 flex items-center gap-2">
               <button
                 type="button"
                 disabled={date <= today}
-                onClick={() => setDate(addDaysISO(date, -1))}
+                onClick={() => selectDay(addDaysISO(date, -1))}
                 aria-label="Previous day"
                 className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground disabled:opacity-35"
               >
@@ -476,19 +500,20 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
               </button>
 
               <div className="no-scrollbar grid flex-1 auto-cols-[minmax(108px,1fr)] grid-flow-col gap-2 overflow-x-auto py-0.5">
-                {datePrices.map((dp) => {
-                  const isSelected = dp.date === date;
-                  const isLowest = dp.lowestPriceMinor === minDatePrice;
-                  const dayLabel = formatDate(dp.date, locale, { weekday: "short" });
-                  const dateNumLabel = formatDate(dp.date, locale, {
+                {stripDays.map((day) => {
+                  const price = priceByDate.get(day);
+                  const isSelected = day === date;
+                  const isLowest = price !== undefined && price === minDatePrice;
+                  const dayLabel = formatDate(day, locale, { weekday: "short" });
+                  const dateNumLabel = formatDate(day, locale, {
                     day: "numeric",
                     month: "short",
                   });
                   return (
                     <button
-                      key={dp.date}
+                      key={day}
                       type="button"
-                      onClick={() => setDate(dp.date)}
+                      onClick={() => selectDay(day)}
                       className={cn(
                         "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center transition-all",
                         isSelected
@@ -517,7 +542,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
                         {isLowest && !isSelected && (
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         )}
-                        {formatXAF(dp.lowestPriceMinor, locale)}
+                        {price === undefined ? "—" : formatXAF(price, locale)}
                       </span>
                     </button>
                   );
@@ -526,7 +551,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
 
               <button
                 type="button"
-                onClick={() => setDate(addDaysISO(date, 1))}
+                onClick={() => selectDay(addDaysISO(date, 1))}
                 aria-label="Next day"
                 className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground"
               >
@@ -676,7 +701,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
                   )}
                   <button
                     type="button"
-                    onClick={() => setDate(addDaysISO(date, 1))}
+                    onClick={() => selectDay(addDaysISO(date, 1))}
                     className="min-h-[42px] rounded-lg bg-primary-500 px-5 text-sm font-semibold text-white hover:bg-primary-600"
                   >
                     {t("tryTomorrow", { price: formatXAF(5000, locale) })}

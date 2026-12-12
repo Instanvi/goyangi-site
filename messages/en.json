@@ -67,6 +67,7 @@
   "search": {
     "editSearch": "Edit search",
     "resultsCount": "{count} buses found",
+    "updating": "Updating…",
     "sortBest": "Best",
     "sortCheapest": "Cheapest",
     "sortFastest": "Fastest",

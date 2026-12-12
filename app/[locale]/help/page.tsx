@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { WhatsappLogo, Phone, EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
-timport { Accordion } from "@/components/ui/Accordion";
+import { Accordion } from "@/components/ui/Accordion";
 
 export default async function HelpPage() {
   const t = await getTranslations("help");

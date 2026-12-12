@@ -54,14 +54,6 @@ export function TripCard({
 
   const isLowSeats = trip.seatsAvailable > 0 && trip.seatsAvailable <= 5;
   const isSoldOut = trip.seatsAvailable === 0;
-  const standardFare =
-    trip.busClass === "standard"
-      ? trip.priceMinor
-      : Math.round((trip.priceMinor * 0.78) / 500) * 500;
-  const vipFare =
-    trip.busClass === "vip"
-      ? trip.priceMinor
-      : Math.round((trip.priceMinor * 1.3) / 500) * 500;
 
   const shortName =
     trip.organizationShortName ||
@@ -122,12 +114,15 @@ export function TripCard({
         </div>
 
         {/* Center: Departure -> Bus Duration Line -> Arrival */}
-        <div className="flex items-center gap-3 sm:gap-5 lg:px-5">
-          <div className="min-w-[68px]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 lg:px-5">
+          <div className="min-w-0">
             <div className="tabular-nums font-heading text-lg font-extrabold text-foreground sm:text-xl">
               {formatTime(trip.departureAt, locale)}
             </div>
-            <div className="truncate text-xs font-semibold text-foreground">
+            <div
+              className="truncate text-xs font-semibold text-foreground"
+              title={trip.originName || trip.originCity}
+            >
               {trip.originName || trip.originCity}
             </div>
             {trip.originName && trip.originName !== trip.originCity && (
@@ -137,29 +132,31 @@ export function TripCard({
             )}
           </div>
 
-          <div className="flex flex-1 flex-col items-center">
-            <span className="tabular-nums text-xs font-medium text-muted-foreground">
-              {formatDuration(trip.estimatedDurationMin, locale)}
+          <div className="flex w-max shrink-0 flex-col items-center px-0.5">
+            <span className="whitespace-nowrap text-center text-xs font-medium text-muted-foreground">
+              <span className="tabular-nums">
+                {formatDuration(trip.estimatedDurationMin, locale)}
+              </span>
               {" · "}
               {(trip.intermediateStopsCount ?? 0) > 0
                 ? t("inBetween", { count: trip.intermediateStopsCount })
                 : t("direct")}
             </span>
-            <div className="relative my-1.5 flex w-full items-center">
-              <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+            <div className="my-1.5 flex w-full items-center">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600" />
               <span className="h-[1.5px] flex-1 bg-border" />
               <Bus
                 size={15}
                 weight="fill"
-                className="mx-1.5 shrink-0 text-primary-500"
+                className="mx-1 shrink-0 text-primary-500"
                 aria-hidden="true"
               />
               <span className="h-[1.5px] flex-1 bg-border" />
-              <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600" />
             </div>
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold",
+                "inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-semibold",
                 isSoldOut
                   ? "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300"
                   : isLowSeats
@@ -176,11 +173,14 @@ export function TripCard({
             </span>
           </div>
 
-          <div className="min-w-[68px] text-right">
+          <div className="min-w-0 text-right">
             <div className="tabular-nums font-heading text-lg font-extrabold text-foreground sm:text-xl">
               {formatTime(trip.estimatedArrivalAt, locale)}
             </div>
-            <div className="truncate text-xs font-semibold text-foreground">
+            <div
+              className="truncate text-xs font-semibold text-foreground"
+              title={trip.destinationName || trip.destinationCity}
+            >
               {trip.destinationName || trip.destinationCity}
             </div>
             {trip.destinationName &&
@@ -196,9 +196,6 @@ export function TripCard({
         <div className="flex items-center justify-between gap-4 border-t border-border pt-3 lg:flex-col lg:items-end lg:justify-center lg:gap-2.5 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
           <div className="text-left lg:text-right">
             <div className="flex items-baseline gap-1 lg:justify-end">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                From
-              </span>
               <span className="tabular-nums font-heading text-lg font-extrabold text-foreground sm:text-xl">
                 {formatXAF(trip.priceMinor, locale)}
               </span>
@@ -244,11 +241,15 @@ export function TripCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <span className="tabular-nums rounded bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
-            Std {formatXAF(standardFare, locale)}
-          </span>
-          <span className="tabular-nums rounded bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
-            VIP {formatXAF(vipFare, locale)}
+          <span
+            className={cn(
+              "rounded px-2 py-0.5 text-[11px] font-semibold",
+              trip.busClass === "vip"
+                ? "bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
+                : "bg-muted text-foreground"
+            )}
+          >
+            {trip.busClass === "vip" ? t("vip") : t("standard")}
           </span>
 
           <button

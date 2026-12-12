@@ -67,6 +67,7 @@
   "search": {
     "editSearch": "Modifier",
     "resultsCount": "{count} bus trouvés",
+    "updating": "Mise à jour…",
     "sortBest": "Meilleur",
     "sortCheapest": "Moins cher",
     "sortFastest": "Plus rapide",

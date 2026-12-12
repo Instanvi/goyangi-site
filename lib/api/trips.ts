@@ -399,20 +399,17 @@ export async function searchOnlineSegments(params: {
 }
 
 /**
- * Queries a 7-day window from GET /api/v1/online/trips and computes lowest
- * priceMinor per date. Accepts town ids or city names for origin/destination.
+ * Lowest priceMinor per date for today through the next 13 days.
+ * Accepts town ids or city names for origin/destination. The window does not
+ * follow the selected day, so the search date strip can stay mounted.
  */
 export async function getDatePrices(
   originCity: string,
-  destinationCity: string,
-  centerDate: string
+  destinationCity: string
 ): Promise<DatePrice[]> {
-  const baseDate = centerDate || getTodayISO();
   const today = getTodayISO();
-  const startCandidate = addDaysISO(baseDate, -2);
-  const startDate = startCandidate < today ? today : startCandidate;
-  const endDate = addDaysISO(baseDate, 4);
-  const fromWindow = bookableDayWindow(startDate);
+  const endDate = addDaysISO(today, 13);
+  const fromWindow = bookableDayWindow(today);
   const toWindow = bookableDayWindow(endDate);
 
   try {
@@ -447,9 +444,8 @@ export async function getDatePrices(
     });
 
     const result: DatePrice[] = [];
-    for (let offset = -2; offset <= 4; offset++) {
-      const d = addDaysISO(baseDate, offset);
-      if (d < today) continue;
+    for (let offset = 0; offset <= 13; offset++) {
+      const d = addDaysISO(today, offset);
       const entry = byDate.get(d);
       if (entry) {
         result.push({
