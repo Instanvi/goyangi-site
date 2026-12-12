@@ -139,7 +139,7 @@ export function TripCard({
               </span>
               {" · "}
               {(trip.intermediateStopsCount ?? 0) > 0
-                ? t("inBetween", { count: trip.intermediateStopsCount })
+                ? t("inBetween", { count: trip.intermediateStopsCount ?? 0 })
                 : t("direct")}
             </span>
             <div className="my-1.5 flex w-full items-center">
