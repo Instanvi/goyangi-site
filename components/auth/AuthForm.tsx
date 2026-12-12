@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
-  Bus,
   DeviceMobile,
   ShieldCheck,
   WarningCircle,
@@ -16,6 +15,7 @@ import {
 import { sendPhoneOtp, signInWithGoogle, verifyPhoneOtp } from "@/lib/api/auth";
 import { GOOGLE_CALLBACK_URL } from "@/lib/client-api";
 import { useAuthStore } from "@/store/auth";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -190,8 +190,11 @@ export function AuthForm({
     <div className="w-full">
       {/* Brand Badge + Heading */}
       <div className="flex flex-col items-center text-center">
-        <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
-          <Bus size={22} weight="fill" aria-hidden="true" />
+        <span className="mb-3 inline-flex items-center gap-2">
+          <BrandMark className="h-10 w-10" />
+          <span className="font-heading text-lg font-extrabold tracking-tight text-foreground">
+            Goyanki
+          </span>
         </span>
         <h2 className="font-heading text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
           {step === "phone" ? t("title") : t("verifyTitle")}

@@ -11,8 +11,8 @@ import {
   DownloadSimple,
   WhatsappLogo,
   CalendarPlus,
-  Bus,
 } from "@phosphor-icons/react";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { lookupOnlineBooking } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
@@ -58,7 +58,7 @@ export default function TicketPage() {
   if (!booking) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
-        <Bus size={44} className="mx-auto text-muted-foreground" />
+        <BrandMark className="mx-auto h-12 w-12" />
         <h1 className="mt-4 font-heading text-2xl font-bold text-foreground">
           No active ticket found
         </h1>
@@ -168,15 +168,7 @@ export default function TicketPage() {
         {/* Top Brand Strip */}
         <div className="flex items-center justify-between bg-primary-500 px-6 py-4 text-white">
           <div className="flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/emptyfood.png"
-              alt=""
-              width={22}
-              height={22}
-              className="h-[22px] w-[22px] object-contain"
-              aria-hidden="true"
-            />
+            <BrandMark onBrand className="h-7 w-7" />
             <span className="font-heading text-lg font-extrabold">Goyanki</span>
           </div>
           <div className="text-right">

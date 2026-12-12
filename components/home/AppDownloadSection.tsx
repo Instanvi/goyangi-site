@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BrandMark } from "@/components/brand/BrandMark";
 import {
   Bus,
   QrCode,
@@ -113,15 +114,7 @@ export function AppDownloadSection({
               <div className="overflow-hidden rounded-xl bg-white text-neutral-900">
                 <div className="flex items-center justify-between bg-primary-500 px-3.5 py-3 text-white">
                   <div className="flex items-center gap-1.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/brand/emptyfood.png"
-                      alt=""
-                      width={16}
-                      height={16}
-                      className="h-4 w-4 object-contain"
-                      aria-hidden="true"
-                    />
+                    <BrandMark onBrand className="h-4 w-4" />
                     <span className="font-heading text-xs font-extrabold">Goyanki</span>
                   </div>
                   <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">
