@@ -1,9 +1,16 @@
 import { Suspense } from "react";
-import { getCities, getOperators } from "@/lib/api/trips";
+import {
+  getCachedCities,
+  getCachedOrganizations,
+} from "@/lib/cache/directory";
 import { ResultsClient } from "@/components/results/ResultsClient";
+import type { City, Operator } from "@/lib/types";
 
 export default async function SearchPage() {
-  const [cities, operators] = await Promise.all([getCities(), getOperators()]);
+  const [cities, operators] = await Promise.all([
+    getCachedCities() as Promise<City[]>,
+    getCachedOrganizations() as Promise<Operator[]>,
+  ]);
 
   return (
     <Suspense

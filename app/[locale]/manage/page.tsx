@@ -134,7 +134,7 @@ export default function ManageBookingPage() {
               type="text"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              placeholder="e.g. BK-8F3K2A"
+              placeholder="e.g. BK-XXXXXX"
               required
               className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base uppercase text-foreground outline-none focus:border-primary-500"
             />
@@ -159,8 +159,7 @@ export default function ManageBookingPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-          <span className="text-xs text-muted-foreground">{t("demoHint")}</span>
+        <div className="mt-4 flex justify-end">
           <button
             type="submit"
             disabled={loading}

@@ -16,7 +16,9 @@ import {
   Bus,
   LockSimple,
 } from "@phosphor-icons/react";
-import { getDatePrices, searchTrips } from "@/lib/api/trips";
+import { getDatePrices, searchOnlineSegments } from "@/lib/api/trips";
+import { findCity } from "@/lib/cities";
+import { TRIPS_QUERY_STALE_MS } from "@/lib/cache/query-defaults";
 import { SearchCard } from "@/components/search/SearchCard";
 import { TripCard } from "@/components/results/TripCard";
 import { useBookingStore } from "@/store/booking";
@@ -50,8 +52,18 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
   const router = useRouter();
   const setSelectedTrip = useBookingStore((s) => s.setSelectedTrip);
 
-  const [from, setFrom] = useQueryState("from", parseAsString.withDefault("douala"));
-  const [to, setTo] = useQueryState("to", parseAsString.withDefault("yaounde"));
+  const defaultFromId = cities[0]?.id ?? "";
+  const defaultToId =
+    cities.find((c) => c.id !== defaultFromId)?.id ?? cities[1]?.id ?? "";
+
+  const [from, setFrom] = useQueryState(
+    "from",
+    parseAsString.withDefault(defaultFromId)
+  );
+  const [to, setTo] = useQueryState(
+    "to",
+    parseAsString.withDefault(defaultToId)
+  );
   const [date, setDate] = useQueryState(
     "date",
     parseAsString.withDefault(getTodayISO())
@@ -77,8 +89,11 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
   const [maxPrice, setMaxPrice] = useState<number>(25000);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const fromCity = cities.find((c) => c.id === from) ?? cities[0];
-  const toCity = cities.find((c) => c.id === to) ?? cities[1];
+  // Resolve id, slug, or legacy name params to the towns directory entry
+  const fromCity =
+    findCity(cities, from) ?? cities[0] ?? ({ id: from, name: from } as City);
+  const toCity =
+    findCity(cities, to) ?? cities[1] ?? ({ id: to, name: to } as City);
 
   const {
     data: tripsResponse,
@@ -86,23 +101,22 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["trips", from, to, date, pax],
+    queryKey: ["trips", fromCity.id, toCity.id, date, pax],
     queryFn: () =>
-      searchTrips({
-        originCity: fromCity.name,
-        destinationCity: toCity.name,
-        dateFrom: `${date}T00:00:00Z`,
-        dateTo: `${date}T23:59:59Z`,
-        page: 1,
-        limit: 50,
+      searchOnlineSegments({
+        fromTownId: fromCity.id,
+        toTownId: toCity.id,
+        date,
       }),
+    staleTime: TRIPS_QUERY_STALE_MS,
   });
 
-  const trips = tripsResponse?.data ?? [];
+  const trips = tripsResponse ?? [];
 
   const { data: datePrices = [] } = useQuery({
-    queryKey: ["datePrices", from, to, date],
-    queryFn: () => getDatePrices(from, to, date),
+    queryKey: ["datePrices", fromCity.id, toCity.id, date],
+    queryFn: () => getDatePrices(fromCity.id, toCity.id, date),
+    staleTime: TRIPS_QUERY_STALE_MS,
   });
 
   const toggleItem = <T,>(list: T[], item: T, setter: (v: T[]) => void) => {

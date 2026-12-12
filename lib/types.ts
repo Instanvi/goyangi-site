@@ -83,17 +83,13 @@ export interface City {
   popular?: boolean;
 }
 
+/** Public catalog org from GET /api/v1/online/organizations */
 export interface Operator {
-  id: string; // matches organizationId
-  slug: string; // matches organizationSlug
-  name: string; // matches organizationName
-  shortName: string;
-  rating: number;
-  reviewCount: number;
-  accentColor: string;
-  verified: boolean;
-  fleetSize: number;
-  onlineTicketFeeMinor: number; // default 300 XAF
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  allowOnlineReservations: boolean;
 }
 
 export interface TripStop {
@@ -101,6 +97,8 @@ export interface TripStop {
   station: string;
   time: string;
   type: "boarding" | "stop" | "dropoff";
+  /** Fare from the route origin, in minor units, when the API provides it. */
+  fareFromOriginMinor?: number | null;
 }
 
 // ---------------- 1. GET /api/v1/online/trips ----------------
@@ -145,6 +143,8 @@ export interface OnlineTrip {
   organizationReviewCount?: number;
   organizationAccentColor?: string;
   stops?: TripStop[];
+  /** Stops between the chosen boarding and drop-off, from GET /online/search. */
+  intermediateStopsCount?: number;
   luggagePolicy?: string;
   cancellationPolicy?: string;
   busModel?: string;

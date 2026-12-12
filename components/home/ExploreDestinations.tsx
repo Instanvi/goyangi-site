@@ -6,6 +6,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Clock, Bus } from "@phosphor-icons/react";
 import { getExploreDestinations } from "@/lib/api/trips";
+import {
+  DIRECTORY_QUERY_GC_MS,
+  DIRECTORY_QUERY_STALE_MS,
+} from "@/lib/cache/query-defaults";
 import type { City } from "@/lib/types";
 import { cn, formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
 
@@ -16,12 +20,17 @@ interface ExploreDestinationsProps {
 export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
   const t = useTranslations("home");
   const locale = useLocale();
-  const defaultCity = cities[0]?.name || "Douala";
-  const [fromCityName, setFromCityName] = useState(defaultCity);
+  const defaultCityId = cities[0]?.id || "";
+  const [fromCityId, setFromCityId] = useState(defaultCityId);
+  const fromCity =
+    cities.find((c) => c.id === fromCityId) ?? cities[0] ?? null;
 
   const { data: destinations = [], isLoading } = useQuery({
-    queryKey: ["explore-destinations", fromCityName],
-    queryFn: () => getExploreDestinations(fromCityName),
+    queryKey: ["explore-destinations", fromCityId],
+    queryFn: () => getExploreDestinations(fromCityId),
+    enabled: Boolean(fromCityId),
+    staleTime: DIRECTORY_QUERY_STALE_MS,
+    gcTime: DIRECTORY_QUERY_GC_MS,
   });
 
   const today = getTodayISO();
@@ -45,13 +54,12 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
               {t("departingFrom")}:
             </span>
             {cities.slice(0, 4).map((city) => {
-              const active =
-                fromCityName.toLowerCase() === city.name.toLowerCase();
+              const active = fromCityId === city.id;
               return (
                 <button
                   key={city.id}
                   type="button"
-                  onClick={() => setFromCityName(city.name)}
+                  onClick={() => setFromCityId(city.id)}
                   className={cn(
                     "min-h-[34px] rounded-md px-3 py-1 text-xs font-semibold transition-colors",
                     active
@@ -79,14 +87,14 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
         </div>
       ) : destinations.length === 0 ? (
         <div className="mt-5 rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-          No upcoming departures from {fromCityName} yet.
+          No upcoming departures from {fromCity?.name ?? "this city"} yet.
         </div>
       ) : (
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {destinations.map((dest) => (
             <Link
               key={dest.cityId}
-              href={`/${locale}/search?from=${encodeURIComponent(fromCityName.toLowerCase())}&to=${encodeURIComponent(dest.cityId)}&date=${today}&pax=1`}
+              href={`/${locale}/search?from=${encodeURIComponent(fromCityId)}&to=${encodeURIComponent(dest.cityId)}&date=${today}&pax=1`}
               className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 shadow-xs transition-all hover:border-primary-300 hover:shadow-sm"
             >
               <div className="min-w-0">

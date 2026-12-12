@@ -1,18 +1,18 @@
 import { getTranslations } from "next-intl/server";
 import { WhatsappLogo, Phone, EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
-import { Accordion } from "@/components/ui/Accordion";
+timport { Accordion } from "@/components/ui/Accordion";
 
 export default async function HelpPage() {
   const t = await getTranslations("help");
 
   const bookingFaqs = [
     {
-      title: "How do I book a bus ticket on Goyangi?",
+      title: "How do I book a bus ticket on Goyanki?",
       content: "Simply enter your departure city, destination, travel date, and number of passengers on the homepage. Click 'Search buses' to view available trips. Select your preferred bus, choose your seats on the interactive seat map, fill in passenger details, and complete payment with MTN MoMo, Orange Money, or card.",
     },
     {
       title: "Can I choose my exact seat on the bus?",
-      content: "Yes! Every trip on Goyangi shows a live seat map (2x2 layout for VIP coaches, 2x3 for Standard buses) so you can pick your preferred window or aisle seat before paying. Available seats are shown in green, and you can select multiple seats for group travel.",
+      content: "Yes! Every trip on Goyanki shows a live seat map (2x2 layout for VIP coaches, 2x3 for Standard buses) so you can pick your preferred window or aisle seat before paying. Available seats are shown in green, and you can select multiple seats for group travel.",
     },
     {
       title: "How far in advance can I book?",
@@ -119,11 +119,11 @@ export default async function HelpPage() {
               <span>+237 699 000 222</span>
             </a>
             <a
-              href="mailto:support@goyangi.cm"
+              href="mailto:support@goyanki.cm"
               className="inline-flex min-h-[48px] items-center gap-2.5 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:border-primary-300 hover:shadow-md"
             >
               <EnvelopeSimple size={20} weight="duotone" className="text-primary-500" />
-              <span>support@goyangi.cm</span>
+              <span>support@goyanki.cm</span>
             </a>
           </div>
         </div>

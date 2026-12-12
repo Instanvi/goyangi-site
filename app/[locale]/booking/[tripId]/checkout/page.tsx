@@ -1,20 +1,18 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Controller, useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import {
-  ClockCountdown,
   Lock,
   ShieldCheck,
   QrCode,
   Headset,
-  WarningCircle,
   User,
   DeviceMobile,
   CaretDown,
@@ -28,7 +26,9 @@ import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PhoneInput } from "@/components/ui/phone-input";
+import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
+import { HoldTimer } from "@/components/checkout/HoldTimer";
+import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import type {
   IdDocType,
   PaymentMethod,
@@ -41,8 +41,10 @@ import {
   formatTime,
   formatXAF,
   generateIdempotencyKey,
+  hasDeparted,
   isValidCameroonPhone,
   isValidPhone,
+  routeStopId,
 } from "@/lib/utils";
 
 const SERVICE_FEE_PER_PAX_MINOR = 300;
@@ -74,6 +76,62 @@ const checkoutSchema = z.object({
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
+function firstCheckoutError(
+  formErrors: FieldErrors<CheckoutFormValues>,
+  usingContactForFirstPassenger: boolean
+): { message: string; fieldId: string } | null {
+  const contactFields = [
+    ["contactFirstName", "contactFirstName"],
+    ["contactLastName", "contactLastName"],
+    ["contactPhone", "contactPhone"],
+    ["contactEmail", "contactEmail"],
+  ] as const;
+
+  for (const [key, fieldId] of contactFields) {
+    const message = formErrors[key]?.message;
+    if (typeof message === "string" && message) {
+      return { message, fieldId };
+    }
+  }
+
+  const passengers = formErrors.passengers;
+  if (!Array.isArray(passengers)) return null;
+
+  for (let index = 0; index < passengers.length; index += 1) {
+    const passenger = passengers[index];
+    if (!passenger) continue;
+    const hidden = index === 0 && usingContactForFirstPassenger;
+    const checks: {
+      key: "firstName" | "lastName" | "phone";
+      fieldId: string;
+    }[] = [
+      {
+        key: "firstName",
+        fieldId: hidden ? "contactFirstName" : `pax-first-${index}`,
+      },
+      {
+        key: "lastName",
+        fieldId: hidden ? "contactLastName" : `pax-last-${index}`,
+      },
+      {
+        key: "phone",
+        fieldId: hidden ? "contactPhone" : `pax-phone-${index}`,
+      },
+    ];
+    for (const check of checks) {
+      const message = passenger[check.key]?.message;
+      if (typeof message === "string" && message) {
+        return {
+          message: hidden ? message : `Passenger ${index + 1}: ${message}`,
+          fieldId: check.fieldId,
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
 export default function CheckoutPage({
   params,
 }: {
@@ -88,6 +146,7 @@ export default function CheckoutPage({
   const {
     selectedTrip,
     selectedSeats,
+    passengerCount,
     boardingStopId,
     alightingStopId,
     segmentPriceMinor,
@@ -96,56 +155,75 @@ export default function CheckoutPage({
     customer,
     paymentMethod,
     paymentProvider,
-    setSelectedTrip,
+    restoreSelectedTrip,
     setCustomer,
     setPaymentSelection,
     setLatestBookingResponse,
     startHoldTimer,
   } = useBookingStore();
 
-  const seatsToUse = selectedSeats.length > 0 ? selectedSeats : ["2A"];
-  const [secondsLeft, setSecondsLeft] = useState<number>(900);
+  const seatsToUse = selectedSeats;
+  const [hydrated, setHydrated] = useState(false);
+  const [holdExpired, setHoldExpired] = useState(false);
+  const holdStartedRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [sameAsContact, setSameAsContact] = useState(true);
   const [expandedOptional, setExpandedOptional] = useState<Record<number, boolean>>({});
   const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(null);
 
-  // Hydrate trip if user refreshed directly on checkout
+  // Wait for Zustand persist rehydration before enforcing seat presence
   useEffect(() => {
-    if (!selectedTrip) {
+    const finish = () => setHydrated(true);
+    if (useBookingStore.persist.hasHydrated()) {
+      finish();
+      return;
+    }
+    return useBookingStore.persist.onFinishHydration(finish);
+  }, []);
+
+  // Hydrate trip if user refreshed directly on checkout — never clear seats
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!selectedTrip || selectedTrip.id !== tripId) {
       getTripById(tripId).then((trip) => {
-        if (trip) setSelectedTrip(trip, 1);
+        if (trip) restoreSelectedTrip(trip);
       });
     }
-    if (!holdExpiresAt) {
-      startHoldTimer(15);
-    }
-  }, [selectedTrip, tripId, holdExpiresAt, setSelectedTrip, startHoldTimer]);
+  }, [hydrated, selectedTrip, tripId, restoreSelectedTrip]);
 
-  // Countdown timer
+  // Start the seat hold once. Do not restart it when the trip object changes.
   useEffect(() => {
-    const update = () => {
-      if (!holdExpiresAt) return;
-      const diff = Math.max(0, Math.floor((holdExpiresAt - Date.now()) / 1000));
-      setSecondsLeft(diff);
-    };
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, [holdExpiresAt]);
+    if (!hydrated || holdStartedRef.current) return;
+    holdStartedRef.current = true;
+    if (!holdExpiresAt) startHoldTimer(15);
+  }, [hydrated, holdExpiresAt, startHoldTimer]);
+
+  const markHoldExpired = useCallback(() => {
+    setHoldExpired(true);
+  }, []);
+
+  // No fake seat fallback — send the user back to pick seats
+  useEffect(() => {
+    if (!hydrated) return;
+    if (selectedSeats.length > 0) return;
+    toast.error("Select your seats to continue checkout.");
+    router.replace(
+      `/${locale}/booking/${tripId}/seats?pax=${Math.max(1, passengerCount)}`
+    );
+  }, [hydrated, selectedSeats.length, passengerCount, tripId, locale, router]);
 
   const authNameParts = (authUser?.name ?? "").trim().split(" ");
   const defaultFirst = customer?.firstName || authNameParts[0] || "";
   const defaultLast =
     customer?.lastName || authNameParts.slice(1).join(" ") || "";
-  const defaultPhone = customer?.phone || authUser?.phoneNumber || "+237 6";
+  const defaultPhone = customer?.phone || authUser?.phoneNumber || "";
   const defaultEmail = customer?.email || authUser?.email || "";
 
   const {
     register,
     control,
     handleSubmit,
-    watch,
+    getValues,
     setValue,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
@@ -161,7 +239,7 @@ export default function CheckoutPage({
         seatNumber: seat,
         firstName: idx === 0 ? defaultFirst : "",
         lastName: idx === 0 ? defaultLast : "",
-        phone: idx === 0 ? defaultPhone : "+237 6",
+        phone: idx === 0 ? defaultPhone : "",
         gender: "",
         idDocType: "",
         idDocNumber: "",
@@ -178,7 +256,8 @@ export default function CheckoutPage({
   // Keep passenger cards synced if selectedSeats changes
   const seatsKey = seatsToUse.join(",");
   useEffect(() => {
-    const current = watch("passengers");
+    const current = getValues("passengers");
+    const contact = getValues();
     if (
       current.length !== seatsToUse.length ||
       current.some((p, i) => p.seatNumber !== seatsToUse[i])
@@ -187,11 +266,10 @@ export default function CheckoutPage({
         seatsToUse.map((seat, idx) => ({
           seatNumber: seat,
           firstName:
-            current[idx]?.firstName ?? (idx === 0 ? watch("contactFirstName") : ""),
+            current[idx]?.firstName ?? (idx === 0 ? contact.contactFirstName : ""),
           lastName:
-            current[idx]?.lastName ?? (idx === 0 ? watch("contactLastName") : ""),
-          phone:
-            current[idx]?.phone ?? (idx === 0 ? watch("contactPhone") : "+237 6"),
+            current[idx]?.lastName ?? (idx === 0 ? contact.contactLastName : ""),
+          phone: current[idx]?.phone ?? (idx === 0 ? contact.contactPhone : ""),
           gender: current[idx]?.gender ?? "",
           idDocType: current[idx]?.idDocType ?? "",
           idDocNumber: current[idx]?.idDocNumber ?? "",
@@ -202,22 +280,18 @@ export default function CheckoutPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seatsKey]);
 
-  // Sync Passenger 1 with Booking Contact when "Same as booking contact" is checked
-  const contactFirstName = watch("contactFirstName");
-  const contactLastName = watch("contactLastName");
-  const contactPhone = watch("contactPhone");
-
-  useEffect(() => {
-    if (!sameAsContact || fields.length === 0) return;
-    setValue("passengers.0.firstName", contactFirstName, { shouldValidate: false });
-    setValue("passengers.0.lastName", contactLastName, { shouldValidate: false });
-    setValue("passengers.0.phone", contactPhone, { shouldValidate: false });
-  }, [sameAsContact, contactFirstName, contactLastName, contactPhone, fields.length, setValue]);
-
-  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const secs = String(secondsLeft % 60).padStart(2, "0");
-  const isExpired = secondsLeft === 0;
-  const isLowTime = secondsLeft > 0 && secondsLeft < 180;
+  const copyContactOntoFirstPassenger = () => {
+    const contact = getValues();
+    setValue("passengers.0.firstName", contact.contactFirstName, {
+      shouldValidate: false,
+    });
+    setValue("passengers.0.lastName", contact.contactLastName, {
+      shouldValidate: false,
+    });
+    setValue("passengers.0.phone", contact.contactPhone, {
+      shouldValidate: false,
+    });
+  };
 
   const unitPriceMinor = segmentPriceMinor ?? selectedTrip?.priceMinor ?? 5000;
   const subtotalMinor = unitPriceMinor * seatsToUse.length;
@@ -225,17 +299,37 @@ export default function CheckoutPage({
   const totalMinor = subtotalMinor + serviceFeeMinor;
 
   const isMobileMoney = paymentMethod === "mobile_money";
+  const tripDeparted = Boolean(
+    selectedTrip && hasDeparted(selectedTrip.departureAt)
+  );
 
   const onSubmit = async (data: CheckoutFormValues) => {
-    if (!selectedTrip || isExpired) return;
+    if (!selectedTrip || holdExpired || tripDeparted) {
+      if (tripDeparted) {
+        toast.error(t("tripDeparted"));
+      }
+      return;
+    }
+    if (selectedSeats.length === 0) {
+      toast.error("Select your seats to continue checkout.");
+      router.replace(
+        `/${locale}/booking/${tripId}/seats?pax=${Math.max(1, passengerCount)}`
+      );
+      return;
+    }
     setPaymentPhoneError(null);
 
     if (isMobileMoney) {
       const payerPhone = (data.paymentPhone || "").trim();
       if (!isValidCameroonPhone(payerPhone)) {
-        setPaymentPhoneError(
-          `Enter a valid ${paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"} number (+237 6XX XXX XXX)`
-        );
+        const message = `Enter a valid ${paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"} number (+237 6XX XXX XXX)`;
+        setPaymentPhoneError(message);
+        toast.error(message);
+        const paymentPhoneField = document.getElementById("paymentPhone");
+        paymentPhoneField?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (paymentPhoneField instanceof HTMLElement) {
+          paymentPhoneField.focus({ preventScroll: true });
+        }
         return;
       }
     }
@@ -252,7 +346,18 @@ export default function CheckoutPage({
       };
       setCustomer(customerPayload);
 
-      const passengersPayload = data.passengers.map((p) => ({
+      const passengersSource = data.passengers.map((p, idx) =>
+        idx === 0 && sameAsContact
+          ? {
+              ...p,
+              firstName: data.contactFirstName,
+              lastName: data.contactLastName,
+              phone: data.contactPhone,
+            }
+          : p
+      );
+
+      const passengersPayload = passengersSource.map((p) => ({
         firstName: p.firstName.trim(),
         lastName: p.lastName.trim(),
         seatNumber: p.seatNumber,
@@ -260,8 +365,8 @@ export default function CheckoutPage({
         gender: (p.gender || undefined) as PassengerGender | undefined,
         idDocType: (p.idDocType || undefined) as IdDocType | undefined,
         idDocNumber: p.idDocNumber?.trim() || undefined,
-        boardingStopId: boardingStopId ?? undefined,
-        alightingStopId: alightingStopId ?? undefined,
+        boardingStopId: routeStopId(boardingStopId),
+        alightingStopId: routeStopId(alightingStopId),
         luggageCount: Number.isFinite(p.luggageCount) ? p.luggageCount : 0,
       }));
 
@@ -309,6 +414,32 @@ export default function CheckoutPage({
     }
   };
 
+  const onInvalid = (formErrors: FieldErrors<CheckoutFormValues>) => {
+    const first = firstCheckoutError(formErrors, sameAsContact);
+    toast.error(first?.message ?? "Check the form and try again.");
+    if (!first) return;
+    const field = document.getElementById(first.fieldId);
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (field instanceof HTMLElement) field.focus({ preventScroll: true });
+  };
+
+  const submitCheckout = handleSubmit(onSubmit, onInvalid);
+
+  const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (sameAsContact && getValues("passengers").length > 0) {
+      copyContactOntoFirstPassenger();
+    }
+    void submitCheckout(event);
+  };
+
+  if (hydrated && seatsToUse.length === 0) {
+    return (
+      <main className="mx-auto flex min-h-[40vh] w-full max-w-xl items-center justify-center px-4 py-16 text-center text-sm text-muted-foreground">
+        Redirecting to seat selection…
+      </main>
+    );
+  }
+
   const paymentOptions: {
     key: string;
     method: PaymentMethod;
@@ -350,45 +481,35 @@ export default function CheckoutPage({
     <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:pb-16 lg:px-8">
       <BookingStepper currentStep={3} />
 
-      {/* Seat Hold Timer Banner */}
-      <div
-        role="status"
-        className={cn(
-          "mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold",
-          isExpired
-            ? "border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
-            : isLowTime
-            ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
-            : "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-900 dark:bg-primary-950/50 dark:text-primary-300"
-        )}
-      >
-        <span className="inline-flex items-center gap-2">
-          {isExpired ? (
-            <WarningCircle size={20} weight="fill" />
-          ) : (
-            <ClockCountdown size={20} weight="duotone" />
-          )}
-          <span className="tabular-nums">
-            {isExpired
-              ? t("holdExpiredTitle")
-              : t("holdTimer", { time: `${mins}:${secs}` })}
-          </span>
-        </span>
-
-        {isExpired && (
+      {tripDeparted && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+        >
+          <span>{t("tripDeparted")}</span>
           <Button
             type="button"
             variant="destructive"
             size="sm"
-            onClick={() => router.push(`/${locale}/booking/${tripId}/seats`)}
+            onClick={() => router.push(`/${locale}/search`)}
           >
-            {t("holdExpiredCta")}
+            {t("findAnotherTrip")}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
+
+      <HoldTimer
+        holdExpiresAt={holdExpiresAt}
+        onExpired={markHoldExpired}
+        onReselect={() =>
+          router.push(
+            `/${locale}/booking/${tripId}/seats?pax=${Math.max(1, passengerCount)}`
+          )
+        }
+      />
 
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={onFormSubmit}
         className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]"
       >
         {/* Left: Booking Contact + Per-Seat Passengers + Payment */}
@@ -446,19 +567,12 @@ export default function CheckoutPage({
                 <Label htmlFor="contactPhone" required>
                   {t("phone")}
                 </Label>
-                <Controller
-                  name="contactPhone"
+                <CheckoutPhoneField
                   control={control}
-                  render={({ field }) => (
-                    <PhoneInput
-                      id="contactPhone"
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      error={Boolean(errors.contactPhone)}
-                      helperText={errors.contactPhone?.message || t("phoneHint")}
-                    />
-                  )}
+                  name="contactPhone"
+                  id="contactPhone"
+                  error={Boolean(errors.contactPhone)}
+                  helperText={errors.contactPhone?.message || t("phoneHint")}
                 />
               </div>
 
@@ -523,7 +637,11 @@ export default function CheckoutPage({
                           <input
                             type="checkbox"
                             checked={sameAsContact}
-                            onChange={(e) => setSameAsContact(e.target.checked)}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setSameAsContact(checked);
+                              if (checked) copyContactOntoFirstPassenger();
+                            }}
                             className="h-4 w-4 rounded border-border accent-primary-500"
                           />
                           <span>Same as booking contact</span>
@@ -535,12 +653,7 @@ export default function CheckoutPage({
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <span className="inline-flex items-center gap-1.5 font-semibold">
                           <CheckCircle size={15} weight="fill" />
-                          <span>
-                            {contactFirstName || contactLastName
-                              ? `${contactFirstName} ${contactLastName}`.trim()
-                              : "Using booking contact details"}
-                            {contactPhone ? ` · ${contactPhone}` : ""}
-                          </span>
+                          <span>Using booking contact details</span>
                         </span>
                         <span className="text-[11px] opacity-80">
                           Uncheck above to enter a different traveler
@@ -582,20 +695,13 @@ export default function CheckoutPage({
                           <Label htmlFor={`pax-phone-${index}`} required>
                             Phone number
                           </Label>
-                          <Controller
-                            name={`passengers.${index}.phone`}
+                          <CheckoutPhoneField
                             control={control}
-                            render={({ field: phoneField }) => (
-                              <PhoneInput
-                                id={`pax-phone-${index}`}
-                                value={phoneField.value}
-                                onChange={phoneField.onChange}
-                                onBlur={phoneField.onBlur}
-                                error={Boolean(paxErrors?.phone)}
-                                helperText={paxErrors?.phone?.message}
-                                className="h-11"
-                              />
-                            )}
+                            name={`passengers.${index}.phone`}
+                            id={`pax-phone-${index}`}
+                            error={Boolean(paxErrors?.phone)}
+                            helperText={paxErrors?.phone?.message}
+                            className="h-11"
                           />
                         </div>
                       </div>
@@ -793,7 +899,7 @@ export default function CheckoutPage({
                   <button
                     type="button"
                     onClick={() => {
-                      setValue("paymentPhone", contactPhone);
+                      setValue("paymentPhone", getValues("contactPhone"));
                       setPaymentPhoneError(null);
                     }}
                     className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
@@ -803,29 +909,20 @@ export default function CheckoutPage({
                 </div>
 
                 <div className="mt-2">
-                  <Controller
-                    name="paymentPhone"
+                  <CheckoutPhoneField
                     control={control}
-                    render={({ field }) => (
-                      <PhoneInput
-                        id="paymentPhone"
-                        value={field.value || ""}
-                        onChange={(val) => {
-                          field.onChange(val);
-                          setPaymentPhoneError(null);
-                        }}
-                        onBlur={field.onBlur}
-                        error={Boolean(paymentPhoneError)}
-                        helperText={
-                          paymentPhoneError ||
-                          `Approve the USSD push prompt sent to this ${
-                            paymentProvider === "orange_money"
-                              ? "Orange Money"
-                              : "MTN MoMo"
-                          } number to confirm your seats.`
-                        }
-                      />
-                    )}
+                    name="paymentPhone"
+                    id="paymentPhone"
+                    error={Boolean(paymentPhoneError)}
+                    helperText={
+                      paymentPhoneError ||
+                      `Approve the USSD push prompt sent to this ${
+                        paymentProvider === "orange_money"
+                          ? "Orange Money"
+                          : "MTN MoMo"
+                      } number to confirm your seats.`
+                    }
+                    onValueChange={() => setPaymentPhoneError(null)}
                   />
                 </div>
               </div>
@@ -870,6 +967,7 @@ export default function CheckoutPage({
                   Seats: {seatsToUse.join(", ")} ({seatsToUse.length}{" "}
                   {seatsToUse.length === 1 ? "passenger" : "passengers"})
                 </div>
+                <ChosenStops trip={selectedTrip} compact />
               </div>
             )}
 
@@ -901,7 +999,7 @@ export default function CheckoutPage({
               size="lg"
               fullWidth
               loading={submitting}
-              disabled={isExpired}
+              disabled={holdExpired || tripDeparted}
               className="mt-5 h-13 rounded-xl bg-primary-500 text-base font-bold text-white shadow-sm hover:bg-primary-600"
             >
               {!submitting && <Lock size={18} weight="bold" aria-hidden="true" />}
@@ -978,7 +1076,7 @@ export default function CheckoutPage({
               type="submit"
               size="lg"
               loading={submitting}
-              disabled={isExpired}
+              disabled={holdExpired || tripDeparted}
               className="h-12 rounded-xl bg-primary-500 px-6 text-sm font-bold text-white shadow-xs hover:bg-primary-600"
             >
               {!submitting && <Lock size={16} weight="bold" aria-hidden="true" />}

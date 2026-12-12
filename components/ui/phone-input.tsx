@@ -5,6 +5,7 @@ import PhoneNumberInput from "react-phone-number-input/input";
 import {
   getCountries,
   getCountryCallingCode,
+  isPossiblePhoneNumber,
   isValidPhoneNumber,
   parsePhoneNumber,
   type Country,
@@ -133,6 +134,17 @@ function sanitizeE164Value(raw: string | undefined): E164Value | undefined {
   return `+${compact}` as E164Value;
 }
 
+/** Only complete-enough numbers are safe to pass back into the phone library. */
+function possibleE164(raw: string | undefined): E164Value | undefined {
+  const value = sanitizeE164Value(raw);
+  if (!value) return undefined;
+  try {
+    return isPossiblePhoneNumber(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface PhoneInputProps {
   id?: string;
   value: string;
@@ -171,12 +183,25 @@ export function PhoneInput({
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   const sanitizedValue = sanitizeE164Value(value);
+  // Incomplete values like "+237 6" make the library rewrite state in a loop.
+  const libraryValue = possibleE164(sanitizedValue);
 
-  // Derive active country from E.164 value when present, falling back to user selection
-  const detectedCountry = sanitizedValue
-    ? parsePhoneNumber(sanitizedValue)?.country
-    : undefined;
-  const country: Country = detectedCountry ?? selectedCountry;
+  // Flag changes only when the user picks a country.
+  const country: Country = selectedCountry;
+
+  const onChangeRef = React.useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const handleNumberChange = React.useCallback(
+    (next: E164Value | undefined) => {
+      const incoming = possibleE164(next ?? "");
+      // Empty or calling-code-only echoes must not write back into the form.
+      if (incoming === libraryValue) return;
+      if (!incoming && !libraryValue) return;
+      onChangeRef.current(incoming ?? "");
+    },
+    [libraryValue]
+  );
 
   const closeDesktopPicker = React.useCallback(() => {
     setDesktopOpen(false);
@@ -392,10 +417,9 @@ export function PhoneInput({
         {/* Formatted National Number Input (emits strict E.164) */}
         <PhoneNumberInput
           id={id}
-          country={country}
-          international={false}
-          value={sanitizedValue}
-          onChange={(nextVal) => onChange(nextVal ?? "")}
+          defaultCountry={country}
+          value={libraryValue}
+          onChange={handleNumberChange}
           onBlur={onBlur}
           disabled={disabled}
           autoComplete={autoComplete}
@@ -460,7 +484,7 @@ export function PhoneInput({
             </div>
             <div className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
               {countryListContent}
-            </div>
+        </div>
           </Drawer.Content>
         </Drawer.Portal>
       </Drawer.Root>

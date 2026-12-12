@@ -3,8 +3,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
+import { useQueries } from "@tanstack/react-query";
 import { ArrowRight, Bus, Clock, MagnifyingGlass, MapPin } from "@phosphor-icons/react";
-import { getExploreFromCity } from "@/lib/mocks/cameroon-data";
+import { getExploreDestinations } from "@/lib/api/trips";
+import {
+  DIRECTORY_QUERY_GC_MS,
+  DIRECTORY_QUERY_STALE_MS,
+} from "@/lib/cache/query-defaults";
 import type { City } from "@/lib/types";
 import { cn, formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
 
@@ -18,14 +23,29 @@ export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
   const [query, setQuery] = useState("");
   const today = getTodayISO();
 
-  const allRoutes = useMemo(() => {
-    const origins =
+  const origins = useMemo(
+    () =>
       selectedFrom === "all"
         ? cities.slice(0, 5)
-        : cities.filter((c) => c.id === selectedFrom);
+        : cities.filter((c) => c.id === selectedFrom),
+    [cities, selectedFrom]
+  );
 
-    return origins.flatMap((origin) =>
-      getExploreFromCity(origin.id).map((dest) => ({
+  const exploreQueries = useQueries({
+    queries: origins.map((origin) => ({
+      queryKey: ["explore-destinations", origin.id],
+      queryFn: () => getExploreDestinations(origin.id),
+      staleTime: DIRECTORY_QUERY_STALE_MS,
+      gcTime: DIRECTORY_QUERY_GC_MS,
+    })),
+  });
+
+  const isLoading = exploreQueries.some((q) => q.isLoading);
+
+  const allRoutes = useMemo(() => {
+    return origins.flatMap((origin, index) => {
+      const destinations = exploreQueries[index]?.data ?? [];
+      return destinations.map((dest) => ({
         id: `${origin.id}-${dest.cityId}`,
         fromId: origin.id,
         fromName: origin.name,
@@ -36,9 +56,10 @@ export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
         lowestPriceMinor: dest.lowestPriceMinor,
         durationMinutes: dest.durationMinutes,
         operatorsCount: dest.operatorsCount,
-      }))
-    );
-  }, [cities, selectedFrom]);
+      }));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- depend on fetched data payloads
+  }, [origins, ...exploreQueries.map((q) => q.dataUpdatedAt)]);
 
   const filteredRoutes = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -101,46 +122,63 @@ export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
       </div>
 
       {/* Routes Grid */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {filteredRoutes.map((route) => (
-          <Link
-            key={route.id}
-            href={`/${locale}/search?from=${route.fromId}&to=${route.toId}&date=${today}&pax=1`}
-            className="group flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-xs transition-all hover:border-primary-300 hover:shadow-md"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-heading text-base font-bold text-foreground group-hover:text-primary-600 dark:group-hover:text-primary-400">
-                  {route.fromName} → {route.toName}
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-xl border border-border bg-card"
+            />
+          ))}
+        </div>
+      ) : filteredRoutes.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          No live routes found for this selection yet.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredRoutes.map((route) => (
+            <Link
+              key={route.id}
+              href={`/${locale}/search?from=${encodeURIComponent(route.fromId)}&to=${encodeURIComponent(route.toId)}&date=${today}&pax=1`}
+              className="group flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-xs transition-all hover:border-primary-300 hover:shadow-md"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-heading text-base font-bold text-foreground group-hover:text-primary-600 dark:group-hover:text-primary-400">
+                    {route.fromName} → {route.toName}
+                  </div>
+                  <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <MapPin size={12} />
+                    <span>{route.fromStation}</span>
+                  </div>
                 </div>
-                <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin size={12} />
-                  <span>{route.fromStation}</span>
-                </div>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 transition-colors group-hover:bg-primary-500 group-hover:text-white dark:bg-primary-950/60 dark:text-primary-300">
+                  <ArrowRight size={15} weight="bold" />
+                </span>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 transition-colors group-hover:bg-primary-500 group-hover:text-white dark:bg-primary-950/60 dark:text-primary-300">
-                <ArrowRight size={15} weight="bold" />
-              </span>
-            </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
-              <div className="flex items-center gap-3 text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <Clock size={13} />
-                  {formatDuration(route.durationMinutes, locale)}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Bus size={13} />
-                  {route.operatorsCount} agencies
+              <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
+                <div className="flex items-center gap-3 text-muted-foreground">
+                  {route.durationMinutes > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock size={13} />
+                      {formatDuration(route.durationMinutes, locale)}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Bus size={13} />
+                    {route.operatorsCount} agencies
+                  </span>
+                </div>
+                <span className="tabular-nums text-sm font-extrabold text-primary-600 dark:text-primary-400">
+                  From {formatXAF(route.lowestPriceMinor, locale)}
                 </span>
               </div>
-              <span className="tabular-nums text-sm font-extrabold text-primary-600 dark:text-primary-400">
-                From {formatXAF(route.lowestPriceMinor, locale)}
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

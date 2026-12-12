@@ -1,4 +1,5 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
+import { getAuthToken } from "@/lib/auth-token";
 
 export const CORE_URL = (
   process.env.NEXT_PUBLIC_CORE_URL || "https://fvmfgmzh-3000.use2.devtunnels.ms"
@@ -6,6 +7,14 @@ export const CORE_URL = (
 
 export const GOOGLE_CLIENT_ID =
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+
+/**
+ * Public site origin Google OAuth returns to after sign-in.
+ * Change this when deploying (no trailing slash).
+ */
+export const GOOGLE_CALLBACK_URL = (
+  process.env.NEXT_PUBLIC_GOOGLE_CALLBACK_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
 
 /** Better Auth endpoints (/api/auth/*) */
 export const authApi = axios.create({
@@ -22,6 +31,17 @@ export const coreApi = axios.create({
   timeout: 15000,
   headers: { "Content-Type": "application/json" },
 });
+
+function attachSessionToken(config: InternalAxiosRequestConfig) {
+  const token = getAuthToken();
+  if (token) {
+    config.headers.set("Authorization", `Bearer ${token}`);
+  }
+  return config;
+}
+
+authApi.interceptors.request.use(attachSessionToken);
+coreApi.interceptors.request.use(attachSessionToken);
 
 /**
  * Extracts a clean human-readable message from standard Core API error envelopes

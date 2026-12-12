@@ -7,11 +7,23 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
-import { getTripById, getTripSeats } from "@/lib/api/trips";
+import { getCities, getTripById, getTripSeats } from "@/lib/api/trips";
+import { cityIdForUrl } from "@/lib/cities";
+import {
+  DIRECTORY_QUERY_GC_MS,
+  DIRECTORY_QUERY_STALE_MS,
+} from "@/lib/cache/query-defaults";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
-import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
+import {
+  formatDate,
+  formatTime,
+  formatXAF,
+  hasDeparted,
+  toISODateString,
+} from "@/lib/utils";
 
 const SeatMap = dynamic(
   () => import("@/components/seat-map/SeatMap").then((m) => m.SeatMap),
@@ -43,6 +55,8 @@ export default function SeatSelectionPage({
     alightingStopId,
     segmentPriceMinor,
     setSelectedTrip,
+    restoreSelectedTrip,
+    setPassengerCount,
     setSegment,
     toggleSeat,
     startHoldTimer,
@@ -59,12 +73,34 @@ export default function SeatSelectionPage({
   const trip = selectedTrip?.id === tripId ? selectedTrip : fetchedTrip ?? null;
 
   useEffect(() => {
-    if (fetchedTrip && (selectedTrip?.id !== fetchedTrip.id || (paxParam > 0 && passengerCount !== paxParam))) {
-      setSelectedTrip(fetchedTrip, targetPax);
-    } else if (trip && paxParam > 0 && passengerCount !== paxParam) {
-      setSelectedTrip(trip, paxParam);
+    if (fetchedTrip && selectedTrip?.id !== fetchedTrip.id) {
+      // New trip selection clears seats; same-trip restore keeps them.
+      if (selectedTrip?.id && selectedTrip.id !== fetchedTrip.id) {
+        setSelectedTrip(fetchedTrip, targetPax);
+      } else if (!selectedTrip) {
+        // Refresh mid-flow: restore trip without wiping persisted seats
+        restoreSelectedTrip(fetchedTrip);
+        if (paxParam > 0 && passengerCount !== paxParam) {
+          setPassengerCount(paxParam);
+        } else if (passengerCount < 1) {
+          setPassengerCount(targetPax);
+        }
+      }
+      return;
     }
-  }, [fetchedTrip, trip, selectedTrip?.id, paxParam, passengerCount, targetPax, setSelectedTrip]);
+    if (paxParam > 0 && passengerCount !== paxParam) {
+      setPassengerCount(paxParam);
+    }
+  }, [
+    fetchedTrip,
+    selectedTrip,
+    paxParam,
+    passengerCount,
+    targetPax,
+    setSelectedTrip,
+    restoreSelectedTrip,
+    setPassengerCount,
+  ]);
 
   const { data: seatMap, isLoading: seatsLoading } = useQuery({
     queryKey: ["seats", trip?.id],
@@ -72,18 +108,34 @@ export default function SeatSelectionPage({
     enabled: Boolean(trip),
   });
 
+  const { data: cities = [] } = useQuery({
+    queryKey: ["towns"],
+    queryFn: getCities,
+    staleTime: DIRECTORY_QUERY_STALE_MS,
+    gcTime: DIRECTORY_QUERY_GC_MS,
+  });
+
   const remaining = Math.max(0, targetPax - selectedSeats.length);
   const unitPrice = segmentPriceMinor ?? seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
   const totalPrice = unitPrice * selectedSeats.length;
-  const canContinue = selectedSeats.length === targetPax && Boolean(trip);
+  const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
+  const canContinue =
+    selectedSeats.length === targetPax && Boolean(trip) && !tripDeparted;
 
   const handleContinue = () => {
-    if (!canContinue || !trip) return;
+    if (!canContinue || !trip || tripDeparted) return;
     startHoldTimer(15);
     router.push(`/${locale}/booking/${trip.id}/checkout`);
   };
 
   const backDate = trip ? toISODateString(trip.departureAt) : "";
+  const backFrom = trip
+    ? cityIdForUrl(cities, trip.originCity) || trip.originCity.toLowerCase()
+    : cities[0]?.id ?? "";
+  const backTo = trip
+    ? cityIdForUrl(cities, trip.destinationCity) ||
+      trip.destinationCity.toLowerCase()
+    : cities[1]?.id ?? "";
   const shortName =
     trip?.organizationShortName ||
     (trip?.organizationName ?? "GO")
@@ -97,7 +149,7 @@ export default function SeatSelectionPage({
     <main className="mx-auto w-full max-w-6xl px-4 pb-36 pt-6 sm:px-6 lg:pb-16 lg:px-8">
       <div className="mb-4">
         <Link
-          href={`/${locale}/search?from=${trip?.originCity.toLowerCase() ?? "douala"}&to=${trip?.destinationCity.toLowerCase() ?? "yaounde"}&date=${backDate}&pax=${targetPax}`}
+          href={`/${locale}/search?from=${encodeURIComponent(backFrom)}&to=${encodeURIComponent(backTo)}&date=${backDate}&pax=${targetPax}`}
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
@@ -114,19 +166,29 @@ export default function SeatSelectionPage({
         <p className="mt-1 text-sm text-muted-foreground">
           {t("subtitle", { count: targetPax })}
         </p>
+        {tripDeparted && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+          >
+            {t("tripDeparted")}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
         {/* Segment Picker + Seat Map */}
         <div>
-          {trip && trip.stops && trip.stops.length >= 2 && (
+          {trip && trip.stops && trip.stops.length > 2 ? (
             <SegmentPicker
               stops={trip.stops}
-              basePriceMinor={seatMap?.priceMinor ?? trip.priceMinor}
+              basePriceMinor={segmentPriceMinor ?? trip.priceMinor}
               boardingStopId={boardingStopId}
               alightingStopId={alightingStopId}
               onChangeSegment={setSegment}
             />
+          ) : (
+            trip && <ChosenStops trip={trip} />
           )}
           {tripLoading || seatsLoading || !trip || !seatMap ? (
             <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-muted/60" />
@@ -148,7 +210,7 @@ export default function SeatSelectionPage({
                   <span
                     className="flex h-10 w-10 items-center justify-center rounded-xl text-xs font-extrabold text-white"
                     style={{
-                      backgroundColor: trip.organizationAccentColor || "#3563FF",
+                      backgroundColor: trip.organizationAccentColor || "#A00C0C",
                     }}
                   >
                     {shortName}
@@ -157,6 +219,11 @@ export default function SeatSelectionPage({
                     <div className="text-sm font-bold text-foreground">
                       {trip.originCity} → {trip.destinationCity}
                     </div>
+                    {trip.originName && (
+                      <div className="text-xs text-muted-foreground">
+                        {trip.originName} → {trip.destinationName}
+                      </div>
+                    )}
                     <div className="text-xs text-muted-foreground">
                       {formatDate(trip.departureAt, locale)} ·{" "}
                       {formatTime(trip.departureAt, locale)} ·{" "}

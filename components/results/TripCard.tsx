@@ -85,7 +85,7 @@ export function TripCard({
           <div className="flex items-center gap-2.5 lg:flex-col lg:items-start lg:gap-1.5">
             <span
               className="flex h-10 w-12 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold text-white shadow-xs"
-              style={{ backgroundColor: trip.organizationAccentColor || "#3563FF" }}
+              style={{ backgroundColor: trip.organizationAccentColor || "#A00C0C" }}
             >
               {shortName}
             </span>
@@ -127,17 +127,23 @@ export function TripCard({
             <div className="tabular-nums font-heading text-lg font-extrabold text-foreground sm:text-xl">
               {formatTime(trip.departureAt, locale)}
             </div>
-            <div className="truncate text-xs font-medium text-muted-foreground">
-              {trip.originCity}
+            <div className="truncate text-xs font-semibold text-foreground">
+              {trip.originName || trip.originCity}
             </div>
+            {trip.originName && trip.originName !== trip.originCity && (
+              <div className="truncate text-[11px] text-muted-foreground">
+                {trip.originCity}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-1 flex-col items-center">
             <span className="tabular-nums text-xs font-medium text-muted-foreground">
               {formatDuration(trip.estimatedDurationMin, locale)}
-              {trip.stops && trip.stops.length > 2
-                ? ` · ${trip.stops.length - 2} stop${trip.stops.length - 2 > 1 ? "s" : ""} in between`
-                : " · Direct"}
+              {" · "}
+              {(trip.intermediateStopsCount ?? 0) > 0
+                ? t("inBetween", { count: trip.intermediateStopsCount })
+                : t("direct")}
             </span>
             <div className="relative my-1.5 flex w-full items-center">
               <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-600" />
@@ -174,9 +180,15 @@ export function TripCard({
             <div className="tabular-nums font-heading text-lg font-extrabold text-foreground sm:text-xl">
               {formatTime(trip.estimatedArrivalAt, locale)}
             </div>
-            <div className="truncate text-xs font-medium text-muted-foreground">
-              {trip.destinationCity}
+            <div className="truncate text-xs font-semibold text-foreground">
+              {trip.destinationName || trip.destinationCity}
             </div>
+            {trip.destinationName &&
+              trip.destinationName !== trip.destinationCity && (
+                <div className="truncate text-[11px] text-muted-foreground">
+                  {trip.destinationCity}
+                </div>
+              )}
           </div>
         </div>
 

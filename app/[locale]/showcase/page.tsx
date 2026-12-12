@@ -27,7 +27,7 @@ export default function ShowcasePage() {
       <section className="bg-primary-600 text-white py-12">
         <div className="container">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">
-            Goyangi Design System Showcase
+            Goyanki Design System Showcase
           </h1>
           <p className="text-xl text-primary-100">
             All components styled with our centralized design tokens
@@ -348,7 +348,7 @@ export default function ShowcasePage() {
           <div>
             <h2 className="text-3xl font-bold mb-2">Color Palette</h2>
             <p className="text-muted-foreground">
-              Brand color #3563FF and semantic colors
+              Brand color #A00C0C and semantic colors
             </p>
           </div>
           

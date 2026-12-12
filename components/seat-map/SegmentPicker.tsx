@@ -1,9 +1,9 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { MapPin, ArrowRight } from "@phosphor-icons/react";
 import type { TripStop } from "@/lib/types";
-import { cn, formatXAF } from "@/lib/utils";
+import { cn, formatTime, formatXAF, routeStopId } from "@/lib/utils";
 
 interface SegmentPickerProps {
   stops: TripStop[];
@@ -23,11 +23,10 @@ export function resolveSegmentFare(
   alightingIndex: number,
   basePriceMinor: number
 ): number {
-  const totalLegs = Math.max(1, stops.length - 1);
-  const selectedLegs = Math.max(1, alightingIndex - boardingIndex);
-  if (selectedLegs >= totalLegs) return basePriceMinor;
-  const raw = (basePriceMinor * selectedLegs) / totalLegs;
-  return Math.max(1000, Math.round(raw / 500) * 500);
+  const fromFare = stops[boardingIndex]?.fareFromOriginMinor;
+  const toFare = stops[alightingIndex]?.fareFromOriginMinor;
+  if (fromFare == null || toFare == null) return basePriceMinor;
+  return Math.max(0, toFare - fromFare);
 }
 
 export function SegmentPicker({
@@ -37,6 +36,7 @@ export function SegmentPicker({
   alightingStopId,
   onChangeSegment,
 }: SegmentPickerProps) {
+  const t = useTranslations("search");
   const locale = useLocale();
 
   if (stops.length < 2) return null;
@@ -61,21 +61,28 @@ export function SegmentPicker({
     basePriceMinor
   );
 
+  const publishSegment = (
+    boardingIndex: number,
+    alightingIndex: number
+  ) => {
+    const boardingId = routeStopId(stops[boardingIndex]?.id);
+    const alightingId = routeStopId(stops[alightingIndex]?.id);
+    if (!boardingId || !alightingId) return;
+    onChangeSegment(
+      boardingId,
+      alightingId,
+      resolveSegmentFare(stops, boardingIndex, alightingIndex, basePriceMinor)
+    );
+  };
+
   const handleSelectBoarding = (idx: number) => {
-    const newBoardingId = stops[idx].id ?? `stop-${idx}`;
-    // Keep current alighting stop if still strictly after new boarding stop; otherwise move to destination
     const nextAlightIdx = alightingIdx > idx ? alightingIdx : stops.length - 1;
-    const newAlightId = stops[nextAlightIdx].id ?? `stop-${nextAlightIdx}`;
-    const newFare = resolveSegmentFare(stops, idx, nextAlightIdx, basePriceMinor);
-    onChangeSegment(newBoardingId, newAlightId, newFare);
+    publishSegment(idx, nextAlightIdx);
   };
 
   const handleSelectAlighting = (idx: number) => {
     if (idx <= boardingIdx) return;
-    const curBoardingId = stops[boardingIdx].id ?? `stop-${boardingIdx}`;
-    const newAlightId = stops[idx].id ?? `stop-${idx}`;
-    const newFare = resolveSegmentFare(stops, boardingIdx, idx, basePriceMinor);
-    onChangeSegment(curBoardingId, newAlightId, newFare);
+    publishSegment(boardingIdx, idx);
   };
 
   return (
@@ -83,7 +90,7 @@ export function SegmentPicker({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex items-center gap-2 text-sm font-bold text-foreground">
           <MapPin size={16} weight="fill" className="text-primary-500" />
-          <span>Choose your boarding &amp; drop-off stops</span>
+          <span>{t("chooseStops")}</span>
         </div>
         <span className="tabular-nums text-xs font-bold text-primary-600 dark:text-primary-400">
           {formatXAF(segmentFare, locale)} / seat
@@ -94,7 +101,7 @@ export function SegmentPicker({
         {/* Board at */}
         <div>
           <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Board at
+            {t("boardAt")}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {stops.slice(0, stops.length - 1).map((stop, idx) => {
@@ -105,13 +112,13 @@ export function SegmentPicker({
                   type="button"
                   onClick={() => handleSelectBoarding(idx)}
                   className={cn(
-                    "min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
                     active
                       ? "border-primary-500 bg-primary-500 text-white shadow-2xs"
                       : "border-border bg-background text-foreground hover:border-primary-300 hover:bg-muted"
                   )}
                 >
-                  {stop.station} ({stop.time})
+                  {stop.station} ({formatTime(stop.time, locale)})
                 </button>
               );
             })}
@@ -121,7 +128,7 @@ export function SegmentPicker({
         {/* Alight at */}
         <div>
           <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Alight at
+            {t("dropOff")}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {stops.slice(1).map((stop, relIdx) => {
@@ -135,7 +142,7 @@ export function SegmentPicker({
                   disabled={disabled}
                   onClick={() => handleSelectAlighting(idx)}
                   className={cn(
-                    "min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
                     active
                       ? "border-primary-500 bg-primary-500 text-white shadow-2xs"
                       : disabled
@@ -143,7 +150,7 @@ export function SegmentPicker({
                       : "border-border bg-background text-foreground hover:border-primary-300 hover:bg-muted"
                   )}
                 >
-                  {stop.station} ({stop.time})
+                  {stop.station} ({formatTime(stop.time, locale)})
                 </button>
               );
             })}

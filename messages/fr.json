@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "Goyangi",
+    "name": "Goyanki",
     "tagline": "Réservation de bus interurbains rapide et fiable au Cameroun"
   },
   "nav": {
@@ -37,9 +37,10 @@
     "exploreTitle": "Explorer les destinations",
     "exploreSubtitle": "Choisissez votre ville de départ et découvrez les tarifs les plus bas",
     "departingFrom": "Au départ de",
+    "viewTrips": "Voir les trajets",
     "operatorsTitle": "Agences partenaires vérifiées",
     "operatorsSubtitle": "Des transporteurs fiables avec disponibilité des sièges en temps réel",
-    "whyTitle": "Pourquoi voyager avec Goyangi",
+    "whyTitle": "Pourquoi voyager avec Goyanki",
     "whySubtitle": "Pensé pour la rapidité, la transparence des prix et un embarquement serein",
     "why1Title": "Plan de sièges en direct",
     "why1Desc": "Visualisez les places libres en temps réel et choisissez votre siège fenêtre ou couloir.",
@@ -54,8 +55,8 @@
     "whatsappCtaTitle": "Besoin d'aide ou envie de réserver sur WhatsApp ?",
     "whatsappCtaSubtitle": "Notre équipe au Cameroun vous répond en quelques minutes, 7j/7.",
     "whatsappCtaButton": "Discuter sur WhatsApp",
-    "appBadge": "Application mobile Goyangi",
-    "appTitle": "Réservez plus vite et embarquez hors ligne avec l'app Goyangi",
+    "appBadge": "Application mobile Goyanki",
+    "appTitle": "Réservez plus vite et embarquez hors ligne avec l'app Goyanki",
     "appSubtitle": "Gardez votre QR billet sur votre téléphone, recevez les alertes de départ en direct et payez en un geste par MTN MoMo ou Orange Money.",
     "appBullet1": "E-billets QR accessibles hors ligne à la gare routière",
     "appBullet2": "Notifications d'embarquement et de départ en temps réel",
@@ -97,6 +98,10 @@
     "fastestBadge": "Plus rapide",
     "direct": "Direct",
     "stopsCount": "{count} arrêt",
+    "boardAt": "Monter à",
+    "dropOff": "Descendre à",
+    "chooseStops": "Choisissez votre montée et votre descente",
+    "inBetween": "{count} arrêt(s) entre les deux",
     "emptyTitle": "Aucun bus ne correspond à votre recherche",
     "emptySubtitle": "Essayez une autre date ou réinitialisez vos filtres.",
     "tryTomorrow": "Essayer demain dès {price}",
@@ -119,7 +124,8 @@
     "continue": "Continuer",
     "selectMore": "Sélectionnez encore {remaining} siège(s)",
     "seatLabel": "Siège {number}, {status}",
-    "pricePerSeat": "{price} / siège"
+    "pricePerSeat": "{price} / siège",
+    "tripDeparted": "Ce bus est déjà parti. Revenez en arrière et choisissez un départ plus tard."
   },
   "checkout": {
     "stepTrip": "Trajet",
@@ -131,6 +137,8 @@
     "holdExpiredTitle": "Temps écoulé",
     "holdExpiredDesc": "Votre réservation temporaire de 10 minutes a expiré. Veuillez resélectionner vos sièges.",
     "holdExpiredCta": "Retour au plan des sièges",
+    "tripDeparted": "Ce bus est déjà parti. Choisissez un départ plus tard avant de payer.",
+    "findAnotherTrip": "Choisir un autre trajet",
     "passengerTitle": "Informations du passager",
     "fullName": "Nom complet",
     "fullNamePlaceholder": "ex. Jean-Paul Kamga",
@@ -178,12 +186,12 @@
   },
   "manage": {
     "title": "Gérer ma réservation",
-    "subtitle": "Saisissez votre code Goyangi et votre numéro de téléphone pour consulter, modifier ou annuler.",
+    "subtitle": "Saisissez votre code Goyanki et votre numéro de téléphone pour consulter, modifier ou annuler.",
     "codeLabel": "Code de réservation",
-    "codePlaceholder": "ex. BK-8F3K2A",
+    "codePlaceholder": "ex. BK-XXXXXX",
     "phoneLabel": "Numéro de téléphone ou email",
     "lookupCta": "Rechercher",
-    "demoHint": "Code démo : BK-8F3K2A avec +237677123456 ou marie@example.com",
+    "demoHint": "Utilisez le code de réservation de votre SMS ou ticket de confirmation.",
     "notFound": "Aucune réservation trouvée avec ce code et ce numéro.",
     "statusConfirmed": "Confirmé",
     "statusCancelled": "Annulé",
@@ -195,22 +203,22 @@
   },
   "help": {
     "title": "Aide & Support",
-    "subtitle": "Réponses aux questions fréquentes sur la réservation avec Goyangi",
+    "subtitle": "Réponses aux questions fréquentes sur la réservation avec Goyanki",
     "contactTitle": "Encore besoin d'aide ?",
     "contactSubtitle": "Contactez notre support à Douala & Yaoundé",
     "whatsapp": "WhatsApp : +237 670 000 111",
     "phone": "Appel : +237 699 000 222",
-    "email": "Email : support@goyangi.cm"
+    "email": "Email : support@goyanki.cm"
   },
   "footer": {
     "description": "Réservation de bus interurbains rapide et transparente au Cameroun. Comparez les agences, choisissez votre siège et embarquez avec un QR code.",
     "popularRoutes": "Trajets populaires",
     "company": "Entreprise",
     "support": "Support",
-    "copyright": "© {year} Goyangi Cameroun. Tous droits réservés."
+    "copyright": "© {year} Goyanki Cameroun. Tous droits réservés."
   },
   "auth": {
-    "title": "Connexion à Goyangi",
+    "title": "Connexion à Goyanki",
     "subtitle": "Accédez à vos réservations, billets QR et paiement rapide.",
     "continueWithGoogle": "Continuer avec Google",
     "orPhone": "ou continuer par téléphone",

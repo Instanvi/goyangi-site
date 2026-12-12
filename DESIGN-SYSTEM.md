@@ -1,4 +1,4 @@
-# Bayline Booking Site - Design System Documentation
+# Goyanki Booking Site - Design System Documentation
 
 ## Overview
 
@@ -6,7 +6,7 @@ This design system is built with **centralized customization** in mind. All desi
 
 ## 🎨 Brand Identity
 
-- **Primary Color**: `#3563FF` (Bayline Blue)
+- **Primary Color**: `#A00C0C` (Goyanki Red)
 - **Approach**: Mobile-first responsive design
 - **Base Screen**: 360px (mobile)
 - **Target**: 90+ Lighthouse mobile scores
@@ -17,7 +17,7 @@ This design system is built with **centralized customization** in mind. All desi
 
 All colors are defined as CSS variables and can be changed in `:root` and `@media (prefers-color-scheme: dark)` sections:
 
-#### Primary (Brand Blue #3563FF)
+#### Primary (Brand Red #A00C0C)
 ```css
 --primary-50 through --primary-950
 ```

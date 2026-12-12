@@ -60,7 +60,7 @@ export async function sendPhoneOtp(
 export async function verifyPhoneOtp(
   phoneNumber: string,
   code: string
-): Promise<{ user: AccountUser; isOfflineDemo: boolean }> {
+): Promise<{ user: AccountUser; token: string; isOfflineDemo: boolean }> {
   const normalized = normalizePhone(phoneNumber);
   try {
     const { data } = await authApi.post<{
@@ -78,7 +78,12 @@ export async function verifyPhoneOtp(
       code: code.trim(),
     });
 
+    if (!data.token) {
+      throw new Error("Sign-in did not return a session token.");
+    }
+
     return {
+      token: data.token,
       user: {
         id: data.user.id,
         name: data.user.name || normalized,

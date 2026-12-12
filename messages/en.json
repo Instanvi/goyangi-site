@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "Goyangi",
+    "name": "Goyanki",
     "tagline": "Fast, trusted intercity bus booking across Cameroon"
   },
   "nav": {
@@ -37,9 +37,10 @@
     "exploreTitle": "Explore destinations",
     "exploreSubtitle": "Pick your departure city and see the lowest bus fares across Cameroon",
     "departingFrom": "Departing from",
+    "viewTrips": "View trips",
     "operatorsTitle": "Trusted bus operators",
     "operatorsSubtitle": "Verified Cameroon agencies with live seat availability",
-    "whyTitle": "Why travel with Goyangi",
+    "whyTitle": "Why travel with Goyanki",
     "whySubtitle": "Built for speed, price clarity, and stress-free boarding",
     "why1Title": "Live seat maps",
     "why1Desc": "See available seats in real time and pick your exact window or aisle spot before paying.",
@@ -54,8 +55,8 @@
     "whatsappCtaTitle": "Need help or prefer booking on WhatsApp?",
     "whatsappCtaSubtitle": "Our Cameroon support team replies in minutes, 7 days a week.",
     "whatsappCtaButton": "Chat on WhatsApp",
-    "appBadge": "Goyangi Mobile App",
-    "appTitle": "Book faster and board offline with the Goyangi app",
+    "appBadge": "Goyanki Mobile App",
+    "appTitle": "Book faster and board offline with the Goyanki app",
     "appSubtitle": "Carry your QR boarding pass everywhere, get instant departure reminders, and pay in one tap with MTN MoMo or Orange Money.",
     "appBullet1": "Offline QR tickets, no mobile data needed at the bus station",
     "appBullet2": "Live boarding & departure notifications for Cameroon routes",
@@ -97,6 +98,10 @@
     "fastestBadge": "Fastest",
     "direct": "Direct",
     "stopsCount": "{count} stop",
+    "boardAt": "Board at",
+    "dropOff": "Drop off at",
+    "chooseStops": "Choose your boarding and drop-off stops",
+    "inBetween": "{count} stop(s) in between",
     "emptyTitle": "No buses match your search",
     "emptySubtitle": "Try another date or clear some filters to see available departures.",
     "tryTomorrow": "Try tomorrow from {price}",
@@ -119,7 +124,8 @@
     "continue": "Continue to details",
     "selectMore": "Select {remaining} more seat(s)",
     "seatLabel": "Seat {number}, {status}",
-    "pricePerSeat": "{price} / seat"
+    "pricePerSeat": "{price} / seat",
+    "tripDeparted": "This bus has already departed. Go back and choose a later trip."
   },
   "checkout": {
     "stepTrip": "Trip",
@@ -131,6 +137,8 @@
     "holdExpiredTitle": "Seat hold expired",
     "holdExpiredDesc": "Your 10-minute seat hold has ended. Re-select your seats to continue.",
     "holdExpiredCta": "Back to seat map",
+    "tripDeparted": "This bus has already departed. Choose a later trip before paying.",
+    "findAnotherTrip": "Find another trip",
     "passengerTitle": "Passenger details",
     "fullName": "Full name",
     "fullNamePlaceholder": "e.g. Jean-Paul Kamga",
@@ -178,12 +186,12 @@
   },
   "manage": {
     "title": "Manage your booking",
-    "subtitle": "Enter your Goyangi booking code and phone number to view, reschedule, or cancel.",
+    "subtitle": "Enter your Goyanki booking code and phone number to view, reschedule, or cancel.",
     "codeLabel": "Booking code",
-    "codePlaceholder": "e.g. BK-8F3K2A",
+    "codePlaceholder": "e.g. BK-XXXXXX",
     "phoneLabel": "Phone number or email",
     "lookupCta": "Find booking",
-    "demoHint": "Demo code: BK-8F3K2A with +237677123456 or marie@example.com",
+    "demoHint": "Use the booking code from your confirmation SMS or ticket.",
     "notFound": "No booking found with that code and phone number.",
     "statusConfirmed": "Confirmed",
     "statusCancelled": "Cancelled",
@@ -195,22 +203,22 @@
   },
   "help": {
     "title": "Help & Support",
-    "subtitle": "Answers to common questions about booking buses on Goyangi",
+    "subtitle": "Answers to common questions about booking buses on Goyanki",
     "contactTitle": "Still need help?",
     "contactSubtitle": "Reach our Douala & Yaoundé support desk",
     "whatsapp": "WhatsApp: +237 670 000 111",
     "phone": "Call: +237 699 000 222",
-    "email": "Email: support@goyangi.cm"
+    "email": "Email: support@goyanki.cm"
   },
   "footer": {
     "description": "Fast, transparent intercity bus booking across Cameroon. Compare operators, pick your seat, and board with a QR pass.",
     "popularRoutes": "Popular routes",
     "company": "Company",
     "support": "Support",
-    "copyright": "© {year} Goyangi Cameroon. All rights reserved."
+    "copyright": "© {year} Goyanki Cameroon. All rights reserved."
   },
   "auth": {
-    "title": "Sign in to Goyangi",
+    "title": "Sign in to Goyanki",
     "subtitle": "Access your bookings, QR tickets, and faster checkout.",
     "continueWithGoogle": "Continue with Google",
     "orPhone": "or continue with phone",

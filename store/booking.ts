@@ -10,7 +10,7 @@ import type {
   PaymentMethod,
   PaymentProvider,
 } from "@/lib/types";
-import { generateIdempotencyKey } from "@/lib/utils";
+import { generateIdempotencyKey, routeStopId } from "@/lib/utils";
 
 export interface RecentSearch {
   from: string;
@@ -38,6 +38,9 @@ interface BookingState {
   savedBookings: OnlineBookingDetail[];
 
   setSelectedTrip: (trip: OnlineTrip, pax: number) => void;
+  /** Restore trip after refresh without wiping selected seats / pax. */
+  restoreSelectedTrip: (trip: OnlineTrip) => void;
+  setPassengerCount: (pax: number) => void;
   setSegment: (
     boardingStopId: string | null,
     alightingStopId: string | null,
@@ -55,6 +58,15 @@ interface BookingState {
 }
 
 const DEFAULT_HOLD_MINUTES = 15; // Matches backend default holdMinutes: 15
+
+function defaultStops(trip: OnlineTrip) {
+  const stops = trip.stops ?? [];
+  return {
+    boardingStopId: routeStopId(stops[0]?.id) ?? null,
+    alightingStopId:
+      routeStopId(stops[stops.length - 1]?.id) ?? null,
+  };
+}
 
 export const useBookingStore = create<BookingState>()(
   persist(
@@ -79,15 +91,37 @@ export const useBookingStore = create<BookingState>()(
           selectedTrip: trip,
           passengerCount: Math.max(1, pax),
           selectedSeats: [],
-          boardingStopId: trip.stops?.[0]?.id ?? "stop-0",
-          alightingStopId:
-            trip.stops && trip.stops.length > 0
-              ? trip.stops[trip.stops.length - 1].id ?? `stop-${trip.stops.length - 1}`
-              : null,
+          ...defaultStops(trip),
           segmentPriceMinor: trip.priceMinor,
           holdExpiresAt: null,
           idempotencyKey: generateIdempotencyKey(),
         }),
+
+      restoreSelectedTrip: (trip) => {
+        const state = get();
+        const stops = defaultStops(trip);
+        set({
+          selectedTrip: trip,
+          boardingStopId:
+            routeStopId(state.boardingStopId) ?? stops.boardingStopId,
+          alightingStopId:
+            routeStopId(state.alightingStopId) ?? stops.alightingStopId,
+          segmentPriceMinor: state.segmentPriceMinor ?? trip.priceMinor,
+          idempotencyKey: state.idempotencyKey ?? generateIdempotencyKey(),
+        });
+      },
+
+      setPassengerCount: (pax) => {
+        const next = Math.max(1, pax);
+        const { selectedSeats } = get();
+        set({
+          passengerCount: next,
+          selectedSeats:
+            selectedSeats.length > next
+              ? selectedSeats.slice(0, next)
+              : selectedSeats,
+        });
+      },
 
       setSegment: (boardingStopId, alightingStopId, segmentPriceMinor) =>
         set({ boardingStopId, alightingStopId, segmentPriceMinor }),
@@ -161,6 +195,10 @@ export const useBookingStore = create<BookingState>()(
         set({
           selectedTrip: null,
           selectedSeats: [],
+          passengerCount: 1,
+          boardingStopId: null,
+          alightingStopId: null,
+          segmentPriceMinor: null,
           holdExpiresAt: null,
           idempotencyKey: null,
         }),
@@ -172,6 +210,16 @@ export const useBookingStore = create<BookingState>()(
         savedBookings: state.savedBookings,
         customer: state.customer,
         latestBookingResponse: state.latestBookingResponse,
+        selectedTrip: state.selectedTrip,
+        selectedSeats: state.selectedSeats,
+        passengerCount: state.passengerCount,
+        boardingStopId: state.boardingStopId,
+        alightingStopId: state.alightingStopId,
+        segmentPriceMinor: state.segmentPriceMinor,
+        holdExpiresAt: state.holdExpiresAt,
+        idempotencyKey: state.idempotencyKey,
+        paymentMethod: state.paymentMethod,
+        paymentProvider: state.paymentProvider,
       }),
     }
   )

@@ -11,10 +11,16 @@ import {
   WhatsappLogo,
   ShieldCheck,
 } from "@phosphor-icons/react/dist/ssr";
-import { getCities, getOperators, getPopularRoutes } from "@/lib/api/trips";
+import {
+  getCachedCities,
+  getCachedOrganizations,
+  getCachedPopularRoutes,
+} from "@/lib/cache/directory";
 import { SearchCard } from "@/components/search/SearchCard";
 import { ExploreDestinations } from "@/components/home/ExploreDestinations";
 import { AppDownloadSection } from "@/components/home/AppDownloadSection";
+import { OperatorLogo } from "@/components/operators/OperatorLogo";
+import type { City, Operator, PopularRoute } from "@/lib/types";
 import { formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
 
 export default async function HomePage({
@@ -25,9 +31,9 @@ export default async function HomePage({
   const { locale } = await params;
   const [t, cities, popularRoutes, operators] = await Promise.all([
     getTranslations("home"),
-    getCities(),
-    getPopularRoutes(),
-    getOperators(),
+    getCachedCities() as Promise<City[]>,
+    getCachedPopularRoutes() as Promise<PopularRoute[]>,
+    getCachedOrganizations() as Promise<Operator[]>,
   ]);
 
   const today = getTodayISO();
@@ -73,7 +79,7 @@ export default async function HomePage({
           className="object-cover object-center"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/88 via-[#1E37AB]/80 to-[#3563FF]/65"
+          className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/88 via-[#6E0808]/80 to-[#A00C0C]/65"
           aria-hidden="true"
         />
         <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -172,21 +178,9 @@ export default async function HomePage({
                 key={op.id}
                 className="flex flex-col items-center justify-center rounded-lg border border-border bg-card p-3.5 text-center shadow-xs"
               >
-                <span
-                  className="flex h-10 w-10 items-center justify-center rounded-lg text-xs font-extrabold text-white"
-                  style={{ backgroundColor: op.accentColor }}
-                >
-                  {op.shortName}
-                </span>
-                <div className="mt-2 text-xs font-bold text-foreground sm:text-sm">
+                <OperatorLogo name={op.name} logo={op.logo} size={40} />
+                <div className="mt-2 line-clamp-2 text-xs font-bold text-foreground sm:text-sm">
                   {op.name}
-                </div>
-                <div className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Star size={12} weight="fill" className="text-amber-500" />
-                  <span className="tabular-nums font-semibold text-foreground">
-                    {op.rating}
-                  </span>
-                  <span>({op.reviewCount})</span>
                 </div>
               </div>
             ))}
@@ -194,7 +188,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Why Goyangi */}
+      {/* Why Goyanki */}
       <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="max-w-xl">
           <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
@@ -286,7 +280,7 @@ export default async function HomePage({
             </p>
           </div>
           <a
-            href="https://wa.me/237670000111?text=Hello%20Goyangi%2C%20I%20need%20help%20booking%20a%20bus%20ticket."
+            href="https://wa.me/237670000111?text=Hello%20Goyanki%2C%20I%20need%20help%20booking%20a%20bus%20ticket."
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[#16A34A] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#15803D]"

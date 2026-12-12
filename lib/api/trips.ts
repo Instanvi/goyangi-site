@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { cityNameForApi, findCity } from "@/lib/cities";
 import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
 import type {
   ApiPaginatedResponse,
@@ -12,16 +14,22 @@ import type {
   OnlineSeatMapResponse,
   OnlineTrip,
   Operator,
+  Amenity,
+  BusClass,
+  TripStatus,
+  TripStop,
   PopularRoute,
   SearchOnlineTripsParams,
 } from "@/lib/types";
-import { addDaysISO, getTodayISO, toISODateString } from "@/lib/utils";
+import {
+  addDaysISO,
+  bookableDayWindow,
+  getTodayISO,
+  hasDeparted,
+  toISODateString,
+} from "@/lib/utils";
 
-/**
- * Fetches canonical Cameroon towns from GET /api/v1/towns
- * (UI_LOCATION_SEARCH_BOOKING.md §1). No mock fallback.
- */
-export async function getCities(): Promise<City[]> {
+async function fetchCitiesUncached(): Promise<City[]> {
   try {
     const res = await coreApi.get<{ data?: Array<Record<string, unknown>> }>(
       "/towns"
@@ -45,41 +53,37 @@ export async function getCities(): Promise<City[]> {
 }
 
 /**
- * Derives active operators from upcoming live trips (GET /api/v1/online/trips).
+ * Fetches canonical Cameroon towns from GET /api/v1/towns
+ * (UI_LOCATION_SEARCH_BOOKING.md §1). Deduped per React request via cache().
  */
-export async function getOperators(): Promise<Operator[]> {
-  try {
-    const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
-      "/online/trips",
-      { params: { page: 1, limit: 100 } }
-    );
-    const trips = Array.isArray(res.data?.data) ? res.data.data : [];
-    const byOrg = new Map<string, Operator>();
-    trips.forEach((trip) => {
-      if (!byOrg.has(trip.organizationId)) {
-        const shortName = trip.organizationName
-          .split(" ")
-          .map((w) => w[0])
-          .join("")
-          .slice(0, 2)
-          .toUpperCase();
-        byOrg.set(trip.organizationId, {
-          id: trip.organizationId,
-          slug: trip.organizationSlug,
-          name: trip.organizationName,
-          shortName,
-          rating: trip.organizationRating ?? 4.7,
-          reviewCount: trip.organizationReviewCount ?? 0,
-          accentColor: trip.organizationAccentColor ?? "#3563FF",
-          busClasses: [trip.busClass],
-          description: `${trip.organizationName} intercity bus service`,
-        });
-      }
-    });
-    return Array.from(byOrg.values());
-  } catch {
-    return [];
+export const getCities = cache(fetchCitiesUncached);
+
+async function resolveTripCities(
+  originCity?: string,
+  destinationCity?: string
+): Promise<{ originCity?: string; destinationCity?: string }> {
+  if (!originCity && !destinationCity) {
+    return { originCity, destinationCity };
   }
+  const cities = await getCities();
+  return {
+    originCity: originCity ? cityNameForApi(cities, originCity) : undefined,
+    destinationCity: destinationCity
+      ? cityNameForApi(cities, destinationCity)
+      : undefined,
+  };
+}
+
+/** Shared upcoming-trips page used by operators + popular routes. */
+async function fetchUpcomingTrips(
+  limit = 100
+): Promise<OnlineTrip[]> {
+  const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
+    "/online/trips",
+    { params: { page: 1, limit } }
+  );
+  const trips = Array.isArray(res.data?.data) ? res.data.data : [];
+  return trips.filter((trip) => !hasDeparted(trip.departureAt));
 }
 
 function computeDurationMin(trip: OnlineTrip): number {
@@ -94,40 +98,88 @@ function computeDurationMin(trip: OnlineTrip): number {
   return 0;
 }
 
+function derivePopularRoutes(
+  trips: OnlineTrip[],
+  cities: City[]
+): PopularRoute[] {
+  const byRoute = new Map<string, PopularRoute>();
+  trips.forEach((trip) => {
+    const fromCity = findCity(cities, trip.originCity);
+    const toCity = findCity(cities, trip.destinationCity);
+    const fromCityId =
+      fromCity?.id ?? trip.originCity.toLowerCase().replace(/\s+/g, "-");
+    const toCityId =
+      toCity?.id ?? trip.destinationCity.toLowerCase().replace(/\s+/g, "-");
+    const key = `${fromCityId}-${toCityId}`;
+    const existing = byRoute.get(key);
+    if (!existing) {
+      byRoute.set(key, {
+        id: key,
+        fromCityId,
+        fromCityName: fromCity?.name ?? trip.originCity,
+        toCityId,
+        toCityName: toCity?.name ?? trip.destinationCity,
+        fromPriceMinor: trip.priceMinor,
+        durationMinutes: computeDurationMin(trip),
+        dailyDepartures: 1,
+      });
+    } else {
+      existing.fromPriceMinor = Math.min(
+        existing.fromPriceMinor,
+        trip.priceMinor
+      );
+      existing.dailyDepartures += 1;
+    }
+  });
+  return Array.from(byRoute.values()).slice(0, 6);
+}
+
+/**
+ * Public operator catalog: GET /api/v1/online/organizations
+ * Returns only orgs that allow online reservations.
+ */
+export async function getOperators(): Promise<Operator[]> {
+  try {
+    const res = await coreApi.get<ApiPaginatedResponse<Record<string, unknown>>>(
+      "/online/organizations",
+      { params: { page: 1, limit: 100 } }
+    );
+    const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+    return rows
+      .map((row) => {
+        const name = String(row.name ?? "");
+        const slug = String(row.slug ?? "");
+        const id = String(row.id ?? slug);
+        const logoRaw = row.logo;
+        const logo =
+          typeof logoRaw === "string" && logoRaw.trim()
+            ? logoRaw.trim()
+            : null;
+        return {
+          id,
+          name,
+          slug,
+          logo,
+          allowOnlineReservations: Boolean(row.allowOnlineReservations),
+        } satisfies Operator;
+      })
+      .filter((op) => op.allowOnlineReservations && Boolean(op.id && op.name));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Derives popular routes from upcoming live trips (GET /api/v1/online/trips).
+ * `fromCityId` / `toCityId` are town ids when the towns directory can resolve them.
  */
 export async function getPopularRoutes(): Promise<PopularRoute[]> {
   try {
-    const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
-      "/online/trips",
-      { params: { page: 1, limit: 100 } }
-    );
-    const trips = Array.isArray(res.data?.data) ? res.data.data : [];
-    const byRoute = new Map<string, PopularRoute>();
-    trips.forEach((trip) => {
-      const key = `${trip.originCity.toLowerCase()}-${trip.destinationCity.toLowerCase()}`;
-      const existing = byRoute.get(key);
-      if (!existing) {
-        byRoute.set(key, {
-          id: key,
-          fromCityId: trip.originCity.toLowerCase(),
-          fromCityName: trip.originCity,
-          toCityId: trip.destinationCity.toLowerCase(),
-          toCityName: trip.destinationCity,
-          fromPriceMinor: trip.priceMinor,
-          durationMinutes: computeDurationMin(trip),
-          dailyDepartures: 1,
-        });
-      } else {
-        existing.fromPriceMinor = Math.min(
-          existing.fromPriceMinor,
-          trip.priceMinor
-        );
-        existing.dailyDepartures += 1;
-      }
-    });
-    return Array.from(byRoute.values()).slice(0, 6);
+    const [trips, cities] = await Promise.all([
+      fetchUpcomingTrips(100),
+      getCities(),
+    ]);
+    return derivePopularRoutes(trips, cities);
   } catch {
     return [];
   }
@@ -135,16 +187,19 @@ export async function getPopularRoutes(): Promise<PopularRoute[]> {
 
 /**
  * Derives cheapest destinations from a chosen origin city using live trips.
+ * `fromCityId` may be a town id, slug, or name — resolved before the API call.
  */
 export async function getExploreDestinations(
   fromCityId: string
 ): Promise<ExploreDestination[]> {
   try {
+    const cities = await getCities();
+    const originName = cityNameForApi(cities, fromCityId) || fromCityId;
     const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
       "/online/trips",
       {
         params: {
-          originCity: fromCityId,
+          originCity: originName,
           page: 1,
           limit: 100,
         },
@@ -156,13 +211,14 @@ export async function getExploreDestinations(
       ExploreDestination & { orgIds: Set<string> }
     >();
     trips.forEach((trip) => {
-      const key = trip.destinationCity.toLowerCase();
+      const destCity = findCity(cities, trip.destinationCity);
+      const key = destCity?.id ?? trip.destinationCity.toLowerCase();
       const existing = byDest.get(key);
       if (!existing) {
         byDest.set(key, {
           cityId: key,
-          cityName: trip.destinationCity,
-          region: "Cameroon",
+          cityName: destCity?.name ?? trip.destinationCity,
+          region: destCity?.region ?? "Cameroon",
           lowestPriceMinor: trip.priceMinor,
           durationMinutes: trip.estimatedDurationMin,
           operatorsCount: 1,
@@ -185,7 +241,7 @@ export async function getExploreDestinations(
 
 /**
  * Live trip search via GET /api/v1/online/trips (ONLINE_BOOKING_API.md §1).
- * No mock fallback — returns real backend results or throws real errors.
+ * Resolves town ids in origin/destination to city names for the API.
  */
 export async function searchTrips(
   params: SearchOnlineTripsParams
@@ -195,28 +251,156 @@ export async function searchTrips(
   const dateISO = params.dateFrom
     ? toISODateString(params.dateFrom)
     : getTodayISO();
+  const window = bookableDayWindow(dateISO);
+
+  const { originCity, destinationCity } = await resolveTripCities(
+    params.originCity,
+    params.destinationCity
+  );
 
   const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
     "/online/trips",
     {
       params: {
-        originCity: params.originCity || undefined,
-        destinationCity: params.destinationCity || undefined,
+        originCity: originCity || undefined,
+        destinationCity: destinationCity || undefined,
         organizationId: params.organizationId || undefined,
-        dateFrom: params.dateFrom || `${dateISO}T00:00:00.000Z`,
-        dateTo: params.dateTo || `${dateISO}T23:59:59.999Z`,
+        dateFrom: window.dateFrom,
+        dateTo: window.dateTo,
         search: params.search || undefined,
         page,
         limit,
       },
     }
   );
-  return res.data;
+  const trips = (Array.isArray(res.data?.data) ? res.data.data : []).filter(
+    (trip) => !hasDeparted(trip.departureAt)
+  );
+  return { ...res.data, data: trips };
+}
+
+interface OnlineSearchStop {
+  stopId?: string;
+  name?: string;
+  city?: string;
+  sequence?: number;
+}
+
+interface OnlineSearchItem {
+  tripId: string;
+  routeId?: string;
+  routeCode?: string;
+  routeName?: string;
+  organizationId?: string;
+  organizationName?: string;
+  organizationSlug?: string;
+  boarding?: OnlineSearchStop;
+  alighting?: OnlineSearchStop;
+  departureAt: string;
+  arrivalAt: string;
+  durationMin?: number;
+  intermediateStopsCount?: number;
+  segmentFareMinor?: number;
+  currency?: string;
+  seatsTotal?: number;
+  seatsAvailable?: number;
+  status?: string;
+  busClass?: string;
+  amenities?: string[];
+}
+
+const KNOWN_AMENITIES = new Set<Amenity>([
+  "ac",
+  "wifi",
+  "usb",
+  "toilet",
+  "snacks",
+  "reclining",
+]);
+
+function mapSearchStop(
+  stop: OnlineSearchStop | undefined,
+  time: string,
+  type: TripStop["type"]
+): TripStop | null {
+  if (!stop?.stopId || !stop.name) return null;
+  return {
+    id: stop.stopId,
+    station: stop.name,
+    time,
+    type,
+  };
+}
+
+function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
+  const boarding = mapSearchStop(item.boarding, item.departureAt, "boarding");
+  const alighting = mapSearchStop(item.alighting, item.arrivalAt, "dropoff");
+  if (!item.tripId || !boarding || !alighting) return null;
+  if (hasDeparted(item.departureAt)) return null;
+
+  const busClass: BusClass = item.busClass === "vip" ? "vip" : "standard";
+  const status: TripStatus =
+    item.status === "boarding" ? "boarding" : "scheduled";
+  const amenities = (item.amenities ?? []).filter((amenity): amenity is Amenity =>
+    KNOWN_AMENITIES.has(amenity as Amenity)
+  );
+
+  return {
+    id: item.tripId,
+    organizationId: item.organizationId ?? "",
+    organizationName: item.organizationName ?? "",
+    organizationSlug: item.organizationSlug ?? "",
+    routeId: item.routeId ?? "",
+    routeName: item.routeName ?? "",
+    routeCode: item.routeCode ?? "",
+    originName: boarding.station,
+    originCity: item.boarding?.city || boarding.station,
+    destinationName: alighting.station,
+    destinationCity: item.alighting?.city || alighting.station,
+    departureAt: item.departureAt,
+    estimatedArrivalAt: item.arrivalAt,
+    estimatedDurationMin: item.durationMin ?? 0,
+    priceMinor: item.segmentFareMinor ?? 0,
+    currency: item.currency || "XAF",
+    seatsTotal: item.seatsTotal ?? 0,
+    seatsAvailable: item.seatsAvailable ?? 0,
+    status,
+    busClass,
+    amenities,
+    stops: [boarding, alighting],
+    intermediateStopsCount: item.intermediateStopsCount ?? 0,
+  };
+}
+
+/**
+ * Passenger segment search: GET /api/v1/online/search.
+ * Each result is the boarding and drop-off for the chosen towns, with real stop ids.
+ */
+export async function searchOnlineSegments(params: {
+  fromTownId: string;
+  toTownId: string;
+  date: string;
+}): Promise<OnlineTrip[]> {
+  const fromTownId = params.fromTownId.trim();
+  const toTownId = params.toTownId.trim();
+  const date = toISODateString(params.date);
+  if (!fromTownId || !toTownId || fromTownId === toTownId) return [];
+
+  const res = await coreApi.get<{
+    data?: { items?: OnlineSearchItem[] };
+  }>("/online/search", {
+    params: { fromTownId, toTownId, date },
+    timeout: 30000,
+  });
+  const items = Array.isArray(res.data?.data?.items) ? res.data.data.items : [];
+  return items
+    .map(mapSearchItem)
+    .filter((trip): trip is OnlineTrip => trip !== null);
 }
 
 /**
  * Queries a 7-day window from GET /api/v1/online/trips and computes lowest
- * priceMinor per date from live backend departures.
+ * priceMinor per date. Accepts town ids or city names for origin/destination.
  */
 export async function getDatePrices(
   originCity: string,
@@ -228,22 +412,27 @@ export async function getDatePrices(
   const startCandidate = addDaysISO(baseDate, -2);
   const startDate = startCandidate < today ? today : startCandidate;
   const endDate = addDaysISO(baseDate, 4);
+  const fromWindow = bookableDayWindow(startDate);
+  const toWindow = bookableDayWindow(endDate);
 
   try {
+    const resolved = await resolveTripCities(originCity, destinationCity);
     const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
       "/online/trips",
       {
         params: {
-          originCity: originCity || undefined,
-          destinationCity: destinationCity || undefined,
-          dateFrom: `${startDate}T00:00:00.000Z`,
-          dateTo: `${endDate}T23:59:59.999Z`,
+          originCity: resolved.originCity || undefined,
+          destinationCity: resolved.destinationCity || undefined,
+          dateFrom: fromWindow.dateFrom,
+          dateTo: toWindow.dateTo,
           page: 1,
           limit: 100,
         },
       }
     );
-    const trips = Array.isArray(res.data?.data) ? res.data.data : [];
+    const trips = (Array.isArray(res.data?.data) ? res.data.data : []).filter(
+      (trip) => !hasDeparted(trip.departureAt)
+    );
     const byDate = new Map<string, { lowest: number; count: number }>();
 
     trips.forEach((trip) => {
@@ -281,11 +470,7 @@ export async function getDatePrices(
  */
 export async function getTripById(tripId: string): Promise<OnlineTrip | null> {
   try {
-    const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
-      "/online/trips",
-      { params: { page: 1, limit: 100 } }
-    );
-    const trips = Array.isArray(res.data?.data) ? res.data.data : [];
+    const trips = await fetchUpcomingTrips(100);
     return trips.find((t) => t.id === tripId) ?? null;
   } catch {
     return null;

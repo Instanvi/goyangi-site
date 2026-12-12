@@ -21,10 +21,10 @@ export default async function PrivacyPage() {
             1. Introduction
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Welcome to Goyangi Cameroon ("<strong>Goyangi</strong>", "<strong>we</strong>", "<strong>us</strong>", or "<strong>our</strong>"). We operate the goyangi.cm website and mobile applications (collectively, the "<strong>Platform</strong>"). This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our bus booking services across Cameroon.
+            Welcome to Goyanki Cameroon ("<strong>Goyanki</strong>", "<strong>we</strong>", "<strong>us</strong>", or "<strong>our</strong>"). We operate the goyanki.cm website and mobile applications (collectively, the "<strong>Platform</strong>"). This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our bus booking services across Cameroon.
           </p>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            By using Goyangi, you agree to the collection and use of information in accordance with this policy. If you do not agree with our policies and practices, please do not use our Platform.
+            By using Goyanki, you agree to the collection and use of information in accordance with this policy. If you do not agree with our policies and practices, please do not use our Platform.
           </p>
         </section>
 
@@ -96,7 +96,7 @@ export default async function PrivacyPage() {
           <ul className="ml-6 mt-3 list-disc space-y-2 text-base text-muted-foreground">
             <li><strong>Encryption:</strong> All data transmitted between your device and our servers is encrypted using SSL/TLS (256-bit) technology.</li>
             <li><strong>Secure Storage:</strong> Personal data is stored on secure servers with restricted access, regular backups, and monitoring for unauthorized activity.</li>
-            <li><strong>Access Controls:</strong> Only authorized Goyangi employees and contractors with legitimate business needs can access personal information.</li>
+            <li><strong>Access Controls:</strong> Only authorized Goyanki employees and contractors with legitimate business needs can access personal information.</li>
             <li><strong>Payment Security:</strong> Mobile money and card payments are processed through PCI DSS-compliant gateways. We never store your Mobile Money PIN or full card numbers.</li>
           </ul>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
@@ -119,7 +119,7 @@ export default async function PrivacyPage() {
             <li><strong>Data Portability:</strong> Receive your data in a structured, machine-readable format (e.g., CSV export of booking history).</li>
           </ul>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            To exercise these rights, contact us at <a href="mailto:privacy@goyangi.cm" className="text-primary-500 underline">privacy@goyangi.cm</a> or WhatsApp +237 670 000 111. We will respond within 30 days.
+            To exercise these rights, contact us at <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a> or WhatsApp +237 670 000 111. We will respond within 30 days.
           </p>
         </section>
 
@@ -160,7 +160,7 @@ export default async function PrivacyPage() {
             9. Children's Privacy
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Goyangi is not intended for users under 18 years old. We do not knowingly collect personal information from minors. If a parent or guardian becomes aware that their child has provided us with personal information without consent, please contact us immediately at <a href="mailto:privacy@goyangi.cm" className="text-primary-500 underline">privacy@goyangi.cm</a>.
+            Goyanki is not intended for users under 18 years old. We do not knowingly collect personal information from minors. If a parent or guardian becomes aware that their child has provided us with personal information without consent, please contact us immediately at <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a>.
           </p>
         </section>
 
@@ -186,7 +186,7 @@ export default async function PrivacyPage() {
             <li>Push notification (mobile app users)</li>
           </ul>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            Your continued use of Goyangi after the updated policy takes effect constitutes acceptance of the changes.
+            Your continued use of Goyanki after the updated policy takes effect constitutes acceptance of the changes.
           </p>
         </section>
 
@@ -198,8 +198,8 @@ export default async function PrivacyPage() {
             If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:
           </p>
           <div className="mt-4 rounded-xl border border-border bg-muted/30 p-6">
-            <p className="text-base font-semibold text-foreground">Goyangi Cameroon</p>
-            <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:privacy@goyangi.cm" className="text-primary-500 underline">privacy@goyangi.cm</a></p>
+            <p className="text-base font-semibold text-foreground">Goyanki Cameroon</p>
+            <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a></p>
             <p className="text-sm text-muted-foreground">WhatsApp: <a href="https://wa.me/237670000111" className="text-primary-500 underline">+237 670 000 111</a></p>
             <p className="text-sm text-muted-foreground">Phone: +237 699 000 222</p>
             <p className="mt-2 text-sm text-muted-foreground">Address: Bonanjo, Douala, Cameroon</p>
@@ -208,7 +208,7 @@ export default async function PrivacyPage() {
 
         <div className="mt-8 rounded-xl border border-primary-200 bg-primary-50/50 p-6 dark:border-primary-900/30 dark:bg-primary-950/30">
           <p className="text-sm text-muted-foreground">
-            By using Goyangi, you acknowledge that you have read and understood this Privacy Policy and agree to our data practices as described herein.
+            By using Goyanki, you acknowledge that you have read and understood this Privacy Policy and agree to our data practices as described herein.
           </p>
         </div>
       </div>

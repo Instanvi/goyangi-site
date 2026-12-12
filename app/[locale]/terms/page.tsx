@@ -21,7 +21,7 @@ export default async function TermsPage() {
             1. Agreement to Terms
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Welcome to Goyangi Cameroon ("<strong>Goyangi</strong>", "<strong>we</strong>", "<strong>us</strong>", or "<strong>our</strong>"). These Terms and Conditions ("<strong>Terms</strong>") govern your use of the goyangi.cm website and mobile applications (collectively, the "<strong>Platform</strong>") and the bus booking services we provide across Cameroon.
+            Welcome to Goyanki Cameroon ("<strong>Goyanki</strong>", "<strong>we</strong>", "<strong>us</strong>", or "<strong>our</strong>"). These Terms and Conditions ("<strong>Terms</strong>") govern your use of the goyanki.cm website and mobile applications (collectively, the "<strong>Platform</strong>") and the bus booking services we provide across Cameroon.
           </p>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             By accessing or using the Platform, you agree to be bound by these Terms and our <Link href="/privacy" className="text-primary-500 underline">Privacy Policy</Link>. If you disagree with any part of these Terms, you must not use our Platform or services.
@@ -33,7 +33,7 @@ export default async function TermsPage() {
             2. Eligibility
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            You must be at least 18 years old to use Goyangi and make bookings. By using the Platform, you represent and warrant that:
+            You must be at least 18 years old to use Goyanki and make bookings. By using the Platform, you represent and warrant that:
           </p>
           <ul className="ml-6 mt-3 list-disc space-y-2 text-base text-muted-foreground">
             <li>You are 18 years of age or older</li>
@@ -48,7 +48,7 @@ export default async function TermsPage() {
             3. Platform Services
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Goyangi operates as a booking platform connecting passengers with licensed intercity bus operators in Cameroon. Our services include:
+            Goyanki operates as a booking platform connecting passengers with licensed intercity bus operators in Cameroon. Our services include:
           </p>
           <ul className="ml-6 mt-3 list-disc space-y-2 text-base text-muted-foreground">
             <li>Search and comparison of bus routes, schedules, and fares</li>
@@ -59,7 +59,7 @@ export default async function TermsPage() {
             <li>Customer support via WhatsApp, phone, and email</li>
           </ul>
           <p className="mt-3 text-base font-semibold text-foreground">
-            Important: Goyangi is a technology platform and booking agent only. We do not own or operate buses. The actual travel service is provided by independent bus operators licensed by Cameroon transport authorities.
+            Important: Goyanki is a technology platform and booking agent only. We do not own or operate buses. The actual travel service is provided by independent bus operators licensed by Cameroon transport authorities.
           </p>
         </section>
 
@@ -76,7 +76,7 @@ export default async function TermsPage() {
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Base ticket fare set by the bus operator</li>
-            <li>Goyangi booking fee (typically 100-500 XAF per ticket)</li>
+            <li>Goyanki booking fee (typically 100-500 XAF per ticket)</li>
             <li>Applicable taxes (if any)</li>
           </ul>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
@@ -168,7 +168,7 @@ export default async function TermsPage() {
             <li><strong>Free rebooking</strong> to the next available departure on the same route</li>
           </ul>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-            Goyangi is not liable for operator cancellations, delays, or changes to schedules beyond our control.
+            Goyanki is not liable for operator cancellations, delays, or changes to schedules beyond our control.
           </p>
         </section>
 
@@ -228,7 +228,7 @@ export default async function TermsPage() {
             7.1 Service Limitations
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Goyangi provides the Platform and booking technology "as is" without warranties of any kind. We do not guarantee:
+            Goyanki provides the Platform and booking technology "as is" without warranties of any kind. We do not guarantee:
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Uninterrupted or error-free Platform operation</li>
@@ -240,7 +240,7 @@ export default async function TermsPage() {
             7.2 Bus Operator Responsibility
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
-            The bus operator (not Goyangi) is solely responsible for:
+            The bus operator (not Goyanki) is solely responsible for:
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Safe transportation of passengers and luggage</li>
@@ -253,7 +253,7 @@ export default async function TermsPage() {
             7.3 Limitation of Liability
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
-            To the maximum extent permitted by Cameroon law, Goyangi's liability is limited to the amount you paid for your booking. We are not liable for:
+            To the maximum extent permitted by Cameroon law, Goyanki's liability is limited to the amount you paid for your booking. We are not liable for:
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Indirect, incidental, or consequential damages (e.g., missed connections, lost business opportunities)</li>
@@ -288,11 +288,11 @@ export default async function TermsPage() {
             9. Intellectual Property
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            All content on the Platform (logos, text, images, software, design) is owned by Goyangi or its licensors and protected by Cameroon and international copyright, trademark, and intellectual property laws. You may not:
+            All content on the Platform (logos, text, images, software, design) is owned by Goyanki or its licensors and protected by Cameroon and international copyright, trademark, and intellectual property laws. You may not:
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Reproduce, distribute, or modify Platform content without written permission</li>
-            <li>Use Goyangi's name, logo, or branding for commercial purposes</li>
+            <li>Use Goyanki's name, logo, or branding for commercial purposes</li>
             <li>Create derivative works or competing services based on our technology</li>
           </ul>
         </section>
@@ -305,7 +305,7 @@ export default async function TermsPage() {
             In the event of a dispute:
           </p>
           <ol className="ml-6 mt-2 list-decimal space-y-2 text-base text-muted-foreground">
-            <li><strong>Contact Support First:</strong> Reach out to our customer service team via WhatsApp (+237 670 000 111) or email (support@goyangi.cm). We aim to resolve issues amicably within 7 business days.</li>
+            <li><strong>Contact Support First:</strong> Reach out to our customer service team via WhatsApp (+237 670 000 111) or email (support@goyanki.cm). We aim to resolve issues amicably within 7 business days.</li>
             <li><strong>Mediation:</strong> If unresolved, disputes may be referred to a neutral mediator mutually agreed upon by both parties.</li>
             <li><strong>Arbitration:</strong> Any disputes not resolved through mediation shall be settled by binding arbitration under the rules of the Cameroon Arbitration Center (CAC) in Douala or Yaoundé.</li>
             <li><strong>Governing Law:</strong> These Terms are governed by the laws of Cameroon. The courts of Douala/Yaoundé have exclusive jurisdiction over legal proceedings.</li>
@@ -325,7 +325,7 @@ export default async function TermsPage() {
             <li>Push notification (mobile app users)</li>
           </ul>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            Your continued use of Goyangi after changes take effect constitutes acceptance. If you disagree with the updated Terms, you must stop using the Platform.
+            Your continued use of Goyanki after changes take effect constitutes acceptance. If you disagree with the updated Terms, you must stop using the Platform.
           </p>
         </section>
 
@@ -337,9 +337,9 @@ export default async function TermsPage() {
             For questions about these Terms or our services:
           </p>
           <div className="mt-4 rounded-xl border border-border bg-muted/30 p-6">
-            <p className="text-base font-semibold text-foreground">Goyangi Cameroon</p>
-            <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:legal@goyangi.cm" className="text-primary-500 underline">legal@goyangi.cm</a></p>
-            <p className="text-sm text-muted-foreground">Support: <a href="mailto:support@goyangi.cm" className="text-primary-500 underline">support@goyangi.cm</a></p>
+            <p className="text-base font-semibold text-foreground">Goyanki Cameroon</p>
+            <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:legal@goyanki.cm" className="text-primary-500 underline">legal@goyanki.cm</a></p>
+            <p className="text-sm text-muted-foreground">Support: <a href="mailto:support@goyanki.cm" className="text-primary-500 underline">support@goyanki.cm</a></p>
             <p className="text-sm text-muted-foreground">WhatsApp: <a href="https://wa.me/237670000111" className="text-primary-500 underline">+237 670 000 111</a></p>
             <p className="text-sm text-muted-foreground">Phone: +237 699 000 222</p>
             <p className="mt-2 text-sm text-muted-foreground">Registered Office: Bonanjo, Douala, Cameroon</p>
@@ -348,7 +348,7 @@ export default async function TermsPage() {
 
         <div className="mt-8 rounded-xl border border-primary-200 bg-primary-50/50 p-6 dark:border-primary-900/30 dark:bg-primary-950/30">
           <p className="text-sm font-semibold text-foreground">
-            By using Goyangi, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions.
+            By using Goyanki, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             Last Updated: December 10, 2026 | Effective Date: December 10, 2026

@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import {
-  Bus,
   Moon,
   Sun,
   Ticket,
@@ -41,11 +40,19 @@ export function SiteHeader() {
           href={`/${locale}`}
           className="flex min-h-[40px] items-center gap-2 text-foreground focus-visible:outline-none"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-500 text-white shadow-xs">
-            <Bus size={19} weight="fill" aria-hidden="true" />
+          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-primary-500 shadow-xs">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/emptyfood.png"
+              alt=""
+              width={22}
+              height={22}
+              className="h-[22px] w-[22px] object-contain"
+              aria-hidden="true"
+            />
           </span>
           <span className="font-heading text-lg font-extrabold tracking-tight text-foreground">
-            Goyangi
+            Goyanki
           </span>
         </Link>
 

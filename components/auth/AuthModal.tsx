@@ -35,7 +35,7 @@ export function AuthModal() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Sign in to Goyangi"
+        aria-label="Sign in to Goyanki"
         className="fixed inset-0 z-50 flex items-center justify-center p-4"
       >
         <div
@@ -69,7 +69,7 @@ export function AuthModal() {
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs" />
         <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl bg-card shadow-2xl">
           <div className="mx-auto my-3 h-1 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700" />
-          <Drawer.Title className="sr-only">Sign in to Goyangi</Drawer.Title>
+          <Drawer.Title className="sr-only">Sign in to Goyanki</Drawer.Title>
           <div className="overflow-y-auto px-5 pb-6 pt-1">
             <AuthForm onSuccess={closeAuthModal} />
           </div>

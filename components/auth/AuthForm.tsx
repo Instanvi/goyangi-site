@@ -14,6 +14,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { sendPhoneOtp, signInWithGoogle, verifyPhoneOtp } from "@/lib/api/auth";
+import { GOOGLE_CALLBACK_URL } from "@/lib/client-api";
 import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -88,7 +89,7 @@ export function AuthForm({
     setErrorMsg(null);
     setGoogleLoading(true);
     try {
-      const callbackURL = `${window.location.origin}/${locale}/account`;
+      const callbackURL = `${GOOGLE_CALLBACK_URL}/${locale}/account`;
       await signInWithGoogle(callbackURL);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t("googleError"));
@@ -128,7 +129,7 @@ export function AuthForm({
     setVerifyLoading(true);
     try {
       const res = await verifyPhoneOtp(phone, code);
-      setSession(res.user, res.isOfflineDemo);
+      setSession(res.user, res.isOfflineDemo, res.token);
       toast.success(res.isOfflineDemo ? t("demoSignedIn") : t("signedInSuccess"));
       onSuccess?.();
       if (redirectToAccount) {

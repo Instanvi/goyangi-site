@@ -42,8 +42,8 @@ interface SearchCardProps {
 
 export function SearchCard({
   cities,
-  initialFrom = "douala",
-  initialTo = "yaounde",
+  initialFrom,
+  initialTo,
   initialDate,
   initialReturnDate,
   initialTripType = "one-way",
@@ -57,11 +57,17 @@ export function SearchCard({
   const prefersReducedMotion = useReducedMotion();
   const { recentSearches, addRecentSearch } = useBookingStore();
 
+  const fallbackFrom = cities[0]?.id ?? "";
+  const fallbackTo =
+    cities.find((c) => c.id !== fallbackFrom)?.id ?? cities[1]?.id ?? "";
+  const resolvedInitialFrom = initialFrom || fallbackFrom;
+  const resolvedInitialTo = initialTo || fallbackTo;
+
   const [isDesktop, setIsDesktop] = useState(false);
   const [tripType, setTripType] = useState<"one-way" | "round-trip">(initialTripType);
   const [flexible, setFlexible] = useState(false);
-  const [from, setFrom] = useState(initialFrom);
-  const [to, setTo] = useState(initialTo);
+  const [from, setFrom] = useState(resolvedInitialFrom);
+  const [to, setTo] = useState(resolvedInitialTo);
   const [date, setDate] = useState(initialDate || getTodayISO());
   const [returnDate, setReturnDate] = useState(
     initialReturnDate || addDaysISO(initialDate || getTodayISO(), 2)
@@ -73,12 +79,12 @@ export function SearchCard({
   const [paxOpen, setPaxOpen] = useState(false);
 
   useEffect(() => {
-    setFrom(initialFrom);
-  }, [initialFrom]);
+    setFrom(resolvedInitialFrom);
+  }, [resolvedInitialFrom]);
 
   useEffect(() => {
-    setTo(initialTo);
-  }, [initialTo]);
+    setTo(resolvedInitialTo);
+  }, [resolvedInitialTo]);
 
   useEffect(() => {
     if (initialDate) setDate(initialDate);

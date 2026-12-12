@@ -12,7 +12,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
+            // Trip search / seat maps stay relatively fresh.
             staleTime: 60 * 1000,
+            // Directory data (towns, operators) overrides this per-query to 30m.
+            gcTime: 60 * 60 * 1000,
             refetchOnWindowFocus: false,
           },
         },

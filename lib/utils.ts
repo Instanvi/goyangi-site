@@ -16,7 +16,7 @@ export function formatXAF(amountMinor: number, locale: string = "en"): string {
   const intlLocale = locale === "fr" ? "fr-CM" : "en-CM";
   try {
     return new Intl.NumberFormat(intlLocale, {
-      style: "currency",
+    style: "currency",
       currency: "XAF",
       maximumFractionDigits: 0,
     }).format(amountMinor);
@@ -80,13 +80,13 @@ export function toISODateString(isoTimestamp: string): string {
 export function formatDuration(minutes: number, locale: string = "en"): string {
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
-
+  
   if (locale === "fr") {
     if (hours === 0) return `${mins} min`;
     if (mins === 0) return `${hours} h`;
     return `${hours} h ${mins} min`;
   }
-
+  
   if (hours === 0) return `${mins}m`;
   if (mins === 0) return `${hours}h`;
   return `${hours}h ${mins}m`;
@@ -173,6 +173,33 @@ export function getTodayISO(): string {
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+const SYNTHETIC_STOP_ID = /^stop-\d+$/;
+
+/** Real route-stop ids only. Placeholder ids like "stop-0" are not valid on the booking API. */
+export function routeStopId(id?: string | null): string | undefined {
+  if (!id || SYNTHETIC_STOP_ID.test(id)) return undefined;
+  return id;
+}
+
+/** True when the departure time has passed or cannot be parsed. */
+export function hasDeparted(departureAt: string, now = Date.now()): boolean {
+  const departure = new Date(departureAt).getTime();
+  return Number.isNaN(departure) || departure <= now;
+}
+
+/** Local calendar-day window for trip search. Today starts at now, so departed buses are excluded. */
+export function bookableDayWindow(dayISO: string): { dateFrom: string; dateTo: string } {
+  const [y, m, d] = dayISO.split("-").map(Number);
+  const dayStart = new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0).getTime();
+  const dayEnd = new Date(y, (m || 1) - 1, d || 1, 23, 59, 59, 999).getTime();
+  const now = Date.now();
+  const from = now > dayStart && now <= dayEnd ? now : dayStart;
+  return {
+    dateFrom: new Date(from).toISOString(),
+    dateTo: new Date(dayEnd).toISOString(),
+  };
 }
 
 export function addDaysISO(isoDate: string, days: number): string {

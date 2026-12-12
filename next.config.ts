@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
     optimizePackageImports: ["@phosphor-icons/react"],
   },
+  images: {
+    // Operator logos come from arbitrary CDN hosts on /online/organizations
+    remotePatterns: [
+      { protocol: "https", hostname: "**" },
+      { protocol: "http", hostname: "**" },
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {

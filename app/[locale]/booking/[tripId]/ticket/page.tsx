@@ -16,6 +16,7 @@ import {
 import { lookupOnlineBooking } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
 
 export default function TicketPage() {
@@ -23,6 +24,7 @@ export default function TicketPage() {
   const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
   const latestResponse = useBookingStore((s) => s.latestBookingResponse);
+  const selectedTrip = useBookingStore((s) => s.selectedTrip);
   const setLatestBookingResponse = useBookingStore(
     (s) => s.setLatestBookingResponse
   );
@@ -72,6 +74,12 @@ export default function TicketPage() {
 
   const firstTicket = booking.tickets[0];
   const seatsList = booking.tickets.map((tk) => tk.seatNumber).join(", ");
+  const ticketQrLines = booking.tickets
+    .map(
+      (tk) =>
+        `Seat ${tk.seatNumber}${tk.passengerName ? ` (${tk.passengerName})` : ""}: ${tk.qrCode}`
+    )
+    .join("\n");
   const customerName = booking.customer
     ? `${booking.customer.firstName} ${booking.customer.lastName}`
     : firstTicket?.passengerName ?? "Passenger";
@@ -84,13 +92,18 @@ export default function TicketPage() {
   const handleDownloadCalendar = () => {
     const start = toISODateString(departureAt).replace(/-/g, "");
     const timePart = formatTime(departureAt, "en").replace(":", "");
+    const description = [
+      `Booking ${booking.reference}`,
+      `Seats: ${seatsList}`,
+      ticketQrLines,
+    ].join(" | ");
     const ics = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "BEGIN:VEVENT",
-      `SUMMARY:Goyangi Bus: ${routeName}`,
+      `SUMMARY:Goyanki Bus: ${routeName}`,
       `DTSTART:${start}T${timePart}00`,
-      `DESCRIPTION:Booking ${booking.reference} | Seats: ${seatsList} | QR: ${firstTicket?.qrCode ?? ""}`,
+      `DESCRIPTION:${description.replace(/\n/g, "\\n")}`,
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n");
@@ -105,7 +118,23 @@ export default function TicketPage() {
   };
 
   const whatsappText = encodeURIComponent(
-    `Goyangi E-Ticket (${booking.reference})\nRoute: ${routeName}\nDeparture: ${formatDate(departureAt, locale)} at ${formatTime(departureAt, locale)}\nSeats: ${seatsList}\nQR Code: ${firstTicket?.qrCode ?? ""}`
+    [
+      `Goyanki E-Ticket (${booking.reference})`,
+      `Route: ${routeName}`,
+      selectedTrip?.originName
+        ? `Board at: ${selectedTrip.originName}`
+        : "",
+      selectedTrip?.destinationName
+        ? `Drop off at: ${selectedTrip.destinationName}`
+        : "",
+      `Departure: ${formatDate(departureAt, locale)} at ${formatTime(departureAt, locale)}`,
+      `Seats: ${seatsList}`,
+      "",
+      "Ticket QR codes:",
+      ticketQrLines,
+    ]
+      .filter(Boolean)
+      .join("\n")
   );
 
   return (
@@ -139,8 +168,16 @@ export default function TicketPage() {
         {/* Top Brand Strip */}
         <div className="flex items-center justify-between bg-primary-500 px-6 py-4 text-white">
           <div className="flex items-center gap-2">
-            <Bus size={22} weight="fill" />
-            <span className="font-heading text-lg font-extrabold">Goyangi</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/emptyfood.png"
+              alt=""
+              width={22}
+              height={22}
+              className="h-[22px] w-[22px] object-contain"
+              aria-hidden="true"
+            />
+            <span className="font-heading text-lg font-extrabold">Goyanki</span>
           </div>
           <div className="text-right">
             <div className="text-[11px] uppercase tracking-wider text-primary-100">
@@ -179,6 +216,10 @@ export default function TicketPage() {
                 </div>
               )}
             </div>
+
+            {selectedTrip && (
+              <ChosenStops trip={selectedTrip} compact className="mt-0" />
+            )}
 
             <div className="grid grid-cols-2 gap-3 border-t border-dashed border-border pt-4 text-sm">
               <div>

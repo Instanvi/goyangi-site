@@ -62,24 +62,24 @@
 }
 
 /* ============================================
-   GOYANGI DESIGN SYSTEM - CENTRALIZED TOKENS
-   Brand Color: #3563FF
+   GOYANKI DESIGN SYSTEM - CENTRALIZED TOKENS
+   Brand Color: #A00C0C
    Mobile-First: 360px base
    ============================================ */
 
 :root {
-  /* ========== COLORS - PRIMARY (Brand Blue #3563FF) ========== */
-  --primary-50: #eef2ff;
-  --primary-100: #dbe5ff;
-  --primary-200: #bfd4ff;
-  --primary-300: #93b8ff;
-  --primary-400: #6090ff;
-  --primary-500: #3563ff;
-  --primary-600: #2747d1;
-  --primary-700: #1e37ab;
-  --primary-800: #18298a;
-  --primary-900: #162470;
-  --primary-950: #0f1745;
+  /* ========== COLORS - PRIMARY (Brand Red #A00C0C) ========== */
+  --primary-50: #fef2f2;
+  --primary-100: #fce4e4;
+  --primary-200: #f5baba;
+  --primary-300: #e87e7e;
+  --primary-400: #d04040;
+  --primary-500: #a00c0c;
+  --primary-600: #870a0a;
+  --primary-700: #6e0808;
+  --primary-800: #550606;
+  --primary-900: #3d0404;
+  --primary-950: #240202;
 
   /* ========== COLORS - NEUTRAL/SLATE ========== */
   --neutral-50: #f8fafc;
@@ -129,7 +129,7 @@
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
   --input-border: #cbd5e1;
-  --ring: #3563ff;
+  --ring: #a00c0c;
 
   /* ========== TYPOGRAPHY ========== */
   --font-sans: 'Proxima Nova', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Bus } from "@phosphor-icons/react/dist/ssr";
 
 interface FooterProps {
   locale: string;
@@ -31,11 +30,19 @@ export function Footer({
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
           <Link href={`/${locale}`} className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-500 text-white">
-              <Bus size={20} weight="fill" aria-hidden="true" />
+            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-primary-500">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/emptyfood.png"
+                alt=""
+                width={22}
+                height={22}
+                className="h-[22px] w-[22px] object-contain"
+                aria-hidden="true"
+              />
             </span>
             <span className="font-heading text-lg font-extrabold text-foreground">
-              Goyangi
+              Goyanki
             </span>
           </Link>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -103,7 +110,7 @@ export function Footer({
             <li className="mt-4 pt-2 border-t border-border">
               WhatsApp: +237 670 000 111
             </li>
-            <li>support@goyangi.cm</li>
+            <li>support@goyanki.cm</li>
           </ul>
         </div>
       </div>

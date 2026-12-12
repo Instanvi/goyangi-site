@@ -1,8 +1,9 @@
-import { getCities } from "@/lib/api/trips";
+import { getCachedCities } from "@/lib/cache/directory";
 import { RoutesDirectory } from "@/components/routes/RoutesDirectory";
+import type { City } from "@/lib/types";
 
 export default async function RoutesPage() {
-  const cities = await getCities();
+  const cities = (await getCachedCities()) as City[];
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
