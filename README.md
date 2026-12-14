@@ -1,151 +1,62 @@
-# Bayline Ferry Services - Booking Website
+# Goyanki passenger site (`goyangi-site`)
 
-A modern, internationalized ferry booking website built with Next.js 16, TypeScript, and Tailwind CSS.
+Public booking web for Goyanki Bus. Next.js App Router, next-intl (EN/FR), Tailwind, shadcn UI, axios + TanStack Query.
 
-## Features
+## Architecture
 
-- 🌐 **Internationalization**: Full support for English and French using next-intl
-- 🎨 **Modern UI**: Clean, responsive design with Tailwind CSS
-- ⚡ **Fast**: Built with Next.js 16 and Turbopack
-- 📱 **Mobile-First**: Fully responsive design
-- 🔄 **Dynamic Routing**: Locale-aware navigation
-- 🎯 **TypeScript**: Full type safety
+```text
+app/[locale]/…          # Thin routes
+components/ui/          # shadcn primitives
+features/
+  trips/                # search, connections, trip cards
+  seats/                # seat map + /live hook
+  bookings/             # direct POST /online/bookings
+  itineraries/          # connecting journeys IT-
+  organizations/        # public operator catalog
+  pricing/              # seat quotes
+  auth/ manage/ …       # account / manage flows
+lib/client-api.ts       # shared axios (authApi, coreApi)
+```
 
-## Tech Stack
+Each feature exposes `api/*.service.ts` (axios), `hooks/use-*.ts` (TanStack Query), and `components/`.
 
-- **Framework**: Next.js 16.5.1
-- **Language**: TypeScript 5.x
-- **Styling**: Tailwind CSS 4.3.3
-- **Internationalization**: next-intl 3.28.6
-- **Fonts**: Geist Sans & Geist Mono
+## Booking flows (MD coverage)
 
-## Getting Started
+**Direct** — [`ONLINE_BOOKING_API.md`](../core/docs/ONLINE_BOOKING_API.md)
 
-### Prerequisites
+1. Operators — `GET /online/organizations`
+2. Search — segment search + trip connections
+3. Seats — `GET /online/trips/:id/seats` (occupied / reserved / leased)
+4. Checkout — pay now **or** hold (omit `payment`)
+5. Manage — lookup + cancel by `BK-` reference
 
-- Node.js 18+ 
-- npm, yarn, pnpm, or bun
+**Connecting** — [`client-app-interconnection-api.md`](../core/docs/client-app-interconnection-api.md)
 
-### Installation
+1. Search shows `connections[]`
+2. Dual-leg seat stepper — `/booking/connection/seats`
+3. `POST /online/itineraries` (`book` | `reserve`)
+4. Manage — lookup `IT-` itineraries, cancel, QR per leg when confirmed
+
+**Live seats** — `useTripSeatsLive` polls REST and joins Socket.IO `/live` when the core namespace is available.
+
+## Scripts
 
 ```bash
 npm install
-```
-
-### Development
-
-```bash
 npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-The app supports two languages:
-- English (default): http://localhost:3000 or http://localhost:3000/en
-- French: http://localhost:3000/fr
-
-### Build
-
-```bash
 npm run build
 ```
 
-### Start Production Server
+## Environment
 
-```bash
-npm start
-```
+Copy `.env.example` → `.env.local`:
 
-## Project Structure
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_CORE_URL` | Core API origin (no trailing slash); also Socket.IO `/live` |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth client id (optional) |
+| `NEXT_PUBLIC_GOOGLE_CALLBACK_URL` | Site origin returned to after Google sign-in |
 
-```
-bayline-booking-site/
-├── app/
-│   ├── [locale]/           # Locale-specific routes
-│   │   ├── layout.tsx      # Locale layout with i18n provider
-│   │   └── page.tsx        # Localized home page
-│   ├── layout.tsx          # Root layout
-│   └── globals.css         # Global styles
-├── components/
-│   ├── Header.tsx          # Navigation header
-│   └── LanguageSwitcher.tsx # Language toggle
-├── i18n/
-│   ├── routing.ts          # Routing configuration
-│   ├── request.ts          # Server-side i18n
-│   └── navigation.ts       # Navigation helpers
-├── messages/
-│   ├── en.json            # English translations
-│   └── fr.json            # French translations (needs translation)
-├── public/                 # Static assets
-├── middleware.ts           # Locale detection middleware
-└── next.config.ts          # Next.js configuration
-```
+## Design
 
-## Internationalization
-
-The site uses **next-intl** for internationalization. See [INTERNATIONALIZATION.md](./INTERNATIONALIZATION.md) for detailed documentation.
-
-### Quick Usage
-
-#### Server Components
-```tsx
-import { useTranslations } from 'next-intl';
-
-export default function Page() {
-  const t = useTranslations('hero');
-  return <h1>{t('title')}</h1>;
-}
-```
-
-#### Client Components
-```tsx
-'use client';
-import { useTranslations } from 'next-intl';
-
-export default function Component() {
-  const t = useTranslations('common');
-  return <button>{t('bookNow')}</button>;
-}
-```
-
-### Translation Status
-
-- ✅ **English**: All strings complete
-- 🔄 **French**: Structure created with `[FR]` placeholders - needs translation
-
-## Available Routes
-
-- `/` - Home page
-- `/fleet` - Fleet information (to be created)
-- `/destinations` - Destinations (to be created)
-- `/about` - About page (to be created)
-- `/contact` - Contact page (to be created)
-- `/booking` - Booking page (to be created)
-
-All routes automatically work with both locales (en/fr).
-
-## Development Notes
-
-- Uses Next.js 16 with Turbopack for fast development
-- Tailwind CSS 4.x configured for styling
-- TypeScript for type safety
-- Font optimization with next/font
-- Automatic locale detection via middleware
-
-## Learn More
-
-- [Next.js Documentation](https://nextjs.org/docs)
-- [next-intl Documentation](https://next-intl-docs.vercel.app/)
-- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
-- [TypeScript Documentation](https://www.typescriptlang.org/docs/)
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new).
-
-Check out the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## License
-
-Private - All rights reserved
-
+Tokens and brand rules live in `DESIGN-SYSTEM.md` and `app/globals.css` (Goyanki red). Interactive controls use shadcn under `components/ui`.

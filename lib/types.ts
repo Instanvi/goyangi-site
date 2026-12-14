@@ -180,7 +180,20 @@ export interface OnlineSeatMapResponse {
   seatsBooked: number;
   seatsAvailable: number;
   occupiedSeats: string[];
+  /** Pending online holds — not selectable */
+  reservedSeats?: string[];
+  /** POS counter leases — not selectable */
+  leasedSeats?: string[];
+  seatPrices?: Record<
+    string,
+    { seatCategory?: string; priceMinor: number; breakdown?: Record<string, unknown> }
+  >;
+  busClass?: string;
   layout: SeatLayout | null;
+  originStation?: {
+    operatingStatus?: "active" | "closed" | "inactive";
+    connectivity?: "online" | "offline" | "unknown";
+  };
 }
 
 // ---------------- 3. POST /api/v1/online/bookings ----------------

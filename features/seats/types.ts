@@ -1,0 +1,49 @@
+export type {
+  LayoutSeat,
+  LayoutSeatType,
+  OnlineSeatMapResponse,
+  SeatLayout,
+} from "@/lib/types";
+
+export interface SeatPriceBreakdown {
+  seatCategory?: string;
+  priceMinor: number;
+  breakdown?: Record<string, unknown>;
+}
+
+/** Extended seat map matching ONLINE_BOOKING + interconnection MD. */
+export interface LiveSeatMap {
+  tripId: string;
+  organizationId: string;
+  priceMinor: number;
+  currency: string;
+  seatsTotal: number;
+  seatsBooked: number;
+  seatsAvailable: number;
+  busClass?: string;
+  occupiedSeats: string[];
+  /** Pending holds — not selectable */
+  reservedSeats: string[];
+  /** POS counter leases — not selectable */
+  leasedSeats: string[];
+  seatPrices?: Record<string, SeatPriceBreakdown>;
+  layout: import("@/lib/types").SeatLayout | null;
+  originStation?: {
+    operatingStatus?: "active" | "closed" | "inactive";
+    connectivity?: "online" | "offline" | "unknown";
+  };
+}
+
+export type SeatLiveEventType =
+  | "seat.booked"
+  | "seat.released"
+  | "seat.updated"
+  | "lease.granted"
+  | "lease.released";
+
+export interface SeatLiveEvent {
+  eventType: SeatLiveEventType;
+  tripId?: string;
+  seatNumbers?: string[];
+  reason?: "book" | "release" | "lease" | string;
+}

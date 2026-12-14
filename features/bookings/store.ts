@@ -1,0 +1,316 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type {
+  CreateOnlineBookingResponse,
+  OnlineBookingDetail,
+  OnlineCustomerInput,
+  OnlineTrip,
+  PaymentMethod,
+  PaymentProvider,
+} from "@/lib/types";
+import type {
+  CreateItineraryResponse,
+  ItineraryDetail,
+} from "@/features/itineraries/types";
+import type { TripConnection } from "@/features/trips/types";
+import { generateIdempotencyKey, routeStopId } from "@/lib/utils";
+
+export interface RecentSearch {
+  from: string;
+  fromName: string;
+  to: string;
+  toName: string;
+  date: string;
+  pax: number;
+}
+
+export type CheckoutMode = "book" | "reserve";
+
+interface BookingState {
+  selectedTrip: OnlineTrip | null;
+  selectedConnection: TripConnection | null;
+  activeConnectionLeg: 1 | 2;
+  leg1Seats: string[];
+  leg2Seats: string[];
+  passengerCount: number;
+  selectedSeats: string[];
+  boardingStopId: string | null;
+  alightingStopId: string | null;
+  segmentPriceMinor: number | null;
+  holdExpiresAt: number | null;
+  idempotencyKey: string | null;
+  checkoutMode: CheckoutMode;
+  customer: OnlineCustomerInput | null;
+  paymentMethod: PaymentMethod;
+  paymentProvider: PaymentProvider;
+  latestBookingResponse: CreateOnlineBookingResponse | null;
+  latestItineraryResponse: CreateItineraryResponse | null;
+  savedItineraries: ItineraryDetail[];
+  recentSearches: RecentSearch[];
+  savedBookings: OnlineBookingDetail[];
+
+  setSelectedTrip: (trip: OnlineTrip, pax: number) => void;
+  setSelectedConnection: (connection: TripConnection, pax: number) => void;
+  setActiveConnectionLeg: (leg: 1 | 2) => void;
+  toggleConnectionSeat: (leg: 1 | 2, seatNumber: string) => void;
+  /** Restore trip after refresh without wiping selected seats / pax. */
+  restoreSelectedTrip: (trip: OnlineTrip) => void;
+  setPassengerCount: (pax: number) => void;
+  setSegment: (
+    boardingStopId: string | null,
+    alightingStopId: string | null,
+    segmentPriceMinor: number | null
+  ) => void;
+  toggleSeat: (seatNumber: string) => void;
+  clearSeats: () => void;
+  startHoldTimer: (holdMinutes?: number) => void;
+  setCheckoutMode: (mode: CheckoutMode) => void;
+  setCustomer: (customer: OnlineCustomerInput) => void;
+  setPaymentSelection: (method: PaymentMethod, provider: PaymentProvider) => void;
+  setLatestBookingResponse: (response: CreateOnlineBookingResponse) => void;
+  setLatestItineraryResponse: (response: CreateItineraryResponse) => void;
+  upsertSavedBooking: (booking: OnlineBookingDetail) => void;
+  addRecentSearch: (search: RecentSearch) => void;
+  resetFlow: () => void;
+}
+
+const DEFAULT_HOLD_MINUTES = 15; // Matches backend default holdMinutes: 15
+
+function defaultStops(trip: OnlineTrip) {
+  const stops = trip.stops ?? [];
+  return {
+    boardingStopId: routeStopId(stops[0]?.id) ?? null,
+    alightingStopId:
+      routeStopId(stops[stops.length - 1]?.id) ?? null,
+  };
+}
+
+export const useBookingStore = create<BookingState>()(
+  persist(
+    (set, get) => ({
+      selectedTrip: null,
+      selectedConnection: null,
+      activeConnectionLeg: 1,
+      leg1Seats: [],
+      leg2Seats: [],
+      passengerCount: 1,
+      selectedSeats: [],
+      boardingStopId: null,
+      alightingStopId: null,
+      segmentPriceMinor: null,
+      holdExpiresAt: null,
+      idempotencyKey: null,
+      checkoutMode: "book",
+      customer: null,
+      paymentMethod: "mobile_money",
+      paymentProvider: "mtn_momo",
+      latestBookingResponse: null,
+      latestItineraryResponse: null,
+      savedItineraries: [],
+      recentSearches: [],
+      savedBookings: [],
+
+      setSelectedTrip: (trip, pax) =>
+        set({
+          selectedTrip: trip,
+          selectedConnection: null,
+          activeConnectionLeg: 1,
+          leg1Seats: [],
+          leg2Seats: [],
+          passengerCount: Math.max(1, pax),
+          selectedSeats: [],
+          ...defaultStops(trip),
+          segmentPriceMinor: trip.priceMinor,
+          holdExpiresAt: null,
+          idempotencyKey: generateIdempotencyKey(),
+        }),
+
+      setSelectedConnection: (connection, pax) =>
+        set({
+          selectedConnection: connection,
+          selectedTrip: null,
+          activeConnectionLeg: 1,
+          leg1Seats: [],
+          leg2Seats: [],
+          passengerCount: Math.max(1, pax),
+          selectedSeats: [],
+          boardingStopId: null,
+          alightingStopId: null,
+          segmentPriceMinor: connection.grandTotalMinor,
+          holdExpiresAt: null,
+          idempotencyKey: generateIdempotencyKey(),
+        }),
+
+      setActiveConnectionLeg: (leg) => set({ activeConnectionLeg: leg }),
+
+      toggleConnectionSeat: (leg, seatNumber) => {
+        const { passengerCount, leg1Seats, leg2Seats } = get();
+        const key = leg === 1 ? "leg1Seats" : "leg2Seats";
+        const current = leg === 1 ? leg1Seats : leg2Seats;
+        const normalized = seatNumber.toUpperCase();
+        let next: string[];
+        if (current.includes(normalized)) {
+          next = current.filter((s) => s !== normalized);
+        } else if (current.length >= passengerCount) {
+          next = [...current.slice(1), normalized];
+        } else {
+          next = [...current, normalized];
+        }
+        set({ [key]: next });
+      },
+
+      restoreSelectedTrip: (trip) => {
+        const state = get();
+        const stops = defaultStops(trip);
+        set({
+          selectedTrip: trip,
+          boardingStopId:
+            routeStopId(state.boardingStopId) ?? stops.boardingStopId,
+          alightingStopId:
+            routeStopId(state.alightingStopId) ?? stops.alightingStopId,
+          segmentPriceMinor: state.segmentPriceMinor ?? trip.priceMinor,
+          idempotencyKey: state.idempotencyKey ?? generateIdempotencyKey(),
+        });
+      },
+
+      setPassengerCount: (pax) => {
+        const next = Math.max(1, pax);
+        const { selectedSeats } = get();
+        set({
+          passengerCount: next,
+          selectedSeats:
+            selectedSeats.length > next
+              ? selectedSeats.slice(0, next)
+              : selectedSeats,
+        });
+      },
+
+      setSegment: (boardingStopId, alightingStopId, segmentPriceMinor) =>
+        set({ boardingStopId, alightingStopId, segmentPriceMinor }),
+
+      toggleSeat: (seatNumber) => {
+        const { selectedSeats, passengerCount } = get();
+        const normalized = seatNumber.toUpperCase();
+        if (selectedSeats.includes(normalized)) {
+          set({
+            selectedSeats: selectedSeats.filter((s) => s !== normalized),
+          });
+          return;
+        }
+        if (selectedSeats.length >= passengerCount) {
+          set({
+            selectedSeats: [...selectedSeats.slice(1), normalized],
+          });
+          return;
+        }
+        set({ selectedSeats: [...selectedSeats, normalized] });
+      },
+
+      clearSeats: () => set({ selectedSeats: [], holdExpiresAt: null }),
+
+      startHoldTimer: (holdMinutes = DEFAULT_HOLD_MINUTES) =>
+        set({
+          holdExpiresAt: Date.now() + holdMinutes * 60 * 1000,
+          idempotencyKey: get().idempotencyKey ?? generateIdempotencyKey(),
+        }),
+
+      setCheckoutMode: (checkoutMode) => set({ checkoutMode }),
+
+      setCustomer: (customer) => set({ customer }),
+
+      setPaymentSelection: (paymentMethod, paymentProvider) =>
+        set({ paymentMethod, paymentProvider }),
+
+      setLatestBookingResponse: (response) =>
+        set((state) => ({
+          latestBookingResponse: response,
+          idempotencyKey: generateIdempotencyKey(),
+          savedBookings: [
+            response.booking,
+            ...state.savedBookings.filter(
+              (b) => b.reference !== response.booking.reference
+            ),
+          ].slice(0, 10),
+        })),
+
+      setLatestItineraryResponse: (response) =>
+        set((state) => ({
+          latestItineraryResponse: response,
+          idempotencyKey: generateIdempotencyKey(),
+          savedItineraries: [
+            response.itinerary,
+            ...state.savedItineraries.filter(
+              (i) => i.reference !== response.itinerary.reference
+            ),
+          ].slice(0, 10),
+        })),
+
+      upsertSavedBooking: (booking) =>
+        set((state) => ({
+          savedBookings: [
+            booking,
+            ...state.savedBookings.filter((b) => b.reference !== booking.reference),
+          ].slice(0, 10),
+          latestBookingResponse:
+            state.latestBookingResponse?.booking.reference === booking.reference
+              ? { ...state.latestBookingResponse, booking }
+              : state.latestBookingResponse,
+        })),
+
+      addRecentSearch: (search) =>
+        set((state) => ({
+          recentSearches: [
+            search,
+            ...state.recentSearches.filter(
+              (s) => !(s.from === search.from && s.to === search.to)
+            ),
+          ].slice(0, 4),
+        })),
+
+      resetFlow: () =>
+        set({
+          selectedTrip: null,
+          selectedConnection: null,
+          activeConnectionLeg: 1,
+          leg1Seats: [],
+          leg2Seats: [],
+          selectedSeats: [],
+          passengerCount: 1,
+          boardingStopId: null,
+          alightingStopId: null,
+          segmentPriceMinor: null,
+          holdExpiresAt: null,
+          idempotencyKey: null,
+          checkoutMode: "book",
+        }),
+    }),
+    {
+      name: "goyangi-online-booking-store",
+      partialize: (state) => ({
+        recentSearches: state.recentSearches,
+        savedBookings: state.savedBookings,
+        savedItineraries: state.savedItineraries,
+        customer: state.customer,
+        latestBookingResponse: state.latestBookingResponse,
+        latestItineraryResponse: state.latestItineraryResponse,
+        selectedTrip: state.selectedTrip,
+        selectedConnection: state.selectedConnection,
+        activeConnectionLeg: state.activeConnectionLeg,
+        leg1Seats: state.leg1Seats,
+        leg2Seats: state.leg2Seats,
+        selectedSeats: state.selectedSeats,
+        passengerCount: state.passengerCount,
+        boardingStopId: state.boardingStopId,
+        alightingStopId: state.alightingStopId,
+        segmentPriceMinor: state.segmentPriceMinor,
+        holdExpiresAt: state.holdExpiresAt,
+        idempotencyKey: state.idempotencyKey,
+        checkoutMode: state.checkoutMode,
+        paymentMethod: state.paymentMethod,
+        paymentProvider: state.paymentProvider,
+      }),
+    }
+  )
+);
