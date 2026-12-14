@@ -63,12 +63,24 @@ export default function TicketPage() {
         <h1 className="mt-4 font-heading text-2xl font-bold text-foreground">
           No active ticket found
         </h1>
-        <Link
-          href={`/${locale}`}
-          className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary-500 px-6 text-sm font-semibold text-white"
-        >
-          {t("bookAnother")}
-        </Link>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your booking may still be completing, or this browser lost its session.
+          Look up your ticket from Manage booking, or start a new search.
+        </p>
+        <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Link
+            href={`/${locale}/manage`}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-border px-6 text-sm font-semibold text-foreground"
+          >
+            Manage booking
+          </Link>
+          <Link
+            href={`/${locale}`}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary-500 px-6 text-sm font-semibold text-white"
+          >
+            {t("bookAnother")}
+          </Link>
+        </div>
       </main>
     );
   }
@@ -140,7 +152,14 @@ export default function TicketPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
-      <BookingStepper currentStep={4} />
+      <BookingStepper
+        currentStep={5}
+        tripId={selectedTrip?.id ?? booking.tickets[0]?.tripId}
+        canReachSeats={Boolean(selectedTrip?.id)}
+        canReachPassengers={Boolean(selectedTrip?.id)}
+        canReachCheckout={Boolean(selectedTrip?.id)}
+        canReachTicket
+      />
 
       {/* Success / Pending Header */}
       <div className="mb-6 text-center">

@@ -88,8 +88,6 @@ interface SearchCardProps {
   initialTripType?: TripType;
   initialPax?: number;
   variant?: "hero" | "compact";
-  /** Home sticky strip: full-bleed card chrome. */
-  stuck?: boolean;
   onSearchSubmit?: (params: {
     from: string;
     to: string;
@@ -109,7 +107,6 @@ export function SearchCard({
   initialTripType = "one-way",
   initialPax = 1,
   variant = "hero",
-  stuck = false,
   onSearchSubmit,
 }: SearchCardProps) {
   const t = useTranslations("home");
@@ -278,12 +275,8 @@ export function SearchCard({
       <form
         onSubmit={handleSubmit(onValid, onInvalid)}
         className={cn(
-          "relative w-full bg-card text-card-foreground",
-          stuck
-            ? "rounded-none p-3 pb-3 shadow-none md:px-4 md:pt-3"
-            : isCompact
-              ? "rounded-md p-2.5 shadow-xs"
-              : "rounded-md p-4 pb-4 shadow-lg md:px-6 md:pt-4"
+          "relative w-full rounded-md bg-card text-card-foreground",
+          isCompact ? "p-2.5 shadow-xs" : "p-4 pb-4 shadow-lg md:px-6 md:pt-4"
         )}
         noValidate
       >

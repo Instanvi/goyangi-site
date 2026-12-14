@@ -28,6 +28,19 @@ export interface RecentSearch {
 
 export type CheckoutMode = "book" | "reserve";
 
+/** Draft passenger row filled on the passengers step (before payment). */
+export interface PassengerDraft {
+  seatNumber: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  gender?: string;
+  idDocType?: string;
+  idDocNumber?: string;
+  luggageCount: number;
+  ticketCategoryId?: string;
+}
+
 interface BookingState {
   selectedTrip: OnlineTrip | null;
   selectedConnection: TripConnection | null;
@@ -43,6 +56,9 @@ interface BookingState {
   idempotencyKey: string | null;
   checkoutMode: CheckoutMode;
   customer: OnlineCustomerInput | null;
+  passengersDraft: PassengerDraft[];
+  sameAsContact: boolean;
+  bookingNotes: string;
   paymentMethod: PaymentMethod;
   paymentProvider: PaymentProvider;
   latestBookingResponse: CreateOnlineBookingResponse | null;
@@ -68,6 +84,10 @@ interface BookingState {
   startHoldTimer: (holdMinutes?: number) => void;
   setCheckoutMode: (mode: CheckoutMode) => void;
   setCustomer: (customer: OnlineCustomerInput) => void;
+  setPassengersDraft: (
+    passengers: PassengerDraft[],
+    opts?: { sameAsContact?: boolean; notes?: string }
+  ) => void;
   setPaymentSelection: (method: PaymentMethod, provider: PaymentProvider) => void;
   setLatestBookingResponse: (response: CreateOnlineBookingResponse) => void;
   setLatestItineraryResponse: (response: CreateItineraryResponse) => void;
@@ -104,6 +124,9 @@ export const useBookingStore = create<BookingState>()(
       idempotencyKey: null,
       checkoutMode: "book",
       customer: null,
+      passengersDraft: [],
+      sameAsContact: true,
+      bookingNotes: "",
       paymentMethod: "mobile_money",
       paymentProvider: "mtn_momo",
       latestBookingResponse: null,
@@ -121,6 +144,9 @@ export const useBookingStore = create<BookingState>()(
           leg2Seats: [],
           passengerCount: Math.max(1, pax),
           selectedSeats: [],
+          passengersDraft: [],
+          bookingNotes: "",
+          sameAsContact: true,
           ...defaultStops(trip),
           segmentPriceMinor: trip.priceMinor,
           holdExpiresAt: null,
@@ -137,6 +163,9 @@ export const useBookingStore = create<BookingState>()(
           leg2Seats: [],
           passengerCount: Math.max(1, pax),
           selectedSeats: [],
+          passengersDraft: [],
+          bookingNotes: "",
+          sameAsContact: true,
           boardingStopId: null,
           alightingStopId: null,
           segmentPriceMinor: connection.grandTotalMinor,
@@ -222,6 +251,15 @@ export const useBookingStore = create<BookingState>()(
 
       setCustomer: (customer) => set({ customer }),
 
+      setPassengersDraft: (passengers, opts) =>
+        set({
+          passengersDraft: passengers,
+          ...(opts?.sameAsContact !== undefined
+            ? { sameAsContact: opts.sameAsContact }
+            : {}),
+          ...(opts?.notes !== undefined ? { bookingNotes: opts.notes } : {}),
+        }),
+
       setPaymentSelection: (paymentMethod, paymentProvider) =>
         set({ paymentMethod, paymentProvider }),
 
@@ -279,6 +317,9 @@ export const useBookingStore = create<BookingState>()(
           leg1Seats: [],
           leg2Seats: [],
           selectedSeats: [],
+          passengersDraft: [],
+          bookingNotes: "",
+          sameAsContact: true,
           passengerCount: 1,
           boardingStopId: null,
           alightingStopId: null,
@@ -295,6 +336,9 @@ export const useBookingStore = create<BookingState>()(
         savedBookings: state.savedBookings,
         savedItineraries: state.savedItineraries,
         customer: state.customer,
+        passengersDraft: state.passengersDraft,
+        sameAsContact: state.sameAsContact,
+        bookingNotes: state.bookingNotes,
         latestBookingResponse: state.latestBookingResponse,
         latestItineraryResponse: state.latestItineraryResponse,
         selectedTrip: state.selectedTrip,

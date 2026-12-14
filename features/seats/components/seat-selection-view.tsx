@@ -112,7 +112,7 @@ export default function SeatSelectionPage({
   const handleContinue = () => {
     if (!canContinue || !trip || tripDeparted) return;
     startHoldTimer(15);
-    router.push(`/${locale}/booking/${trip.id}/checkout`);
+    router.push(`/${locale}/booking/${trip.id}/passengers`);
   };
 
   const backDate = trip ? toISODateString(trip.departureAt) : "";
@@ -144,7 +144,11 @@ export default function SeatSelectionPage({
         </Link>
       </div>
 
-      <BookingStepper currentStep={2} />
+      <BookingStepper
+        currentStep={2}
+        tripId={trip?.id}
+        canReachSeats={Boolean(trip?.id)}
+      />
 
       <div className="mb-6">
         <h1 className="font-heading text-2xl font-medium text-foreground sm:text-3xl">

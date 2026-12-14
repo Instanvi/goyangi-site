@@ -383,7 +383,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
                 toggleItem(selectedAmenities, amenity, setSelectedAmenities)
               }
               className={cn(
-                "min-h-[32px] rounded-md border px-2.5 text-xs font-semibold uppercase transition-colors",
+                "min-h-[32px] rounded-full border px-3 text-xs font-semibold uppercase transition-colors",
                 selectedAmenities.includes(amenity)
                   ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
                   : "border-border bg-background text-muted-foreground hover:text-foreground"
@@ -401,9 +401,9 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
 
   return (
     <div className="min-h-dvh bg-neutral-50/70 dark:bg-neutral-950">
-      {/* Top White Search Bar Container + Payment Trust Strip */}
-      <div className="border-b border-border bg-card shadow-xs">
-        <div className="mx-auto max-w-6xl px-4 pb-3 pt-4 sm:px-6 lg:px-8">
+      {/* Sticky strip: full-width chrome, max-w-6xl search design */}
+      <div className="sticky top-14 z-30 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md lg:top-[3.75rem]">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-3 pt-3 sm:px-6 lg:px-8">
           <SearchCard
             key={`${from}-${to}-${date}-${returnDate}-${tripType}-${pax}`}
             cities={cities}

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
 import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
+import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { Button } from "@/components/ui/button";
 import { useBookingStore } from "@/store/booking";
 import { cn, formatTime, formatXAF } from "@/lib/utils";
@@ -75,6 +76,8 @@ export default function ConnectionSeatsPage() {
         <ArrowLeft size={16} />
         {tSearch("editSearch")}
       </button>
+
+      <BookingStepper currentStep={2} connection canReachSeats />
 
       <h1 className="font-heading text-xl font-bold text-foreground">
         {t("title")}
@@ -158,7 +161,7 @@ export default function ConnectionSeatsPage() {
           onClick={() => {
             if (!canContinue) return;
             startHoldTimer(15);
-            router.push(`/${locale}/booking/connection/checkout`);
+            router.push(`/${locale}/booking/connection/passengers`);
           }}
         >
           {t("continue")}

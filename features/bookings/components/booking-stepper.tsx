@@ -1,22 +1,88 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
+export type BookingStep = 1 | 2 | 3 | 4 | 5;
+
 interface BookingStepperProps {
-  /** 1 Trip · 2 Seats · 3 Checkout · 4 Ticket */
-  currentStep: 1 | 2 | 3 | 4;
+  /** 1 Trip · 2 Seats · 3 Passengers · 4 Checkout · 5 Ticket */
+  currentStep: BookingStep;
+  tripId?: string | null;
+  /** When true, use /booking/connection/* routes for steps 2–4 */
+  connection?: boolean;
+  /** Allow navigating to completed steps (and passengers/checkout when ready). */
+  canReachSeats?: boolean;
+  canReachPassengers?: boolean;
+  canReachCheckout?: boolean;
+  canReachTicket?: boolean;
 }
 
-export function BookingStepper({ currentStep }: BookingStepperProps) {
+export function BookingStepper({
+  currentStep,
+  tripId,
+  connection = false,
+  canReachSeats = true,
+  canReachPassengers = false,
+  canReachCheckout = false,
+  canReachTicket = false,
+}: BookingStepperProps) {
   const t = useTranslations("checkout");
+  const locale = useLocale();
 
-  const steps = [
-    { num: 1 as const, label: t("stepTrip") },
-    { num: 2 as const, label: t("stepSeats") },
-    { num: 3 as const, label: t("stepCheckout") },
-    { num: 4 as const, label: t("stepTicket") },
+  const base = connection
+    ? `/${locale}/booking/connection`
+    : tripId
+      ? `/${locale}/booking/${tripId}`
+      : null;
+
+  const steps: {
+    num: BookingStep;
+    label: string;
+    href: string | null;
+    enabled: boolean;
+  }[] = [
+    {
+      num: 1,
+      label: t("stepTrip"),
+      href: `/${locale}/search`,
+      enabled: true,
+    },
+    {
+      num: 2,
+      label: t("stepSeats"),
+      href: base
+        ? connection
+          ? `${base}/seats`
+          : `${base}/seats`
+        : null,
+      enabled: canReachSeats && Boolean(base),
+    },
+    {
+      num: 3,
+      label: t("stepDetails"),
+      href: base ? `${base}/passengers` : null,
+      enabled: canReachPassengers && Boolean(base),
+    },
+    {
+      num: 4,
+      label: t("stepPayment"),
+      href: base ? `${base}/checkout` : null,
+      enabled: canReachCheckout && Boolean(base),
+    },
+    {
+      num: 5,
+      label: t("stepTicket"),
+      href:
+        !connection && tripId
+          ? `/${locale}/booking/${tripId}/ticket`
+          : connection
+            ? `/${locale}/manage`
+            : null,
+      enabled: canReachTicket,
+    },
   ];
 
   return (
@@ -25,36 +91,61 @@ export function BookingStepper({ currentStep }: BookingStepperProps) {
         {steps.map((step, idx) => {
           const isCompleted = step.num < currentStep;
           const isCurrent = step.num === currentStep;
+          const clickable =
+            Boolean(step.href) &&
+            step.enabled &&
+            (isCompleted || (step.num > currentStep && step.enabled));
+
+          const circle = (
+            <span
+              className={cn(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium transition-colors",
+                isCompleted
+                  ? "bg-emerald-600 text-white"
+                  : isCurrent
+                    ? "bg-primary-500 text-white shadow-xs"
+                    : "border border-border bg-muted text-muted-foreground"
+              )}
+            >
+              {isCompleted ? <Check size={14} weight="bold" /> : step.num}
+            </span>
+          );
+
+          const label = (
+            <span
+              className={cn(
+                "hidden text-xs font-medium sm:inline",
+                isCurrent
+                  ? "text-foreground"
+                  : isCompleted
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-muted-foreground"
+              )}
+            >
+              {step.label}
+            </span>
+          );
+
           return (
             <li
               key={step.num}
               className="flex flex-1 items-center gap-1.5 sm:gap-2"
             >
               <div className="flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium transition-colors",
-                    isCompleted
-                      ? "bg-emerald-600 text-white"
-                      : isCurrent
-                        ? "bg-primary-500 text-white shadow-xs"
-                        : "border border-border bg-muted text-muted-foreground"
-                  )}
-                >
-                  {isCompleted ? <Check size={14} weight="bold" /> : step.num}
-                </span>
-                <span
-                  className={cn(
-                    "hidden text-xs font-medium sm:inline",
-                    isCurrent
-                      ? "text-foreground"
-                      : isCompleted
-                        ? "text-emerald-700 dark:text-emerald-400"
-                        : "text-muted-foreground"
-                  )}
-                >
-                  {step.label}
-                </span>
+                {clickable && step.href ? (
+                  <Link
+                    href={step.href}
+                    className="flex items-center gap-1.5 rounded-md outline-none ring-offset-background hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {circle}
+                    {label}
+                  </Link>
+                ) : (
+                  <>
+                    {circle}
+                    {label}
+                  </>
+                )}
               </div>
               {idx < steps.length - 1 && (
                 <div
