@@ -118,7 +118,7 @@ export function DatePicker({
         ) : null}
         <div
           className={cn(
-            "truncate text-sm font-medium leading-tight",
+            "truncate text-sm font-normal leading-tight",
             value ? "tabular-nums text-foreground" : "text-neutral-500"
           )}
         >

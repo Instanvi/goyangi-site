@@ -165,7 +165,7 @@ export function CityCombobox({
         <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
           {label}
         </div>
-        <div className="truncate text-sm font-medium leading-tight text-foreground">
+        <div className="truncate text-sm font-normal leading-tight text-foreground">
           {selectedCity ? selectedCity.name : placeholder}
         </div>
       </div>

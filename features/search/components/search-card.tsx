@@ -88,6 +88,8 @@ interface SearchCardProps {
   initialTripType?: TripType;
   initialPax?: number;
   variant?: "hero" | "compact";
+  /** Home sticky strip: full-bleed card chrome. */
+  stuck?: boolean;
   onSearchSubmit?: (params: {
     from: string;
     to: string;
@@ -107,6 +109,7 @@ export function SearchCard({
   initialTripType = "one-way",
   initialPax = 1,
   variant = "hero",
+  stuck = false,
   onSearchSubmit,
 }: SearchCardProps) {
   const t = useTranslations("home");
@@ -275,8 +278,12 @@ export function SearchCard({
       <form
         onSubmit={handleSubmit(onValid, onInvalid)}
         className={cn(
-          "relative w-full rounded-md bg-card text-card-foreground",
-          isCompact ? "p-2.5 shadow-xs" : "p-4 pb-4 shadow-lg md:px-6 md:pt-4"
+          "relative w-full bg-card text-card-foreground",
+          stuck
+            ? "rounded-none p-3 pb-3 shadow-none md:px-4 md:pt-3"
+            : isCompact
+              ? "rounded-md p-2.5 shadow-xs"
+              : "rounded-md p-4 pb-4 shadow-lg md:px-6 md:pt-4"
         )}
         noValidate
       >
@@ -575,7 +582,7 @@ export function SearchCard({
                     <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
                       {t("returnDate")}
                     </div>
-                    <div className="truncate text-sm font-medium leading-tight text-foreground">
+                    <div className="truncate text-sm font-normal leading-tight text-foreground">
                       + Add return
                     </div>
                   </div>
