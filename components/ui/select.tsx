@@ -18,11 +18,12 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-11 w-full items-center justify-between whitespace-nowrap rounded-xl border border-input-border bg-background px-3.5 py-2 text-sm text-foreground shadow-xs ring-offset-background",
+      "flex h-11 w-full items-center justify-between whitespace-nowrap rounded-xl border border-input-border bg-background px-3.5 py-2 text-sm text-foreground shadow-xs",
       "data-[placeholder]:text-muted-foreground",
-      "focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25",
+      "focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-inset focus:ring-primary-500/25",
+      "data-[state=open]:border-primary-500 data-[state=open]:ring-2 data-[state=open]:ring-inset data-[state=open]:ring-primary-500/25",
       "disabled:cursor-not-allowed disabled:opacity-50",
-      "[&>span]:line-clamp-1",
+      "[&>span]:line-clamp-1 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left",
       error &&
         "border-error-500 focus:border-error-500 focus:ring-error-500/25",
       className

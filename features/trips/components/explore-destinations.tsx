@@ -74,7 +74,7 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
     <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
+          <h2 className="font-heading text-xl font-medium tracking-tight text-foreground sm:text-2xl">
             {t("exploreTitle")}
           </h2>
           <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">

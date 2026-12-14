@@ -106,7 +106,7 @@ export function Footer({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/20 text-white transition-colors hover:border-white/40 hover:bg-white/10"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 hover:bg-white/10"
                   >
                     <Icon size={18} weight="fill" aria-hidden="true" />
                   </a>

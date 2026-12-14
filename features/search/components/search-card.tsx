@@ -26,6 +26,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -36,13 +37,6 @@ import {
   FormItem,
 } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   TRIP_TYPES,
   isTripType,
@@ -294,33 +288,57 @@ export function SearchCard({
               name="tripType"
               render={({ field }) => (
                 <FormItem className="space-y-0">
-                  <Select
-                    value={field.value}
-                    onValueChange={(value) => {
-                      if (!isTripType(value)) return;
-                      field.onChange(value);
-                      if (value === "round-trip") {
-                        const currentDate = getValues("date");
-                        const currentReturn = getValues("returnDate");
-                        if (!currentReturn || currentReturn < currentDate) {
-                          setValue("returnDate", addDaysISO(currentDate, 2));
-                        }
-                      }
-                    }}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="h-9 w-[9.5rem] shrink-0 rounded-md text-xs font-semibold">
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 w-[9.5rem] shrink-0 justify-between gap-1.5 border-border bg-background px-2.5 text-xs font-semibold text-foreground active:scale-100"
+                      >
+                        <span className="truncate">
+                          {t(TRIP_TYPE_LABEL_KEYS[field.value])}
+                        </span>
+                        <CaretDown
+                          size={12}
+                          weight="bold"
+                          className="shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-[9.5rem]">
                       {TRIP_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>
+                        <DropdownMenuItem
+                          key={type}
+                          onSelect={() => {
+                            if (!isTripType(type)) return;
+                            field.onChange(type);
+                            if (type === "round-trip") {
+                              const currentDate = getValues("date");
+                              const currentReturn = getValues("returnDate");
+                              if (
+                                !currentReturn ||
+                                currentReturn < currentDate
+                              ) {
+                                setValue(
+                                  "returnDate",
+                                  addDaysISO(currentDate, 2)
+                                );
+                              }
+                            }
+                          }}
+                          className={cn(
+                            "text-xs font-semibold",
+                            field.value === type &&
+                              "bg-primary-50 text-primary-700 focus:bg-primary-50 focus:text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
+                          )}
+                        >
                           {t(TRIP_TYPE_LABEL_KEYS[type])}
-                        </SelectItem>
+                        </DropdownMenuItem>
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </FormItem>
               )}
             />

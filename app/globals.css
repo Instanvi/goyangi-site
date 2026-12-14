@@ -125,18 +125,18 @@
 }
 
 .dark {
-  --background: #140a0a;
+  --background: #000000;
   --foreground: #f6efef;
-  --muted: #2a1818;
+  --muted: #141414;
   --muted-foreground: #c4b0b0;
-  --popover: #1a1010;
+  --popover: #0a0a0a;
   --popover-foreground: #f6efef;
-  --card: #1a1010;
+  --card: #0a0a0a;
   --card-foreground: #f6efef;
 
-  --border: #1e293b;
-  --border-strong: #334155;
-  --input-border: #334155;
+  --border: #1a1a1a;
+  --border-strong: #2a2a2a;
+  --input-border: #2a2a2a;
 
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5);
@@ -221,7 +221,7 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
-    /* Keep page width stable when Radix Select/Dropdown locks body scroll */
+    /* Reserve scrollbar space so open menus don't jump the layout */
     scrollbar-gutter: stable;
   }
 
@@ -234,6 +234,12 @@
     line-height: var(--leading-normal);
     min-height: 100dvh;
     overflow-x: clip;
+  }
+
+  /* scrollbar-gutter already reserves width — don't let RemoveScroll add more */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
   }
 
   h1, h2, h3, h4, h5, h6 {

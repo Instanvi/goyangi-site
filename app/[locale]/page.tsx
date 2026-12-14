@@ -111,7 +111,7 @@ export default async function HomePage({
         id="popular-routes"
         className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8"
       >
-        <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
+        <h2 className="font-heading text-xl font-medium tracking-tight text-foreground sm:text-2xl">
           {t("popularRoutesTitle")}
         </h2>
         <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
@@ -158,7 +158,7 @@ export default async function HomePage({
 
       <section id="operators" className="py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-heading text-2xl font-medium text-foreground sm:text-3xl">
+          <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
             {t("operatorsTitle")}
           </h2>
           <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
@@ -183,7 +183,7 @@ export default async function HomePage({
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <h2 className="font-heading text-2xl font-medium text-foreground sm:text-3xl">
+        <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
           {t("whyTitle")}
         </h2>
         <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
@@ -226,8 +226,8 @@ export default async function HomePage({
         playStoreSub={t("playStoreSub")}
       />
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <h2 className="font-heading text-2xl font-medium text-foreground sm:text-3xl">
+      <section className="mx-auto w-full max-w-6xl px-4 py-14 pb-16 sm:px-6 lg:px-8">
+        <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
           {t("reviewsTitle")}
         </h2>
         <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
@@ -258,28 +258,6 @@ export default async function HomePage({
               </footer>
             </blockquote>
           ))}
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-5 rounded-md border border-border px-5 py-6 sm:flex-row sm:items-center sm:px-7 sm:py-7">
-          <div className="min-w-0">
-            <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
-              {t("whatsappCtaTitle")}
-            </h2>
-            <p className="mt-1.5 max-w-xl text-sm text-neutral-600 dark:text-neutral-400">
-              {t("whatsappCtaSubtitle")}
-            </p>
-          </div>
-          <a
-            href="https://wa.me/237670000111?text=Hello%20Goyanki%2C%20I%20need%20help%20booking%20a%20bus%20ticket."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-md bg-[#16A34A] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#15803D]"
-          >
-            <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
-            <span>{t("whatsappCtaButton")}</span>
-          </a>
         </div>
       </section>
     </main>
