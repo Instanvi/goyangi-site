@@ -89,7 +89,11 @@ export function CityCombobox({
     >
       <CommandInput placeholder={placeholder} />
       <CommandList>
-        <CommandEmpty>No towns match your search.</CommandEmpty>
+        <CommandEmpty>
+          {cities.length === 0
+            ? "Town directory unavailable. Check that Core is running and seeded."
+            : "No towns match your search."}
+        </CommandEmpty>
         {groupedByRegion.map(([region, regionCities]) => (
           <CommandGroup key={region} heading={region}>
             {regionCities.map((city) => {
@@ -145,8 +149,9 @@ export function CityCombobox({
         if (!isDesktop) setOpen(true);
       }}
       className={cn(
-        "flex h-[52px] w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/20 md:h-12",
-        open && "border-ring ring-2 ring-inset ring-ring/20",
+        "flex h-[52px] w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-2 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/25 md:h-12",
+        open &&
+          "border-primary-500 ring-2 ring-inset ring-primary-500/25",
         compact && "h-11 md:h-11"
       )}
     >

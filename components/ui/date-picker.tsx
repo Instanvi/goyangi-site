@@ -95,9 +95,9 @@ export function DatePicker({
         if (!isDesktop) setOpen(true);
       }}
       className={cn(
-        "flex h-[52px] w-full items-center gap-2.5 rounded-md border bg-background px-3 py-2 text-left transition-colors hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 md:h-12",
+        "flex h-[52px] w-full items-center gap-2.5 rounded-md border bg-background px-3 py-2 text-left outline-none transition-colors hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 md:h-12",
         open
-          ? "border-ring ring-2 ring-inset ring-ring/20"
+          ? "border-primary-500 ring-2 ring-inset ring-primary-500/25"
           : "border-border",
         compact && "h-11 md:h-11",
         !value && "text-neutral-500",

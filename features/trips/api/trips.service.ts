@@ -31,22 +31,41 @@ import {
 
 async function fetchCitiesUncached(): Promise<City[]> {
   try {
-    const res = await coreApi.get<{ data?: Array<Record<string, unknown>> }>(
-      "/towns"
-    );
-    const rows = Array.isArray(res.data?.data) ? res.data.data : [];
-    return rows.map((row) => {
-      const name = String(row.nameEn ?? row.name ?? row.nameFr ?? "");
-      const id = String(row.id ?? name.toLowerCase().replace(/\s+/g, "-"));
-      const region = String(row.region ?? row.regionName ?? "Cameroon");
-      return {
-        id,
-        name,
-        region,
-        stations: [`${name} Terminal`],
-        popular: Boolean(row.tier && row.tier !== "basic"),
-      };
-    });
+    const res = await coreApi.get<{
+      data?: Array<Record<string, unknown>> | { data?: unknown };
+    }>("/towns");
+    const payload = res.data?.data;
+    const rows = Array.isArray(payload)
+      ? payload
+      : Array.isArray(res.data)
+        ? (res.data as unknown as Array<Record<string, unknown>>)
+        : [];
+    return rows
+      .map((row) => {
+        const name = String(row.nameEn ?? row.name ?? row.nameFr ?? "").trim();
+        if (!name) return null;
+        const slug = String(row.slug ?? "")
+          .trim()
+          .toLowerCase();
+        const id =
+          slug ||
+          String(row.id ?? name.toLowerCase().replace(/\s+/g, "-"));
+        const region = String(
+          row.regionEn ?? row.regionFr ?? row.region ?? row.regionName ?? "Cameroon"
+        );
+        const tier = String(row.tier ?? "");
+        return {
+          id,
+          name,
+          region,
+          stations: [`${name} Terminal`],
+          popular:
+            tier === "major_hub" ||
+            tier === "regional_capital" ||
+            Boolean(row.popular),
+        } satisfies City;
+      })
+      .filter((city): city is City => city !== null);
   } catch {
     return [];
   }
