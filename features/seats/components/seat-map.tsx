@@ -56,7 +56,7 @@ export function SeatMap({
         <div
           key={`driver-${seat.row}-${seat.col}`}
           aria-label={t("driver")}
-          className="flex h-11 w-full items-center justify-center rounded-xl bg-neutral-200/80 text-muted-foreground dark:bg-neutral-800"
+          className="flex aspect-square w-full items-center justify-center rounded-sm bg-neutral-200/80 text-muted-foreground dark:bg-neutral-800"
         >
           <SteeringWheel size={18} weight="duotone" />
         </div>
@@ -98,9 +98,9 @@ export function SeatMap({
         })}
         aria-pressed={isSelected}
         className={cn(
-          "tabular-nums relative flex h-11 w-full flex-col items-center justify-center rounded-xl border-2 text-xs font-bold transition-colors",
+          "tabular-nums relative flex aspect-square w-full flex-col items-center justify-center gap-0.5 rounded-sm border text-xs font-medium leading-none transition-colors",
           isSelected
-            ? "border-primary-600 bg-primary-500 text-white shadow-sm"
+            ? "border-primary-600 bg-primary-500 text-white"
             : isReserved
               ? "cursor-not-allowed border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
               : isLeased
@@ -120,30 +120,30 @@ export function SeatMap({
   };
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
-      <div className="mb-5 flex flex-wrap items-center justify-center gap-4 border-b border-border pb-4 text-xs">
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
         <span className="inline-flex items-center gap-1.5 text-foreground">
-          <span className="h-5 w-5 rounded-md border-2 border-border bg-background" />
+          <span className="h-4 w-4 rounded-sm border border-border bg-card" />
           {t("available")} ({seatMap.seatsAvailable})
         </span>
         <span className="inline-flex items-center gap-1.5 text-foreground">
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-primary-500 text-white">
-            <Check size={12} weight="bold" />
+          <span className="flex h-4 w-4 items-center justify-center rounded-sm bg-primary-500 text-white">
+            <Check size={10} weight="bold" />
           </span>
           {t("selected")}
         </span>
         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-neutral-200 text-neutral-500 dark:bg-neutral-800">
-            <X size={12} weight="bold" />
+          <span className="flex h-4 w-4 items-center justify-center rounded-sm bg-neutral-200 text-neutral-500 dark:bg-neutral-800">
+            <X size={10} weight="bold" />
           </span>
           {t("taken")} ({seatMap.seatsBooked})
         </span>
         <span className="inline-flex items-center gap-1.5 text-amber-700">
-          <span className="h-5 w-5 rounded-md border border-amber-300 bg-amber-50" />
+          <span className="h-4 w-4 rounded-sm border border-amber-300 bg-amber-50" />
           {t("reserved")}
         </span>
         <span className="inline-flex items-center gap-1.5 text-sky-700">
-          <span className="h-5 w-5 rounded-md border border-sky-300 bg-sky-50" />
+          <span className="h-4 w-4 rounded-sm border border-sky-300 bg-sky-50" />
           {t("leased")}
         </span>
         <span className="w-full text-center text-[11px] text-muted-foreground">
@@ -151,12 +151,12 @@ export function SeatMap({
         </span>
       </div>
 
-      <div className="mx-auto max-w-sm rounded-3xl border-2 border-border bg-neutral-50/70 p-4 dark:bg-neutral-900/50">
+      <div className="mx-auto max-w-sm rounded-lg border border-border bg-muted/30 p-4">
         <div className="mb-4 flex items-center justify-between border-b border-dashed border-border pb-3">
-          <span className="rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+          <span className="rounded-sm bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
             {t("door")}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-200/80 px-2.5 py-1 text-xs font-semibold text-foreground dark:bg-neutral-800">
+          <span className="inline-flex items-center gap-1.5 rounded-sm bg-neutral-200/80 px-2.5 py-1 text-xs font-medium text-foreground dark:bg-neutral-800">
             <SteeringWheel size={16} weight="duotone" />
             {t("driver")}
           </span>
@@ -186,7 +186,7 @@ export function SeatMap({
                       return (
                         <div
                           key={`aisle-${rowNum}-${colNum}`}
-                          className="text-center text-[10px] font-medium text-muted-foreground"
+                          className="flex aspect-square w-full items-center justify-center text-[10px] font-medium text-muted-foreground"
                         >
                           {rowNum}
                         </div>

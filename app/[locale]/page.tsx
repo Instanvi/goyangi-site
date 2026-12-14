@@ -90,7 +90,7 @@ export default async function HomePage({
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
               <BrandMark onBrand className="h-12 w-12 sm:h-14 sm:w-14" />
-              <span className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+              <span className="font-heading text-4xl font-medium tracking-tight sm:text-5xl lg:text-6xl">
                 {tBrand("name")}
               </span>
             </div>
@@ -111,22 +111,22 @@ export default async function HomePage({
         id="popular-routes"
         className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8"
       >
-        <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <h2 className="font-heading text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
           {t("popularRoutesTitle")}
         </h2>
         <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
           {t("popularRoutesSubtitle")}
         </p>
 
-        <div className="mt-8 divide-y divide-border border-y border-border">
+        <div className="mt-8 divide-y divide-border border-t border-border">
           {popularRoutes.map((route) => (
             <Link
               key={route.id}
               href={`/${locale}/search?from=${route.fromCityId}&to=${route.toCityId}&date=${today}&pax=1`}
-              className="group flex items-center justify-between gap-4 py-4 transition-colors hover:bg-muted/40 sm:py-5"
+              className="group flex items-center justify-between gap-4 py-4 transition-colors sm:py-5"
             >
               <div className="min-w-0">
-                <div className="font-heading text-base font-bold text-foreground group-hover:text-primary-600 sm:text-lg dark:group-hover:text-primary-400">
+                <div className="font-heading text-lg font-medium text-foreground transition-colors group-hover:text-primary-600 dark:group-hover:text-primary-400">
                   {route.fromCityName} → {route.toCityName}
                 </div>
                 <div className="mt-1 text-xs text-neutral-600 sm:text-sm dark:text-neutral-400">
@@ -137,7 +137,7 @@ export default async function HomePage({
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-3">
-                <span className="tabular-nums text-sm font-bold text-primary-600 dark:text-primary-400">
+                <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
                   {t("fromPrice", {
                     price: formatXAF(route.fromPriceMinor, locale),
                   })}
@@ -158,25 +158,25 @@ export default async function HomePage({
 
       <section
         id="operators"
-        className="border-y border-border bg-gradient-to-b from-muted/40 to-transparent py-14"
+        className="py-14"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
+          <h2 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
             {t("operatorsTitle")}
           </h2>
           <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
             {t("operatorsSubtitle")}
           </p>
 
-          <ul className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-6 sm:gap-x-10">
+          <ul className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5 sm:gap-x-10">
             {operators.map((op) => (
               <li
                 key={op.id}
                 className="flex items-center gap-3"
                 title={op.name}
               >
-                <OperatorLogo name={op.name} logo={op.logo} size={44} />
-                <span className="max-w-[9rem] truncate text-sm font-semibold text-foreground">
+                <OperatorLogo name={op.name} logo={op.logo} size={40} />
+                <span className="max-w-[9rem] truncate text-sm font-medium text-foreground">
                   {op.name}
                 </span>
               </li>
@@ -186,30 +186,25 @@ export default async function HomePage({
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
+        <h2 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
           {t("whyTitle")}
         </h2>
         <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
           {t("whySubtitle")}
         </p>
 
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        <div className="mt-10 grid grid-cols-1 gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
           {whyItems.map((item) => {
             const Icon = item.icon;
             return (
-              <article
-                key={item.title}
-                className="rounded-2xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary-300 hover:bg-primary-50/40 dark:hover:border-primary-800 dark:hover:bg-primary-950/30 sm:p-6"
-              >
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500/10 ring-1 ring-primary-500/20">
-                  <Icon
-                    size={24}
-                    weight="duotone"
-                    className="text-primary-600 dark:text-primary-400"
-                    aria-hidden="true"
-                  />
-                </span>
-                <h3 className="mt-4 font-heading text-base font-bold text-foreground">
+              <article key={item.title}>
+                <Icon
+                  size={28}
+                  weight="duotone"
+                  className="text-primary-600 dark:text-primary-400"
+                  aria-hidden="true"
+                />
+                <h3 className="mt-4 font-heading text-lg font-medium text-foreground">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
@@ -233,7 +228,7 @@ export default async function HomePage({
       />
 
       <section className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
-        <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
+        <h2 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
           {t("reviewsTitle")}
         </h2>
         <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
@@ -252,7 +247,7 @@ export default async function HomePage({
                 &ldquo;{rev.text}&rdquo;
               </p>
               <footer className="mt-4 text-xs">
-                <cite className="not-italic font-bold text-foreground">
+                <cite className="not-italic font-medium text-foreground">
                   {rev.name}
                 </cite>
                 <span className="ml-2 text-neutral-500 dark:text-neutral-400">
@@ -267,7 +262,7 @@ export default async function HomePage({
       <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-5 border-t border-border pt-10 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
+            <h2 className="font-heading text-2xl font-medium text-foreground sm:text-3xl">
               {t("whatsappCtaTitle")}
             </h2>
             <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-400">
@@ -278,7 +273,7 @@ export default async function HomePage({
             href="https://wa.me/237670000111?text=Hello%20Goyanki%2C%20I%20need%20help%20booking%20a%20bus%20ticket."
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl bg-[#16A34A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#15803D]"
+            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-md bg-[#16A34A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#15803D]"
           >
             <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
             <span>{t("whatsappCtaButton")}</span>

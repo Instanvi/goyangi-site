@@ -1,5 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
+import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -9,6 +10,13 @@ import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { Footer } from "@/components/layout/Footer";
 import { getCachedPopularRoutes } from "@/lib/cache/directory";
 import { AuthModal } from "@/components/auth/AuthModal";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export default async function LocaleLayout({
   children,
@@ -30,10 +38,10 @@ export default async function LocaleLayout({
   ]);
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} className={inter.variable} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className="flex min-h-dvh flex-col bg-background text-foreground antialiased"
+        className={`${inter.className} flex min-h-dvh flex-col bg-background font-sans font-normal text-foreground antialiased`}
       >
         <NextIntlClientProvider messages={messages}>
           <Providers>
