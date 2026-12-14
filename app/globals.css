@@ -67,10 +67,10 @@
   --card: #ffffff;
   --card-foreground: #1a1212;
 
-  /* ========== BORDERS ========== */
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --input-border: #cbd5e1;
+  /* ========== BORDERS (aligned with core-app) ========== */
+  --border: #eeeeee;
+  --border-strong: #e5e5e5;
+  --input-border: #eeeeee;
   --ring: #a00c0c;
 
   /* ========== TYPOGRAPHY ========== */
