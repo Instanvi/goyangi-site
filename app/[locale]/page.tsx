@@ -197,7 +197,7 @@ export default async function HomePage({
               <article key={item.title} className="flex gap-4">
                 <Icon
                   size={26}
-                  weight="duotone"
+                  weight="regular"
                   className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-400"
                   aria-hidden="true"
                 />

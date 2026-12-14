@@ -70,7 +70,7 @@ export function AppDownloadSection({
               >
                 <Icon
                   size={18}
-                  weight="duotone"
+                  weight="regular"
                   className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-400"
                   aria-hidden="true"
                 />
