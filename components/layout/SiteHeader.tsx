@@ -40,7 +40,7 @@ export function SiteHeader() {
           href={`/${locale}`}
           className="flex min-h-[40px] items-center gap-2 text-foreground focus-visible:outline-none"
         >
-          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-primary-500 shadow-xs">
+          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary-500 shadow-xs">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/emptyfood.png"
@@ -89,7 +89,7 @@ export function SiteHeader() {
             size="icon"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             aria-label={t("darkMode")}
-            className="h-9 w-9 rounded-lg border border-border bg-card text-foreground hover:bg-muted"
+            className="h-9 w-9 shrink-0 rounded-full border border-border bg-card text-foreground hover:bg-muted active:scale-100"
           >
             <Sun size={17} weight="regular" className="hidden dark:block" aria-hidden="true" />
             <Moon size={17} weight="regular" className="block dark:hidden" aria-hidden="true" />

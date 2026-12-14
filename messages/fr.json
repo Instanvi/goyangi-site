@@ -138,7 +138,7 @@
     "selectedSeats": "Sièges choisis",
     "noSeatsSelected": "Touchez un siège sur le plan",
     "total": "Total",
-    "continue": "Continuer",
+    "continue": "Continuer vers le paiement",
     "continuePay": "Continuer pour payer",
     "continueHold": "Continuer pour réserver",
     "modePayNow": "Payer maintenant",
@@ -245,6 +245,11 @@
     "popularRoutes": "Trajets populaires",
     "company": "Entreprise",
     "support": "Support",
+    "contact": "Contact",
+    "follow": "Suivez-nous",
+    "whatsapp": "WhatsApp",
+    "phone": "Appel",
+    "email": "Email",
     "copyright": "© {year} Goyanki Cameroun. Tous droits réservés."
   },
   "auth": {

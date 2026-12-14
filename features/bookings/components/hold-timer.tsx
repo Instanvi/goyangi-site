@@ -45,12 +45,12 @@ export function HoldTimer({ holdExpiresAt, onExpired, onReselect }: HoldTimerPro
     <div
       role="status"
       className={cn(
-        "mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold",
+        "mb-8 flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3.5 text-sm font-medium",
         isExpired
-          ? "border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+          ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
           : isLowTime
-            ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
-            : "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-900 dark:bg-primary-950/50 dark:text-primary-300"
+            ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+            : "border-border bg-muted/40 text-foreground"
       )}
     >
       <span className="inline-flex items-center gap-2">

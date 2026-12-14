@@ -590,13 +590,22 @@ export default function CheckoutPage({
   ];
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:pb-16 lg:px-8">
+    <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-8 sm:px-6 lg:pb-20 lg:px-8">
       <BookingStepper currentStep={3} />
+
+      <div className="mb-8 mt-2">
+        <h1 className="font-heading text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
+          Checkout
+        </h1>
+        <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+          Confirm travelers, choose how to pay, and finish your booking.
+        </p>
+      </div>
 
       {tripDeparted && (
         <div
           role="alert"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+          className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
         >
           <span>{t("tripDeparted")}</span>
           <Button
@@ -623,23 +632,23 @@ export default function CheckoutPage({
       <Form {...form}>
       <form
         onSubmit={onFormSubmit}
-        className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]"
+        className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14"
         noValidate
       >
         {/* Left: Booking Contact + Per-Seat Passengers + Payment */}
-        <div className="space-y-6">
+        <div className="space-y-10">
           {/* 1. Primary Booking Contact (customer DTO) */}
-          <section className="space-y-4 border-b border-border pb-8">
+          <section className="space-y-5 border-b border-border pb-10">
             <div>
-              <h1 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
+              <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground">
                 Booking contact
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
+              </h2>
+              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
                 We send your QR tickets, SMS updates, and receipts here.
               </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <FormField
                 control={control}
                 name="contactFirstName"
@@ -651,7 +660,7 @@ export default function CheckoutPage({
                         type="text"
                         autoComplete="given-name"
                         placeholder="e.g. Marie"
-                        className="h-12 rounded-xl text-base"
+                        className="h-12 rounded-md text-base"
                         {...field}
                       />
                     </FormControl>
@@ -671,7 +680,7 @@ export default function CheckoutPage({
                         type="text"
                         autoComplete="family-name"
                         placeholder="e.g. Tchoupo"
-                        className="h-12 rounded-xl text-base"
+                        className="h-12 rounded-md text-base"
                         {...field}
                       />
                     </FormControl>
@@ -716,7 +725,7 @@ export default function CheckoutPage({
                         inputMode="email"
                         autoComplete="email"
                         placeholder={t("emailPlaceholder")}
-                        className="h-12 rounded-xl text-base"
+                        className="h-12 rounded-md text-base"
                         {...field}
                       />
                     </FormControl>
@@ -728,24 +737,24 @@ export default function CheckoutPage({
           </section>
 
           {/* 2. Per-Seat Passenger Details (passengers[] DTO — 1 card per seat) */}
-          <section className="space-y-4 border-b border-border pb-8">
+          <section className="space-y-5 border-b border-border pb-10">
             <div>
-              <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
+              <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground">
                 {t("passengerTitle")} ({fields.length}{" "}
                 {fields.length === 1 ? "seat" : "seats"})
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
                 Enter each traveler&apos;s name, phone, and ticket category for their seat.
               </p>
             </div>
 
-            <div className="mt-4 space-y-6">
+            <div className="space-y-8">
               {fields.map((field, index) => {
                 const isOptOpen = Boolean(expandedOptional[index]);
                 return (
                   <div
                     key={field.id}
-                    className="space-y-3 border-t border-border pt-5 first:border-t-0 first:pt-0"
+                    className="space-y-4 border-t border-border pt-6 first:border-t-0 first:pt-0"
                   >
                     <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -837,7 +846,7 @@ export default function CheckoutPage({
                         </span>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <FormField
                           control={control}
                           name={`passengers.${index}.firstName`}
@@ -849,7 +858,7 @@ export default function CheckoutPage({
                                   id={`pax-first-${index}`}
                                   type="text"
                                   placeholder="First name"
-                                  className="h-11 rounded-xl text-base"
+                                  className="h-11 rounded-md text-base"
                                   {...paxField}
                                 />
                               </FormControl>
@@ -869,7 +878,7 @@ export default function CheckoutPage({
                                   id={`pax-last-${index}`}
                                   type="text"
                                   placeholder="Last name"
-                                  className="h-11 rounded-xl text-base"
+                                  className="h-11 rounded-md text-base"
                                   {...paxField}
                                 />
                               </FormControl>
@@ -1059,13 +1068,13 @@ export default function CheckoutPage({
               control={control}
               name="notes"
               render={({ field }) => (
-                <FormItem className="mt-4">
+                <FormItem className="mt-6">
                   <FormLabel>Trip notes (optional)</FormLabel>
                   <FormControl>
                     <Input
                       type="text"
                       placeholder="Any special request for boarding"
-                      className="h-11 rounded-xl text-sm"
+                      className="h-11 rounded-md text-sm"
                       {...field}
                     />
                   </FormControl>
@@ -1076,23 +1085,23 @@ export default function CheckoutPage({
           </section>
 
           {/* 3. Payment Method with MoMo / Orange / Visa Images & Payer MoMo Number */}
-          <section className="space-y-4">
+          <section className="space-y-5">
             <div>
-              <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
+              <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground">
                 {t("paymentTitle")}
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
                 Choose MTN MoMo, Orange Money, or card. Enter your MoMo number when
                 paying with mobile money.
               </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 rounded-md border border-border p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-md border border-border p-1">
               <button
                 type="button"
                 onClick={() => setCheckoutMode("book")}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
                   checkoutMode === "book"
                     ? "bg-primary-500 text-white"
                     : "text-muted-foreground hover:text-foreground"
@@ -1104,7 +1113,7 @@ export default function CheckoutPage({
                 type="button"
                 onClick={() => setCheckoutMode("reserve")}
                 className={cn(
-                  "rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  "rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
                   checkoutMode === "reserve"
                     ? "bg-primary-500 text-white"
                     : "text-muted-foreground hover:text-foreground"
@@ -1115,12 +1124,12 @@ export default function CheckoutPage({
             </div>
 
             {checkoutMode === "reserve" ? (
-              <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4 text-sm text-primary-900/70 dark:text-primary-100/70">
+              <div className="rounded-md border border-border bg-muted/30 p-4 text-sm text-neutral-700 dark:text-neutral-300">
                 {t("reserveNotice")}
               </div>
             ) : (
               <>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {paymentOptions.map((opt) => {
                 const active =
                   paymentMethod === opt.method && paymentProvider === opt.provider;
@@ -1134,14 +1143,14 @@ export default function CheckoutPage({
                     }}
                     aria-pressed={active}
                     className={cn(
-                      "relative flex min-h-[112px] flex-col items-start justify-between rounded-xl border-2 p-4 text-left transition-all",
+                      "relative flex min-h-[108px] flex-col items-start justify-between rounded-md border p-4 text-left transition-colors",
                       active
-                        ? "border-primary-500 bg-primary-50/70 shadow-xs dark:bg-primary-950/40"
+                        ? "border-primary-500 bg-primary-50/60 dark:bg-primary-950/40"
                         : "border-border bg-background hover:border-primary-300"
                     )}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 shadow-2xs ring-1 ring-neutral-200/80">
+                      <div className="flex items-center gap-1.5">
                         {opt.logos.map((logo) => (
                           <Image
                             key={logo.src}
@@ -1155,7 +1164,7 @@ export default function CheckoutPage({
                       </div>
                       {active && (
                         <CheckCircle
-                          size={20}
+                          size={18}
                           weight="fill"
                           className="shrink-0 text-primary-600 dark:text-primary-400"
                         />
@@ -1163,10 +1172,10 @@ export default function CheckoutPage({
                     </div>
 
                     <div className="mt-3">
-                      <div className="text-sm font-bold text-foreground">
+                      <div className="text-sm font-medium text-foreground">
                         {opt.title}
                       </div>
-                      <div className="mt-0.5 text-xs text-muted-foreground">
+                      <div className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
                         {opt.desc}
                       </div>
                     </div>
@@ -1177,7 +1186,7 @@ export default function CheckoutPage({
 
             {/* Dedicated MoMo / Orange Money Phone Number Input */}
             {isMobileMoney ? (
-              <div className="mt-4 rounded-xl border border-primary-200/80 bg-primary-50/40 p-4 dark:border-primary-900/70 dark:bg-primary-950/20">
+              <div className="rounded-md border border-border bg-muted/20 p-5">
                 <FormField
                   control={control}
                   name="paymentPhone"
@@ -1186,7 +1195,7 @@ export default function CheckoutPage({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <FormLabel
                           required
-                          className="font-semibold text-foreground"
+                          className="font-medium text-foreground"
                         >
                           {paymentProvider === "orange_money"
                             ? "Orange Money phone number"
@@ -1198,7 +1207,7 @@ export default function CheckoutPage({
                             setValue("paymentPhone", getValues("contactPhone"));
                             setPaymentPhoneError(null);
                           }}
-                          className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
+                          className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
                         >
                           Use booking contact number
                         </button>
@@ -1234,7 +1243,7 @@ export default function CheckoutPage({
                 />
               </div>
             ) : (
-              <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+              <div className="flex items-center gap-3 rounded-md border border-border bg-muted/20 p-4 text-sm text-neutral-600 dark:text-neutral-400">
                 <CreditCard
                   size={20}
                   weight="duotone"
@@ -1243,9 +1252,9 @@ export default function CheckoutPage({
                 <span>
                   You will be redirected to our secure Visa &amp; Mastercard checkout
                   to complete payment for{" "}
-                  <strong className="text-foreground">
+                  <span className="font-medium text-foreground">
                     {formatXAF(totalMinor, locale)}
-                  </strong>
+                  </span>
                   .
                 </span>
               </div>
@@ -1257,22 +1266,22 @@ export default function CheckoutPage({
 
         {/* Right: Sticky Price Breakdown & Pay CTA */}
         <aside>
-          <div className="sticky top-24 rounded-md border border-border bg-card p-5">
-            <h2 className="font-heading text-base font-bold text-foreground">
+          <div className="sticky top-24 space-y-5 rounded-md border border-border p-6">
+            <h2 className="font-heading text-lg font-medium text-foreground">
               {t("priceBreakdown")}
             </h2>
 
             {selectedTrip && (
-              <div className="mt-3 rounded-xl bg-muted/60 p-3 text-xs">
-                <div className="font-bold text-foreground">
+              <div className="space-y-1.5 text-sm">
+                <div className="font-medium text-foreground">
                   {selectedTrip.originCity} → {selectedTrip.destinationCity}
                 </div>
-                <div className="mt-0.5 text-muted-foreground">
+                <div className="text-xs text-neutral-600 dark:text-neutral-400">
                   {selectedTrip.organizationName} ·{" "}
                   {formatDate(selectedTrip.departureAt, locale)} ·{" "}
                   {formatTime(selectedTrip.departureAt, locale)}
                 </div>
-                <div className="mt-1 font-semibold text-primary-600 dark:text-primary-400">
+                <div className="pt-1 text-sm font-medium text-primary-600 dark:text-primary-400">
                   Seats: {seatsToUse.join(", ")} ({seatsToUse.length}{" "}
                   {seatsToUse.length === 1 ? "passenger" : "passengers"})
                 </div>
@@ -1280,22 +1289,24 @@ export default function CheckoutPage({
               </div>
             )}
 
-            <div className="mt-4 space-y-2.5 text-sm">
+            <div className="space-y-3 border-t border-border pt-5 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">
+                <span className="text-neutral-600 dark:text-neutral-400">
                   {t("baseFare", { count: seatsToUse.length })}
                 </span>
-                <span className="tabular-nums font-semibold text-foreground">
+                <span className="tabular-nums font-medium text-foreground">
                   {formatXAF(subtotalMinor, locale)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("serviceFee")}</span>
-                <span className="tabular-nums font-semibold text-foreground">
+                <span className="text-neutral-600 dark:text-neutral-400">
+                  {t("serviceFee")}
+                </span>
+                <span className="tabular-nums font-medium text-foreground">
                   {formatXAF(serviceFeeMinor, locale)}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-border pt-3 text-base font-extrabold">
+              <div className="flex justify-between border-t border-border pt-4 text-base font-medium">
                 <span>{t("totalToPay")}</span>
                 <span className="tabular-nums text-primary-600 dark:text-primary-400">
                   {formatXAF(totalMinor, locale)}
@@ -1309,7 +1320,7 @@ export default function CheckoutPage({
               fullWidth
               loading={submitting}
               disabled={holdExpired || tripDeparted}
-              className="mt-5 h-13 rounded-xl bg-primary-500 text-base font-bold text-white shadow-sm hover:bg-primary-600"
+              className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
             >
               {!submitting && <Lock size={18} weight="bold" aria-hidden="true" />}
               <span>
@@ -1321,8 +1332,7 @@ export default function CheckoutPage({
               </span>
             </Button>
 
-            {/* Accepted Payment Logos */}
-            <div className="mt-4 flex items-center justify-center gap-2.5 rounded-lg bg-muted/40 py-2">
+            <div className="flex items-center justify-center gap-3 pt-1">
               <Image
                 src="/images/payments/mtn.png"
                 alt="MTN Mobile Money"
@@ -1353,8 +1363,7 @@ export default function CheckoutPage({
               />
             </div>
 
-            {/* Trust Cues */}
-            <div className="mt-4 space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
+            <div className="space-y-2.5 border-t border-border pt-5 text-xs text-neutral-600 dark:text-neutral-400">
               <div className="flex items-center gap-2">
                 <ShieldCheck size={16} className="text-emerald-600" />
                 <span>{t("trustSecure")}</span>
@@ -1372,14 +1381,14 @@ export default function CheckoutPage({
         </aside>
 
         {/* Mobile Sticky Thumb-Zone Pay Bar */}
-        <div className="pb-safe fixed inset-x-0 bottom-[64px] z-30 border-t border-border bg-card/95 px-4 pt-3 shadow-lg backdrop-blur-md md:bottom-0 lg:hidden">
+        <div className="pb-safe fixed inset-x-0 bottom-[64px] z-30 border-t border-border bg-background/95 px-4 pt-3 backdrop-blur-md md:bottom-0 lg:hidden">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
             <div>
-              <div className="text-[11px] font-medium text-muted-foreground">
+              <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
                 {seatsToUse.length}{" "}
                 {seatsToUse.length === 1 ? "seat" : "seats"} · incl. fee
               </div>
-              <div className="tabular-nums font-heading text-lg font-extrabold text-foreground">
+              <div className="tabular-nums font-heading text-lg font-medium text-foreground">
                 {formatXAF(totalMinor, locale)}
               </div>
             </div>
@@ -1388,7 +1397,7 @@ export default function CheckoutPage({
               size="lg"
               loading={submitting}
               disabled={holdExpired || tripDeparted}
-              className="h-12 rounded-xl bg-primary-500 px-6 text-sm font-bold text-white shadow-xs hover:bg-primary-600"
+              className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
             >
               {!submitting && <Lock size={16} weight="bold" aria-hidden="true" />}
               <span>

@@ -138,7 +138,7 @@
     "selectedSeats": "Selected seats",
     "noSeatsSelected": "Tap seats on the map",
     "total": "Total",
-    "continue": "Continue to details",
+    "continue": "Continue to checkout",
     "continuePay": "Continue to pay",
     "continueHold": "Continue to hold",
     "modePayNow": "Pay now",
@@ -245,6 +245,11 @@
     "popularRoutes": "Popular routes",
     "company": "Company",
     "support": "Support",
+    "contact": "Contact",
+    "follow": "Follow us",
+    "whatsapp": "WhatsApp",
+    "phone": "Call",
+    "email": "Email",
     "copyright": "© {year} Goyanki Cameroon. All rights reserved."
   },
   "auth": {

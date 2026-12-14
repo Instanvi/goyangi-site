@@ -309,7 +309,7 @@ export function SearchCard({
                     }}
                   >
                     <FormControl>
-                      <SelectTrigger className="h-9 w-[9.5rem] shrink-0 rounded-lg text-xs font-semibold">
+                      <SelectTrigger className="h-9 w-[9.5rem] shrink-0 rounded-md text-xs font-semibold">
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
@@ -326,13 +326,13 @@ export function SearchCard({
             />
 
             {isDesktop ? (
-              <DropdownMenu open={paxOpen} onOpenChange={setPaxOpen}>
+              <DropdownMenu modal={false} open={paxOpen} onOpenChange={setPaxOpen}>
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-9 min-w-[8.75rem] justify-start gap-1.5 px-2.5 text-xs font-semibold"
+                    className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 px-2.5 text-xs font-semibold active:scale-100"
                   >
                     <Users
                       size={15}
@@ -364,7 +364,7 @@ export function SearchCard({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-9 min-w-[8.75rem] justify-start gap-1.5 px-2.5 text-xs font-semibold"
+                  className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 px-2.5 text-xs font-semibold active:scale-100"
                   onClick={() => setPaxOpen(true)}
                 >
                   <Users

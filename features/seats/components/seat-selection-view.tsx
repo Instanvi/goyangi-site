@@ -22,7 +22,6 @@ import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
 import { Button } from "@/components/ui/button";
 import {
-  cn,
   formatDate,
   formatTime,
   formatXAF,
@@ -60,13 +59,11 @@ export default function SeatSelectionPage({
     boardingStopId,
     alightingStopId,
     segmentPriceMinor,
-    checkoutMode,
     setSelectedTrip,
     restoreSelectedTrip,
     setPassengerCount,
     setSegment,
     toggleSeat,
-    setCheckoutMode,
     startHoldTimer,
   } = useBookingStore();
 
@@ -205,10 +202,10 @@ export default function SeatSelectionPage({
 
         {/* Desktop Sticky Summary */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-md border border-border bg-card p-5">
+          <div className="sticky top-24 space-y-5 rounded-md border border-border p-6">
             {trip && (
               <>
-                <div className="flex items-center gap-2.5 border-b border-border pb-4">
+                <div className="flex items-center gap-2.5 border-b border-border pb-5">
                   <span
                     className="flex h-10 w-10 items-center justify-center rounded-md text-xs font-medium text-white"
                     style={{
@@ -258,49 +255,15 @@ export default function SeatSelectionPage({
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-border p-1">
-                  <button
-                    type="button"
-                    onClick={() => setCheckoutMode("book")}
-                    className={cn(
-                      "rounded-md px-2.5 py-2 text-xs font-medium transition-colors",
-                      checkoutMode === "book"
-                        ? "bg-primary-500 text-white"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {t("modePayNow")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCheckoutMode("reserve")}
-                    className={cn(
-                      "rounded-md px-2.5 py-2 text-xs font-medium transition-colors",
-                      checkoutMode === "reserve"
-                        ? "bg-primary-500 text-white"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {t("modeHold")}
-                  </button>
-                </div>
-                <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-                  {checkoutMode === "book"
-                    ? t("modeHintPay")
-                    : t("modeHintHold")}
-                </p>
-
                 <Button
                   type="button"
                   disabled={!canContinue}
                   onClick={handleContinue}
-                  className="mt-4 w-full"
+                  className="mt-5 w-full"
                 >
                   <span>
                     {canContinue
-                      ? checkoutMode === "book"
-                        ? t("continuePay")
-                        : t("continueHold")
+                      ? t("continue")
                       : t("selectMore", { remaining })}
                   </span>
                   {canContinue && <ArrowRight size={16} weight="bold" />}
@@ -313,60 +276,28 @@ export default function SeatSelectionPage({
 
       {/* Mobile Sticky Thumb-Zone Bar */}
       <div className="pb-safe fixed inset-x-0 bottom-[64px] z-30 border-t border-border bg-card/95 px-4 pt-3 shadow-lg backdrop-blur-md md:bottom-0 lg:hidden">
-        <div className="mx-auto max-w-xl space-y-2.5">
-          <div className="grid grid-cols-2 gap-1 rounded-md border border-border p-1">
-            <button
-              type="button"
-              onClick={() => setCheckoutMode("book")}
-              className={cn(
-                "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
-                checkoutMode === "book"
-                  ? "bg-primary-500 text-white"
-                  : "text-muted-foreground"
-              )}
-            >
-              {t("modePayNow")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCheckoutMode("reserve")}
-              className={cn(
-                "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
-                checkoutMode === "reserve"
-                  ? "bg-primary-500 text-white"
-                  : "text-muted-foreground"
-              )}
-            >
-              {t("modeHold")}
-            </button>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Bus size={14} />
-                <span>
-                  {selectedSeats.length > 0
-                    ? `${t("selectedSeats")}: ${selectedSeats.join(", ")}`
-                    : t("noSeatsSelected")}
-                </span>
-              </div>
-              <div className="tabular-nums font-heading text-lg font-medium text-foreground">
-                {formatXAF(totalPrice, locale)}
-              </div>
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Bus size={14} />
+              <span>
+                {selectedSeats.length > 0
+                  ? `${t("selectedSeats")}: ${selectedSeats.join(", ")}`
+                  : t("noSeatsSelected")}
+              </span>
             </div>
-            <Button
-              type="button"
-              disabled={!canContinue}
-              onClick={handleContinue}
-              className="min-h-[48px] shrink-0"
-            >
-              {canContinue
-                ? checkoutMode === "book"
-                  ? t("continuePay")
-                  : t("continueHold")
-                : t("selectMore", { remaining })}
-            </Button>
+            <div className="tabular-nums font-heading text-lg font-medium text-foreground">
+              {formatXAF(totalPrice, locale)}
+            </div>
           </div>
+          <Button
+            type="button"
+            disabled={!canContinue}
+            onClick={handleContinue}
+            className="min-h-[48px] shrink-0"
+          >
+            {canContinue ? t("continue") : t("selectMore", { remaining })}
+          </Button>
         </div>
       </div>
     </main>

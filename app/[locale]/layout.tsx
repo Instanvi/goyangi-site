@@ -54,6 +54,11 @@ export default async function LocaleLayout({
               popularRoutes={popularRoutes}
               companyLabel={tFooter("company")}
               supportLabel={tFooter("support")}
+              contactLabel={tFooter("contact")}
+              followLabel={tFooter("follow")}
+              whatsappLabel={tFooter("whatsapp")}
+              phoneLabel={tFooter("phone")}
+              emailLabel={tFooter("email")}
               copyright={tFooter("copyright", { year: new Date().getFullYear() })}
             />
             <BottomTabBar />
