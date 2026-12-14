@@ -55,7 +55,7 @@ export function AppDownloadSection({
             <span>{badge}</span>
           </p>
 
-          <h2 className="mt-3 max-w-lg font-heading text-xl font-medium tracking-tight text-foreground sm:text-2xl">
+          <h2 className="mt-3 max-w-lg font-heading text-lg font-medium tracking-tight text-foreground sm:text-xl">
             {title}
           </h2>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">

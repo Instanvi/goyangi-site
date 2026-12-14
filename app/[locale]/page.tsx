@@ -13,10 +13,11 @@ import {
   getCachedOrganizations,
   getCachedPopularRoutes,
 } from "@/lib/cache/directory";
-import { SearchCard } from "@/components/search/SearchCard";
 import { ExploreDestinations } from "@/components/home/ExploreDestinations";
 import { AppDownloadSection } from "@/components/home/AppDownloadSection";
+import { HomeFaq } from "@/components/home/HomeFaq";
 import { ReviewsCarousel } from "@/components/home/ReviewsCarousel";
+import { StickyHomeSearch } from "@/components/home/StickyHomeSearch";
 import { OperatorLogo } from "@/components/operators/OperatorLogo";
 import { BrandMark } from "@/components/brand/BrandMark";
 import type { City, Operator, PopularRoute } from "@/lib/types";
@@ -101,145 +102,146 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="relative z-10 mx-auto -mt-12 w-full max-w-6xl px-4 pb-14 sm:-mt-14 sm:px-6 sm:pb-16 lg:px-8">
-        <div className="min-h-[168px] sm:min-h-[152px]">
-          <SearchCard cities={cities} />
-        </div>
-      </section>
+      {/* Sticky search stays pinned under the header while page content scrolls */}
+      <div className="relative z-10">
+        <StickyHomeSearch cities={cities} />
 
-      <section
-        id="popular-routes"
-        className="mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8"
-      >
-        <h2 className="font-heading text-xl font-medium tracking-tight text-foreground sm:text-2xl">
-          {t("popularRoutesTitle")}
-        </h2>
-        <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-          {t("popularRoutesSubtitle")}
-        </p>
-
-        <div className="mt-8 divide-y divide-border border-t border-border">
-          {popularRoutes.map((route) => (
-            <Link
-              key={route.id}
-              href={`/${locale}/search?from=${route.fromCityId}&to=${route.toCityId}&date=${today}&pax=1`}
-              className="group flex items-center justify-between gap-4 py-4 transition-colors sm:py-5"
-            >
-              <div className="min-w-0">
-                <div className="font-heading text-lg font-medium text-foreground transition-colors group-hover:text-primary-600 dark:group-hover:text-primary-400">
-                  {route.fromCityName} → {route.toCityName}
-                </div>
-                <div className="mt-1 text-xs text-neutral-600 sm:text-sm dark:text-neutral-400">
-                  {route.durationMinutes > 0
-                    ? `${formatDuration(route.durationMinutes, locale)} · `
-                    : ""}
-                  {route.dailyDepartures} daily buses
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
-                  {t("fromPrice", {
-                    price: formatXAF(route.fromPriceMinor, locale),
-                  })}
-                </span>
-                <ArrowRight
-                  size={18}
-                  weight="bold"
-                  className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600"
-                  aria-hidden="true"
-                />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <ExploreDestinations cities={cities} />
-
-      <section id="operators" className="py-20 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
-            {t("operatorsTitle")}
+        <section
+          id="popular-routes"
+          className="mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8"
+        >
+          <h2 className="font-heading text-lg font-medium tracking-tight text-foreground sm:text-xl">
+            {t("popularRoutesTitle")}
           </h2>
           <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-            {t("operatorsSubtitle")}
+            {t("popularRoutesSubtitle")}
           </p>
 
-          <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {operators.map((op) => (
-              <li
-                key={op.id}
-                className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-3 sm:px-4"
-                title={op.name}
+          <div className="mt-8 divide-y divide-border border-t border-border">
+            {popularRoutes.map((route) => (
+              <Link
+                key={route.id}
+                href={`/${locale}/search?from=${route.fromCityId}&to=${route.toCityId}&date=${today}&pax=1`}
+                className="group flex items-center justify-between gap-4 py-4 transition-colors sm:py-5"
               >
-                <OperatorLogo name={op.name} logo={op.logo} size={40} />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                  {op.name}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
-        <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
-          {t("whyTitle")}
-        </h2>
-        <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-          {t("whySubtitle")}
-        </p>
-
-        <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-x-12 sm:gap-y-10 lg:gap-x-16">
-          {whyItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <article key={item.title} className="flex gap-4">
-                <Icon
-                  size={26}
-                  weight="regular"
-                  className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-400"
-                  aria-hidden="true"
-                />
                 <div className="min-w-0">
-                  <h3 className="font-heading text-base font-medium text-foreground sm:text-lg">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                    {item.desc}
-                  </p>
+                  <div className="font-heading text-lg font-medium text-foreground transition-colors group-hover:text-primary-600 dark:group-hover:text-primary-400">
+                    {route.fromCityName} → {route.toCityName}
+                  </div>
+                  <div className="mt-1 text-xs text-neutral-600 sm:text-sm dark:text-neutral-400">
+                    {route.durationMinutes > 0
+                      ? `${formatDuration(route.durationMinutes, locale)} · `
+                      : ""}
+                    {route.dailyDepartures} daily buses
+                  </div>
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
+                    {t("fromPrice", {
+                      price: formatXAF(route.fromPriceMinor, locale),
+                    })}
+                  </span>
+                  <ArrowRight
+                    size={18}
+                    weight="bold"
+                    className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600"
+                    aria-hidden="true"
+                  />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-      <AppDownloadSection
-        badge={t("appBadge")}
-        title={t("appTitle")}
-        subtitle={t("appSubtitle")}
-        bullet1={t("appBullet1")}
-        bullet2={t("appBullet2")}
-        bullet3={t("appBullet3")}
-        appStoreSub={t("appStoreSub")}
-        playStoreSub={t("playStoreSub")}
-      />
+        <ExploreDestinations cities={cities} />
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-20 pb-24 sm:px-6 sm:py-24 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
-            {t("reviewsTitle")}
+        <section id="operators" className="py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <h2 className="font-heading text-lg font-medium text-foreground sm:text-xl">
+              {t("operatorsTitle")}
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+              {t("operatorsSubtitle")}
+            </p>
+
+            <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              {operators.map((op) => (
+                <li
+                  key={op.id}
+                  className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-3 sm:px-4"
+                  title={op.name}
+                >
+                  <OperatorLogo name={op.name} logo={op.logo} size={40} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                    {op.name}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+          <h2 className="font-heading text-lg font-medium text-foreground sm:text-xl">
+            {t("whyTitle")}
           </h2>
-          <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-            {t("reviewsSubtitle")}
+          <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+            {t("whySubtitle")}
           </p>
-        </div>
 
-        <div className="mt-8">
-          <ReviewsCarousel reviews={reviews} />
-        </div>
-      </section>
+          <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-x-12 sm:gap-y-10 lg:gap-x-16">
+            {whyItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article key={item.title} className="flex gap-4">
+                  <Icon
+                    size={26}
+                    weight="regular"
+                    className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-400"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="font-heading text-base font-medium text-foreground sm:text-lg">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                      {item.desc}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <HomeFaq />
+
+        <AppDownloadSection
+          badge={t("appBadge")}
+          title={t("appTitle")}
+          subtitle={t("appSubtitle")}
+          bullet1={t("appBullet1")}
+          bullet2={t("appBullet2")}
+          bullet3={t("appBullet3")}
+          appStoreSub={t("appStoreSub")}
+          playStoreSub={t("playStoreSub")}
+        />
+
+        <section className="mx-auto w-full max-w-6xl px-4 py-20 pb-24 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="font-heading text-lg font-medium text-foreground sm:text-xl">
+              {t("reviewsTitle")}
+            </h2>
+            <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+              {t("reviewsSubtitle")}
+            </p>
+          </div>
+
+          <div className="mt-8">
+            <ReviewsCarousel reviews={reviews} />
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

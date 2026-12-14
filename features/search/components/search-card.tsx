@@ -292,9 +292,9 @@ export function SearchCard({
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
-                        className="h-9 w-[9.5rem] shrink-0 justify-between gap-1.5 border-border bg-background px-2.5 text-xs font-semibold text-foreground active:scale-100"
+                        className="h-9 w-[9.5rem] shrink-0 justify-between gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-semibold text-foreground hover:bg-muted/80 active:scale-100"
                       >
                         <span className="truncate">
                           {t(TRIP_TYPE_LABEL_KEYS[field.value])}
@@ -348,9 +348,9 @@ export function SearchCard({
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
-                    className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 px-2.5 text-xs font-semibold active:scale-100"
+                    className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-semibold text-foreground hover:bg-muted/80 active:scale-100"
                   >
                     <Users
                       size={15}
@@ -380,9 +380,9 @@ export function SearchCard({
               <>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 px-2.5 text-xs font-semibold active:scale-100"
+                  className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-semibold text-foreground hover:bg-muted/80 active:scale-100"
                   onClick={() => setPaxOpen(true)}
                 >
                   <Users

@@ -213,6 +213,27 @@
   --radius-3xl: var(--radius-3xl);
   --radius-4xl: var(--radius-4xl);
   --radius: var(--radius);
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
 }
 
 @layer base {
@@ -250,19 +271,19 @@
   }
 
   h1 {
-    font-size: var(--text-5xl);
+    font-size: var(--text-3xl);
   }
 
   h2 {
-    font-size: var(--text-4xl);
+    font-size: var(--text-xl);
   }
 
   h3 {
-    font-size: var(--text-2xl);
+    font-size: var(--text-lg);
   }
 
   h4 {
-    font-size: var(--text-xl);
+    font-size: var(--text-base);
   }
 
   strong,
