@@ -1,21 +1,55 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Clock, Bus } from "@phosphor-icons/react";
 import { getExploreDestinations } from "@/lib/api/trips";
 import {
   DIRECTORY_QUERY_GC_MS,
   DIRECTORY_QUERY_STALE_MS,
 } from "@/lib/cache/query-defaults";
 import type { City } from "@/lib/types";
-import { cn, formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
+import { cn, formatXAF, getTodayISO } from "@/lib/utils";
 
 interface ExploreDestinationsProps {
   cities: City[];
 }
+
+const CITY_IMAGE_FILES = new Set([
+  "douala",
+  "yaounde",
+  "bafoussam",
+  "kribi",
+  "bamenda",
+  "limbe",
+  "ngaoundere",
+  "garoua",
+  "maroua",
+  "bertoua",
+]);
+
+function destinationImageSrc(cityName: string): string {
+  const ascii = cityName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+  if (CITY_IMAGE_FILES.has(ascii)) {
+    return `/images/destinations/${ascii}.jpg`;
+  }
+  return "/images/destinations/default.jpg";
+}
+
+const TILE_SPAN = [
+  "sm:col-span-2 sm:row-span-2",
+  "sm:col-span-1 sm:row-span-2",
+  "sm:col-span-1 sm:row-span-2",
+  "sm:col-span-2 sm:row-span-1",
+  "sm:col-span-2 sm:row-span-1",
+  "sm:col-span-1 sm:row-span-1",
+] as const;
 
 export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
   const t = useTranslations("home");
@@ -34,6 +68,7 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
   });
 
   const today = getTodayISO();
+  const tiles = destinations.slice(0, 6);
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
@@ -75,55 +110,53 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
       </div>
 
       {isLoading ? (
-        <div className="mt-8 divide-y divide-border border-t border-border">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-[72px] animate-pulse bg-muted/40 sm:h-[84px]" />
+        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-4 sm:grid-rows-2 sm:gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className={cn(
+                "min-h-[160px] animate-pulse bg-muted/50",
+                TILE_SPAN[i] ?? "sm:col-span-1"
+              )}
+            />
           ))}
         </div>
-      ) : destinations.length === 0 ? (
+      ) : tiles.length === 0 ? (
         <p className="mt-8 text-sm text-neutral-600 dark:text-neutral-400">
           No upcoming departures from {fromCity?.name ?? "this city"} yet.
         </p>
       ) : (
-        <div className="mt-8 divide-y divide-border border-t border-border">
-          {destinations.map((dest) => (
+        <div className="mt-8 grid grid-cols-1 gap-3 sm:auto-rows-[160px] sm:grid-cols-4 sm:gap-4">
+          {tiles.map((dest, index) => (
             <Link
               key={dest.cityId}
               href={`/${locale}/search?from=${encodeURIComponent(fromCityId)}&to=${encodeURIComponent(dest.cityId)}&date=${today}&pax=1`}
-              className="group flex items-center justify-between gap-4 py-4 transition-colors sm:py-5"
+              className={cn(
+                "group relative min-h-[180px] overflow-hidden sm:min-h-0",
+                TILE_SPAN[index] ?? "sm:col-span-1 sm:row-span-1"
+              )}
             >
-              <div className="min-w-0">
-                <div className="font-heading text-lg font-medium text-foreground transition-colors group-hover:text-primary-600 dark:group-hover:text-primary-400">
+              <Image
+                src={destinationImageSrc(dest.cityName)}
+                alt=""
+                fill
+                sizes="(max-width: 640px) 100vw, 40vw"
+                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                aria-hidden
+              />
+              <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
+                <div className="font-heading text-lg font-medium tracking-tight sm:text-xl">
                   {dest.cityName}
-                  <span className="ml-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                    {dest.region}
-                  </span>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-neutral-600 dark:text-neutral-400">
-                  {dest.durationMinutes > 0 && (
-                    <span className="inline-flex items-center gap-1">
-                      <Clock size={13} weight="regular" aria-hidden="true" />
-                      {formatDuration(dest.durationMinutes, locale)}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1">
-                    <Bus size={13} weight="regular" aria-hidden="true" />
-                    {dest.operatorsCount}{" "}
-                    {dest.operatorsCount === 1 ? "operator" : "operators"}
-                  </span>
+                <div className="mt-0.5 text-xs text-white/80 sm:text-sm">
+                  {dest.region}
+                  {dest.lowestPriceMinor > 0
+                    ? ` · ${formatXAF(dest.lowestPriceMinor, locale)}`
+                    : ""}
                 </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
-                  {formatXAF(dest.lowestPriceMinor, locale)}
-                </span>
-                <ArrowRight
-                  size={16}
-                  weight="bold"
-                  className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600"
-                  aria-hidden="true"
-                />
               </div>
             </Link>
           ))}

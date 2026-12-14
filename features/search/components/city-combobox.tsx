@@ -116,7 +116,7 @@ export function CityCombobox({
                         </span>
                       )}
                     </div>
-                    <div className="truncate text-xs text-primary-900/55 dark:text-primary-100/55">
+                    <div className="truncate text-xs text-muted-foreground">
                       {city.stations.slice(0, 3).join(" · ")}
                     </div>
                   </div>
@@ -124,7 +124,7 @@ export function CityCombobox({
                     <Check
                       size={16}
                       weight="bold"
-                      className="shrink-0 text-primary-600 dark:text-primary-400"
+                      className="shrink-0 text-foreground"
                     />
                   )}
                 </CommandItem>
@@ -145,22 +145,22 @@ export function CityCombobox({
         if (!isDesktop) setOpen(true);
       }}
       className={cn(
-        "flex h-[52px] w-full items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2 text-left transition-colors hover:border-primary-400 focus-visible:border-primary-500 md:h-12",
-        open && "border-primary-500 ring-2 ring-inset ring-primary-500/20",
+        "flex h-[52px] w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/20 md:h-12",
+        open && "border-ring ring-2 ring-inset ring-ring/20",
         compact && "h-11 md:h-11"
       )}
     >
       <MapPin
         size={18}
         weight={selectedCity ? "duotone" : "regular"}
-        className="shrink-0 text-primary-500"
+        className="shrink-0 text-muted-foreground"
         aria-hidden="true"
       />
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
+        <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
           {label}
         </div>
-        <div className="truncate text-sm font-semibold leading-tight text-foreground">
+        <div className="truncate text-sm font-medium leading-tight text-foreground">
           {selectedCity ? selectedCity.name : placeholder}
         </div>
       </div>

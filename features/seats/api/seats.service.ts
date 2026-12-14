@@ -26,6 +26,9 @@ function normalizeSeatMap(raw: RawSeatMap, tripId: string): LiveSeatMap {
     reservedSeats: reserved,
     leasedSeats: leased,
     seatPrices: raw.seatPrices,
+    ticketCategories: Array.isArray(raw.ticketCategories)
+      ? raw.ticketCategories
+      : [],
     layout: raw.layout ?? null,
     originStation: raw.originStation,
   };

@@ -36,7 +36,7 @@ const SeatMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-muted/60" />
+      <div className="h-[460px] animate-pulse rounded-md bg-muted/60" />
     ),
   }
 );
@@ -150,11 +150,14 @@ export default function SeatSelectionPage({
       <BookingStepper currentStep={2} />
 
       <div className="mb-6">
-        <h1 className="font-heading text-2xl font-extrabold text-foreground sm:text-3xl">
+        <h1 className="font-heading text-2xl font-medium text-foreground sm:text-3xl">
           {t("title")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("subtitle", { count: targetPax })}
+          {selectedSeats.length < targetPax
+            ? ` · ${t("selectMore", { remaining: targetPax - selectedSeats.length })}`
+            : ""}
         </p>
         {tripDeparted && (
           <p
@@ -181,7 +184,7 @@ export default function SeatSelectionPage({
             trip && <ChosenStops trip={trip} />
           )}
           {tripLoading || seatsLoading || !trip || !seatMap ? (
-            <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-muted/60" />
+            <div className="h-[460px] animate-pulse rounded-md bg-muted/60" />
           ) : (
             <div className="space-y-3">
               {seatMap.originStation ? (
@@ -202,12 +205,12 @@ export default function SeatSelectionPage({
 
         {/* Desktop Sticky Summary */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="sticky top-24 rounded-md border border-border bg-card p-5">
             {trip && (
               <>
                 <div className="flex items-center gap-2.5 border-b border-border pb-4">
                   <span
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-xs font-extrabold text-white"
+                    className="flex h-10 w-10 items-center justify-center rounded-md text-xs font-medium text-white"
                     style={{
                       backgroundColor: trip.organizationAccentColor || "#A00C0C",
                     }}
@@ -215,7 +218,7 @@ export default function SeatSelectionPage({
                     {shortName}
                   </span>
                   <div>
-                    <div className="text-sm font-bold text-foreground">
+                    <div className="text-sm font-medium text-foreground">
                       {trip.originCity} → {trip.destinationCity}
                     </div>
                     {trip.originName && (
@@ -225,32 +228,29 @@ export default function SeatSelectionPage({
                     )}
                     <div className="text-xs text-muted-foreground">
                       {formatDate(trip.departureAt, locale)} ·{" "}
-                      {formatTime(trip.departureAt, locale)} ·{" "}
-                      {trip.busClass.toUpperCase()}
+                      {formatTime(trip.departureAt, locale)}
                     </div>
                   </div>
                 </div>
 
                 <div className="mt-4 space-y-3 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="text-primary-900/60 dark:text-primary-100/60">
+                    <span className="text-muted-foreground">
                       {t("selectedSeats")}
                     </span>
-                    <span className="tabular-nums font-bold text-foreground">
+                    <span className="tabular-nums font-medium text-foreground">
                       {selectedSeats.length > 0
                         ? selectedSeats.join(", ")
                         : t("noSeatsSelected")}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-primary-900/60 dark:text-primary-100/60">
-                      Fare
-                    </span>
+                    <span className="text-muted-foreground">Fare</span>
                     <span className="tabular-nums text-foreground">
                       {t("pricePerSeat", { price: formatXAF(unitPrice, locale) })}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between border-t border-border pt-3 text-base font-extrabold">
+                  <div className="flex items-center justify-between border-t border-border pt-3 text-base font-medium">
                     <span>{t("total")}</span>
                     <span className="tabular-nums text-primary-600 dark:text-primary-400">
                       {formatXAF(totalPrice, locale)}
@@ -258,15 +258,15 @@ export default function SeatSelectionPage({
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-border p-1">
+                <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-border p-1">
                   <button
                     type="button"
                     onClick={() => setCheckoutMode("book")}
                     className={cn(
-                      "rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors",
+                      "rounded-md px-2.5 py-2 text-xs font-medium transition-colors",
                       checkoutMode === "book"
                         ? "bg-primary-500 text-white"
-                        : "text-primary-900/60 hover:text-foreground dark:text-primary-100/60"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {t("modePayNow")}
@@ -275,16 +275,16 @@ export default function SeatSelectionPage({
                     type="button"
                     onClick={() => setCheckoutMode("reserve")}
                     className={cn(
-                      "rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors",
+                      "rounded-md px-2.5 py-2 text-xs font-medium transition-colors",
                       checkoutMode === "reserve"
                         ? "bg-primary-500 text-white"
-                        : "text-primary-900/60 hover:text-foreground dark:text-primary-100/60"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {t("modeHold")}
                   </button>
                 </div>
-                <p className="mt-2 text-[11px] leading-snug text-primary-900/55 dark:text-primary-100/55">
+                <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
                   {checkoutMode === "book"
                     ? t("modeHintPay")
                     : t("modeHintHold")}
@@ -314,15 +314,15 @@ export default function SeatSelectionPage({
       {/* Mobile Sticky Thumb-Zone Bar */}
       <div className="pb-safe fixed inset-x-0 bottom-[64px] z-30 border-t border-border bg-card/95 px-4 pt-3 shadow-lg backdrop-blur-md md:bottom-0 lg:hidden">
         <div className="mx-auto max-w-xl space-y-2.5">
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-border p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-md border border-border p-1">
             <button
               type="button"
               onClick={() => setCheckoutMode("book")}
               className={cn(
-                "rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors",
+                "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
                 checkoutMode === "book"
                   ? "bg-primary-500 text-white"
-                  : "text-primary-900/60 dark:text-primary-100/60"
+                  : "text-muted-foreground"
               )}
             >
               {t("modePayNow")}
@@ -331,10 +331,10 @@ export default function SeatSelectionPage({
               type="button"
               onClick={() => setCheckoutMode("reserve")}
               className={cn(
-                "rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors",
+                "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
                 checkoutMode === "reserve"
                   ? "bg-primary-500 text-white"
-                  : "text-primary-900/60 dark:text-primary-100/60"
+                  : "text-muted-foreground"
               )}
             >
               {t("modeHold")}
@@ -342,7 +342,7 @@ export default function SeatSelectionPage({
           </div>
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-1.5 text-xs text-primary-900/60 dark:text-primary-100/60">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Bus size={14} />
                 <span>
                   {selectedSeats.length > 0
@@ -350,7 +350,7 @@ export default function SeatSelectionPage({
                     : t("noSeatsSelected")}
                 </span>
               </div>
-              <div className="tabular-nums font-heading text-lg font-extrabold text-foreground">
+              <div className="tabular-nums font-heading text-lg font-medium text-foreground">
                 {formatXAF(totalPrice, locale)}
               </div>
             </div>

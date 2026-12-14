@@ -1,6 +1,14 @@
 "use client";
 
-import { use, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,16 +26,18 @@ import {
   QrCode,
   Headset,
   User,
-  DeviceMobile,
   CaretDown,
   CheckCircle,
   CreditCard,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { createOnlineBooking } from "@/features/bookings/api/bookings.service";
 import { getTripById } from "@/features/trips/api/trips.service";
+import { getTripSeats } from "@/features/seats/api/seats.service";
 import { useBookingStore } from "@/store/booking";
 import { useAuthStore } from "@/store/auth";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import type { TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -71,6 +81,7 @@ import {
   hasDeparted,
   isValidCameroonPhone,
   isValidPhone,
+  normalizePhone,
   routeStopId,
 } from "@/lib/utils";
 
@@ -87,6 +98,7 @@ const passengerEntrySchema = z.object({
   idDocType: z.enum(["", "national_id", "passport", "driver_license"]).optional(),
   idDocNumber: z.string().optional(),
   luggageCount: z.number().int().min(0).max(5),
+  ticketCategoryId: z.string().optional(),
 });
 
 const checkoutSchema = z.object({
@@ -212,6 +224,22 @@ export default function CheckoutPage({
   const [expandedOptional, setExpandedOptional] = useState<Record<number, boolean>>({});
   const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(null);
 
+  const { data: seatMapData } = useQuery({
+    queryKey: ["trip-seats-checkout", tripId],
+    queryFn: () => getTripSeats(tripId),
+    enabled: Boolean(tripId),
+    staleTime: 60_000,
+  });
+
+  const ticketCategories: TripTicketCategory[] = useMemo(() => {
+    const rows = seatMapData?.ticketCategories ?? [];
+    return [...rows].sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.priceMinor - b.priceMinor
+    );
+  }, [seatMapData?.ticketCategories]);
+
+  const defaultTicketCategoryId = ticketCategories[0]?.id ?? "";
+
   // Hydrate trip if user refreshed directly on checkout — never clear seats
   useEffect(() => {
     if (!hydrated) return;
@@ -269,11 +297,12 @@ export default function CheckoutPage({
         idDocType: "",
         idDocNumber: "",
         luggageCount: 0,
+        ticketCategoryId: "",
       })),
     },
   });
 
-  const { control, handleSubmit, getValues, setValue, setFocus } = form;
+  const { control, handleSubmit, getValues, setValue, setFocus, watch } = form;
 
   const { fields, replace } = useFieldArray({
     control,
@@ -301,6 +330,8 @@ export default function CheckoutPage({
           idDocType: current[idx]?.idDocType ?? "",
           idDocNumber: current[idx]?.idDocNumber ?? "",
           luggageCount: current[idx]?.luggageCount ?? 0,
+          ticketCategoryId:
+            current[idx]?.ticketCategoryId ?? defaultTicketCategoryId,
         }))
       );
     }
@@ -320,10 +351,45 @@ export default function CheckoutPage({
     });
   };
 
+  const watchedPassengers = watch("passengers");
+
+  // Default ticket category once categories load
+  useEffect(() => {
+    if (!defaultTicketCategoryId) return;
+    const current = getValues("passengers");
+    let changed = false;
+    const next = current.map((p) => {
+      if (p.ticketCategoryId) return p;
+      changed = true;
+      return { ...p, ticketCategoryId: defaultTicketCategoryId };
+    });
+    if (changed) {
+      for (let i = 0; i < next.length; i += 1) {
+        if (!current[i]?.ticketCategoryId) {
+          setValue(`passengers.${i}.ticketCategoryId`, defaultTicketCategoryId);
+        }
+      }
+    }
+  }, [defaultTicketCategoryId, getValues, setValue, seatsToUse.length]);
+
+  const fareByCategoryId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const cat of ticketCategories) {
+      map.set(cat.id, cat.priceMinor);
+    }
+    return map;
+  }, [ticketCategories]);
+
   const unitPriceMinor = segmentPriceMinor ?? selectedTrip?.priceMinor ?? 5000;
-  const subtotalMinor = unitPriceMinor * seatsToUse.length;
+  const subtotalMinor = (watchedPassengers ?? []).reduce((sum, p) => {
+    const catPrice = p.ticketCategoryId
+      ? fareByCategoryId.get(p.ticketCategoryId)
+      : undefined;
+    return sum + (catPrice ?? unitPriceMinor);
+  }, 0);
   const serviceFeeMinor = SERVICE_FEE_PER_PAX_MINOR * seatsToUse.length;
   const totalMinor = subtotalMinor + serviceFeeMinor;
+  const showTicketCategoryPicker = ticketCategories.length > 1;
 
   const isMobileMoney = paymentMethod === "mobile_money";
   const tripDeparted = Boolean(
@@ -363,10 +429,11 @@ export default function CheckoutPage({
 
     setSubmitting(true);
     try {
+      const contactPhone = normalizePhone(data.contactPhone);
       const customerPayload = {
         firstName: data.contactFirstName.trim(),
         lastName: data.contactLastName.trim(),
-        phone: data.contactPhone.trim(),
+        phone: contactPhone,
         email: data.contactEmail?.trim() || undefined,
         nationality: "CM",
         preferredLanguage: (locale === "fr" ? "fr" : "en") as "en" | "fr",
@@ -388,19 +455,26 @@ export default function CheckoutPage({
         firstName: p.firstName.trim(),
         lastName: p.lastName.trim(),
         seatNumber: p.seatNumber,
-        phone: p.phone.trim(),
+        phone: normalizePhone(p.phone),
         gender: (p.gender || undefined) as PassengerGender | undefined,
         idDocType: (p.idDocType || undefined) as IdDocType | undefined,
         idDocNumber: p.idDocNumber?.trim() || undefined,
         boardingStopId: routeStopId(boardingStopId),
         alightingStopId: routeStopId(alightingStopId),
         luggageCount: Number.isFinite(p.luggageCount) ? p.luggageCount : 0,
+        ...(p.ticketCategoryId
+          ? { ticketCategoryId: p.ticketCategoryId }
+          : {}),
       }));
 
       const returnUrl =
         typeof window !== "undefined"
           ? `${window.location.origin}/${locale}/booking/${selectedTrip.id}/ticket`
           : undefined;
+
+      const paymentPhone = isMobileMoney
+        ? normalizePhone(data.paymentPhone || data.contactPhone)
+        : undefined;
 
       const response = await createOnlineBooking({
         tripId: selectedTrip.id,
@@ -413,9 +487,7 @@ export default function CheckoutPage({
               payment: {
                 method: paymentMethod,
                 provider: paymentProvider,
-                phoneNumber: isMobileMoney
-                  ? (data.paymentPhone || data.contactPhone).trim()
-                  : undefined,
+                phoneNumber: paymentPhone,
                 returnUrl,
               },
             }
@@ -425,13 +497,24 @@ export default function CheckoutPage({
         notes: data.notes?.trim() || undefined,
       });
 
+      if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
+        toast.error(
+          response.instructions ||
+            "Payment could not be started. Please try again."
+        );
+        return;
+      }
+
       setLatestBookingResponse(response);
-      if (response.checkoutUrl && typeof window !== "undefined") {
-        window.location.href = response.checkoutUrl;
+      if (response.checkoutUrl) {
+        window.location.assign(response.checkoutUrl);
         return;
       }
       toast.success(
-        response.instructions || "Booking created! Check your ticket status."
+        response.instructions ||
+          (checkoutMode === "reserve"
+            ? "Seats held. Complete payment before the hold expires."
+            : "Booking created! Check your ticket status.")
       );
       router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
     } catch (err) {
@@ -546,19 +629,14 @@ export default function CheckoutPage({
         {/* Left: Booking Contact + Per-Seat Passengers + Payment */}
         <div className="space-y-6">
           {/* 1. Primary Booking Contact (customer DTO) */}
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h1 className="font-heading text-lg font-extrabold text-foreground sm:text-xl">
-                  Booking contact
-                </h1>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  We send your QR tickets, SMS updates, and receipts here.
-                </p>
-              </div>
-              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-bold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
-                Step 1 of 3
-              </span>
+          <section className="space-y-4 border-b border-border pb-8">
+            <div>
+              <h1 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
+                Booking contact
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                We send your QR tickets, SMS updates, and receipts here.
+              </p>
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -650,45 +728,40 @@ export default function CheckoutPage({
           </section>
 
           {/* 2. Per-Seat Passenger Details (passengers[] DTO — 1 card per seat) */}
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-heading text-lg font-extrabold text-foreground sm:text-xl">
-                  {t("passengerTitle")} ({fields.length}{" "}
-                  {fields.length === 1 ? "seat" : "seats"})
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Enter each traveler&apos;s full name and phone number for their seat ticket.
-                </p>
-              </div>
-              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-bold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
-                Step 2 of 3
-              </span>
+          <section className="space-y-4 border-b border-border pb-8">
+            <div>
+              <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
+                {t("passengerTitle")} ({fields.length}{" "}
+                {fields.length === 1 ? "seat" : "seats"})
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Enter each traveler&apos;s name, phone, and ticket category for their seat.
+              </p>
             </div>
 
-            <div className="mt-4 space-y-4">
+            <div className="mt-4 space-y-6">
               {fields.map((field, index) => {
                 const isOptOpen = Boolean(expandedOptional[index]);
                 return (
                   <div
                     key={field.id}
-                    className="rounded-xl border border-border bg-background/60 p-4"
+                    className="space-y-3 border-t border-border pt-5 first:border-t-0 first:pt-0"
                   >
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-500 text-xs font-bold text-white">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary-500 text-xs font-medium text-white">
                           <User size={14} weight="bold" aria-hidden="true" />
                         </span>
-                        <span className="text-sm font-bold text-foreground">
+                        <span className="text-sm font-medium text-foreground">
                           Passenger {index + 1}
                         </span>
-                        <span className="tabular-nums rounded-md bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950/70 dark:text-primary-300">
+                        <span className="tabular-nums rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                           Seat {field.seatNumber}
                         </span>
                       </div>
 
                       {index === 0 && (
-                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground">
                           <Checkbox
                             checked={sameAsContact}
                             onCheckedChange={(checked) => {
@@ -701,6 +774,57 @@ export default function CheckoutPage({
                         </label>
                       )}
                     </div>
+
+                    {showTicketCategoryPicker ? (
+                      <FormField
+                        control={control}
+                        name={`passengers.${index}.ticketCategoryId`}
+                        render={({ field: catField }) => (
+                          <FormItem>
+                            <FormLabel>Ticket category</FormLabel>
+                            <Select
+                              value={catField.value || defaultTicketCategoryId}
+                              onValueChange={catField.onChange}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="h-11 rounded-md text-sm">
+                                  <SelectValue placeholder="Select category" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {ticketCategories.map((cat) => (
+                                  <SelectItem key={cat.id} value={cat.id}>
+                                    <span className="inline-flex items-center gap-2">
+                                      <span
+                                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                        style={{ backgroundColor: cat.color }}
+                                        aria-hidden
+                                      />
+                                      {cat.name}
+                                      <span className="tabular-nums text-muted-foreground">
+                                        · {formatXAF(cat.priceMinor, locale)}
+                                      </span>
+                                    </span>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormDescription>
+                              Fare type from the operator — not the bus class.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    ) : ticketCategories.length === 1 ? (
+                      <p className="text-xs text-muted-foreground">
+                        Ticket:{" "}
+                        <span className="font-medium text-foreground">
+                          {ticketCategories[0].name}
+                        </span>{" "}
+                        · {formatXAF(ticketCategories[0].priceMinor, locale)}
+                      </p>
+                    ) : null}
 
                     {index === 0 && sameAsContact ? (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -952,27 +1076,23 @@ export default function CheckoutPage({
           </section>
 
           {/* 3. Payment Method with MoMo / Orange / Visa Images & Payer MoMo Number */}
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-heading text-lg font-extrabold text-foreground sm:text-xl">
-                  {t("paymentTitle")}
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Choose MTN MoMo, Orange Money, or Visa / Mastercard.
-                </p>
-              </div>
-              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-bold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
-                Step 3 of 3
-              </span>
+          <section className="space-y-4">
+            <div>
+              <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
+                {t("paymentTitle")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Choose MTN MoMo, Orange Money, or card. Enter your MoMo number when
+                paying with mobile money.
+              </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-border p-1">
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-md border border-border p-1">
               <button
                 type="button"
                 onClick={() => setCheckoutMode("book")}
                 className={cn(
-                  "rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  "rounded-md px-3 py-2 text-sm font-medium transition-colors",
                   checkoutMode === "book"
                     ? "bg-primary-500 text-white"
                     : "text-muted-foreground hover:text-foreground"
@@ -1137,7 +1257,7 @@ export default function CheckoutPage({
 
         {/* Right: Sticky Price Breakdown & Pay CTA */}
         <aside>
-          <div className="sticky top-24 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="sticky top-24 rounded-md border border-border bg-card p-5">
             <h2 className="font-heading text-base font-bold text-foreground">
               {t("priceBreakdown")}
             </h2>

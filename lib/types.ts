@@ -30,7 +30,16 @@ export type PassengerGender = "male" | "female" | "other" | "unspecified";
 
 export type IdDocType = "national_id" | "passport" | "driver_license" | "other";
 
-export type LayoutSeatType = "window" | "aisle" | "middle" | "driver";
+export type LayoutSeatType =
+  | "window"
+  | "aisle"
+  | "middle"
+  | "driver"
+  | "standard"
+  | "vip"
+  | "front"
+  | "extra_legroom"
+  | string;
 
 export type SortOption = "best" | "cheapest" | "fastest" | "earliest";
 
@@ -188,6 +197,8 @@ export interface OnlineSeatMapResponse {
     string,
     { seatCategory?: string; priceMinor: number; breakdown?: Record<string, unknown> }
   >;
+  /** Org ticket categories with trip fares (not bus class). */
+  ticketCategories?: TripTicketCategory[];
   busClass?: string;
   layout: SeatLayout | null;
   originStation?: {
@@ -219,6 +230,19 @@ export interface OnlinePassengerInput {
   alightingStopId?: string;
   luggageCount?: number;
   specialNeeds?: string;
+  /** Org ticket category (Classic / VIP / Student…) from trip_fare */
+  ticketCategoryId?: string;
+}
+
+/** Org-owned fare product available on a trip (from trip_fare × ticket_category). */
+export interface TripTicketCategory {
+  id: string;
+  name: string;
+  code: string;
+  color: string;
+  sortOrder: number;
+  priceMinor: number;
+  currency: string;
 }
 
 export interface OnlinePaymentInput {

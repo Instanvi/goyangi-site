@@ -34,8 +34,8 @@
     "popularRoutesTitle": "Trajets populaires",
     "popularRoutesSubtitle": "Les axes les plus réservés avec départs VIP et Standard chaque jour",
     "fromPrice": "Dès {price}",
-    "exploreTitle": "Explorer les destinations",
-    "exploreSubtitle": "Choisissez votre ville de départ et découvrez les tarifs les plus bas",
+    "exploreTitle": "Destinations populaires",
+    "exploreSubtitle": "Ces destinations sont prisées par des voyageurs comme vous",
     "departingFrom": "Au départ de",
     "viewTrips": "Voir les trajets",
     "operatorsTitle": "Agences partenaires vérifiées",
@@ -192,7 +192,10 @@
     "processing": "Traitement du paiement...",
     "trustSecure": "Paiement sécurisé 256-bit",
     "trustInstant": "E-billet QR instantané",
-    "trustSupport": "Support Cameroun 24/7"
+    "trustSupport": "Support Cameroun 24/7",
+    "stepCheckout": "Paiement",
+    "ticketCategory": "Catégorie de billet",
+    "ticketCategoryHint": "Type de tarif de l’opérateur — pas la classe du bus."
   },
   "ticket": {
     "successTitle": "Réservation confirmée !",

@@ -236,7 +236,7 @@ export function SearchCard({
         <div className="text-sm font-semibold text-foreground">
           {t("passengers")}
         </div>
-        <div className="text-xs text-primary-900/55 dark:text-primary-100/55">
+        <div className="text-xs text-muted-foreground">
           Max 6 per booking
         </div>
       </div>
@@ -281,7 +281,7 @@ export function SearchCard({
       <form
         onSubmit={handleSubmit(onValid, onInvalid)}
         className={cn(
-          "relative w-full rounded-xl border border-border bg-card text-card-foreground",
+          "relative w-full rounded-md bg-card text-card-foreground",
           isCompact ? "p-2.5 shadow-xs" : "p-4 pb-4 shadow-lg md:px-6 md:pt-4"
         )}
         noValidate
@@ -337,7 +337,7 @@ export function SearchCard({
                     <Users
                       size={15}
                       weight="regular"
-                      className="text-primary-800/55 dark:text-primary-100/55"
+                      className="text-muted-foreground"
                     />
                     <span className="tabular-nums">
                       {pax === 1
@@ -347,7 +347,7 @@ export function SearchCard({
                     <CaretDown
                       size={12}
                       weight="bold"
-                      className="text-primary-800/45 dark:text-primary-100/45"
+                      className="text-muted-foreground"
                     />
                   </Button>
                 </DropdownMenuTrigger>
@@ -370,7 +370,7 @@ export function SearchCard({
                   <Users
                     size={15}
                     weight="regular"
-                    className="text-primary-800/55 dark:text-primary-100/55"
+                    className="text-muted-foreground"
                   />
                   <span className="tabular-nums">
                     {pax === 1
@@ -380,7 +380,7 @@ export function SearchCard({
                   <CaretDown
                     size={12}
                     weight="bold"
-                    className="text-primary-800/45 dark:text-primary-100/45"
+                    className="text-muted-foreground"
                   />
                 </Button>
                 <Drawer.Root open={paxOpen} onOpenChange={setPaxOpen}>
@@ -458,7 +458,7 @@ export function SearchCard({
                 prefersReducedMotion ? undefined : { rotate: swapCount * 180 }
               }
               transition={{ duration: 0.2 }}
-              className="absolute left-1/2 top-1/2 z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-primary-600 shadow-xs transition-colors hover:border-primary-300 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-950/60"
+              className="absolute left-1/2 top-1/2 z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:bg-muted"
             >
               <ArrowsLeftRight size={14} weight="bold" aria-hidden="true" />
             </motion.button>
@@ -545,21 +545,19 @@ export function SearchCard({
                     }
                     setReturnPickerOpen(true);
                   }}
-                  className={cn(
-                    "flex h-full w-full items-center gap-2.5 rounded-lg border border-dashed border-border bg-background/60 px-3 py-2 text-left transition-colors hover:border-primary-400 hover:bg-primary-50/40 dark:hover:bg-primary-950/30"
-                  )}
+                  className="flex h-full w-full items-center gap-2.5 rounded-md border border-dashed border-border bg-background/60 px-3 py-2 text-left transition-colors hover:bg-muted/50"
                 >
                   <CalendarBlank
                     size={18}
                     weight="regular"
-                    className="shrink-0 text-neutral-500"
+                    className="shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
+                    <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
                       {t("returnDate")}
                     </div>
-                    <div className="truncate text-sm font-semibold leading-tight text-primary-600 dark:text-primary-400">
+                    <div className="truncate text-sm font-medium leading-tight text-foreground">
                       + Add return
                     </div>
                   </div>
@@ -597,7 +595,7 @@ export function SearchCard({
                           `/${locale}/search?from=${s.from}&to=${s.to}&date=${s.date}&pax=${s.pax}`
                         )
                       }
-                      className="shrink-0 rounded-md border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary-300 hover:bg-primary-50 dark:hover:bg-primary-950/60"
+                      className="shrink-0 rounded-md border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                     >
                       {s.fromName} → {s.toName}
                     </button>

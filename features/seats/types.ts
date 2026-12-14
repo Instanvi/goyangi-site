@@ -3,6 +3,7 @@ export type {
   LayoutSeatType,
   OnlineSeatMapResponse,
   SeatLayout,
+  TripTicketCategory,
 } from "@/lib/types";
 
 export interface SeatPriceBreakdown {
@@ -27,6 +28,7 @@ export interface LiveSeatMap {
   /** POS counter leases — not selectable */
   leasedSeats: string[];
   seatPrices?: Record<string, SeatPriceBreakdown>;
+  ticketCategories?: import("@/lib/types").TripTicketCategory[];
   layout: import("@/lib/types").SeatLayout | null;
   originStation?: {
     operatingStatus?: "active" | "closed" | "inactive";

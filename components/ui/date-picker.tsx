@@ -95,9 +95,9 @@ export function DatePicker({
         if (!isDesktop) setOpen(true);
       }}
       className={cn(
-        "flex h-[52px] w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2 text-left transition-colors hover:border-primary-400 disabled:cursor-not-allowed disabled:opacity-50 md:h-12",
+        "flex h-[52px] w-full items-center gap-2.5 rounded-md border bg-background px-3 py-2 text-left transition-colors hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 md:h-12",
         open
-          ? "border-primary-500 ring-2 ring-inset ring-primary-500/20"
+          ? "border-ring ring-2 ring-inset ring-ring/20"
           : "border-border",
         compact && "h-11 md:h-11",
         !value && "text-neutral-500",
@@ -107,18 +107,18 @@ export function DatePicker({
       <CalendarBlank
         size={18}
         weight="duotone"
-        className="shrink-0 text-primary-500"
+        className="shrink-0 text-muted-foreground"
         aria-hidden="true"
       />
       <div className="min-w-0 flex-1">
         {label ? (
-          <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
+          <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
             {label}
           </div>
         ) : null}
         <div
           className={cn(
-            "truncate text-sm font-semibold leading-tight",
+            "truncate text-sm font-medium leading-tight",
             value ? "tabular-nums text-foreground" : "text-neutral-500"
           )}
         >

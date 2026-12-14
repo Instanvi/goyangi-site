@@ -140,7 +140,7 @@ export default function TicketPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
-      <BookingStepper currentStep={5} />
+      <BookingStepper currentStep={4} />
 
       {/* Success / Pending Header */}
       <div className="mb-6 text-center">
@@ -151,7 +151,7 @@ export default function TicketPage() {
             <CheckCircle size={34} weight="fill" />
           )}
         </div>
-        <h1 className="mt-3 font-heading text-2xl font-extrabold text-foreground sm:text-3xl">
+        <h1 className="mt-3 font-heading text-2xl font-medium text-foreground sm:text-3xl">
           {t("successTitle")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -164,19 +164,19 @@ export default function TicketPage() {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
-        className="overflow-hidden rounded-3xl border border-border bg-card shadow-lg"
+        className="overflow-hidden rounded-md border border-border bg-card"
       >
         {/* Top Brand Strip */}
         <div className="flex items-center justify-between bg-primary-500 px-6 py-4 text-white">
           <div className="flex items-center gap-2">
             <BrandMark onBrand className="h-7 w-7" />
-            <span className="font-heading text-lg font-extrabold">Goyanki</span>
+            <span className="font-heading text-lg font-medium">Goyanki</span>
           </div>
           <div className="text-right">
             <div className="text-[11px] uppercase tracking-wider text-primary-100">
               {t("bookingCode")}
             </div>
-            <div className="tabular-nums font-heading text-lg font-extrabold">
+            <div className="tabular-nums font-heading text-lg font-medium">
               {booking.reference}
             </div>
           </div>

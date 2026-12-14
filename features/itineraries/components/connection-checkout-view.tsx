@@ -25,6 +25,7 @@ import {
   formatXAF,
   generateIdempotencyKey,
   isValidPhone,
+  normalizePhone,
 } from "@/lib/utils";
 
 const schema = z.object({
@@ -87,18 +88,19 @@ export default function ConnectionCheckoutPage() {
   const onSubmit = form.handleSubmit(async (data) => {
     if (!leg1 || !leg2) return;
 
+    const phone = normalizePhone(data.phone);
     const buildPassengers = (seats: string[]) =>
       seats.slice(0, pax).map((seatNumber) => ({
         firstName: data.firstName.trim(),
         lastName: data.lastName.trim(),
-        phone: data.phone.trim(),
+        phone,
         seatNumber,
       }));
 
     const customerPayload = {
       firstName: data.firstName.trim(),
       lastName: data.lastName.trim(),
-      phone: data.phone.trim(),
+      phone,
       email: data.email?.trim() || undefined,
       preferredLanguage: locale.startsWith("fr") ? "fr" : "en",
     };
@@ -133,16 +135,24 @@ export default function ConnectionCheckoutPage() {
               payment: {
                 method: paymentMethod,
                 provider: paymentProvider,
-                phoneNumber: data.phone.trim(),
+                phoneNumber: phone,
                 returnUrl,
               },
             }
           : {}),
       });
 
+      if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
+        toast.error(
+          response.instructions ||
+            "Payment could not be started. Please try again."
+        );
+        return;
+      }
+
       setLatestItineraryResponse(response);
-      if (response.checkoutUrl && typeof window !== "undefined") {
-        window.location.href = response.checkoutUrl;
+      if (response.checkoutUrl) {
+        window.location.assign(response.checkoutUrl);
         return;
       }
       toast.success(
@@ -150,7 +160,7 @@ export default function ConnectionCheckoutPage() {
           `Itinerary ${response.itinerary.reference} created`
       );
       router.push(
-        `/${locale}/manage?ref=${encodeURIComponent(response.itinerary.reference)}&contact=${encodeURIComponent(data.phone.trim())}`
+        `/${locale}/manage?ref=${encodeURIComponent(response.itinerary.reference)}&contact=${encodeURIComponent(phone)}`
       );
     } catch (err) {
       toast.error(
