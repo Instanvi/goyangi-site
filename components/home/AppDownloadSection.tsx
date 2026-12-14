@@ -42,7 +42,7 @@ export function AppDownloadSection({
     "inline-flex min-h-[44px] items-center gap-2.5 rounded-md bg-neutral-900 px-3.5 py-2 text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100";
 
   return (
-    <section className="bg-primary-50 py-14 dark:bg-primary-950/35">
+    <section className="bg-primary-50 py-20 dark:bg-primary-950/35 sm:py-24">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:px-8">
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}

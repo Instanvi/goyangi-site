@@ -71,7 +71,7 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
   const tiles = destinations.slice(0, 6);
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+    <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h2 className="font-heading text-xl font-medium tracking-tight text-foreground sm:text-2xl">

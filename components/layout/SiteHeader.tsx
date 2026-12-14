@@ -70,7 +70,7 @@ export function SiteHeader() {
                   "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                   isActive
                     ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
-                    : "text-neutral-600 hover:bg-neutral-100 hover:text-foreground dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    : "text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800"
                 )}
               >
                 {item.label}

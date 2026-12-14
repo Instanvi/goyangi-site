@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CalendarCheck,
   Seat,
-  Star,
   Wallet,
   WhatsappLogo,
 } from "@phosphor-icons/react/dist/ssr";
@@ -17,6 +16,7 @@ import {
 import { SearchCard } from "@/components/search/SearchCard";
 import { ExploreDestinations } from "@/components/home/ExploreDestinations";
 import { AppDownloadSection } from "@/components/home/AppDownloadSection";
+import { ReviewsCarousel } from "@/components/home/ReviewsCarousel";
 import { OperatorLogo } from "@/components/operators/OperatorLogo";
 import { BrandMark } from "@/components/brand/BrandMark";
 import type { City, Operator, PopularRoute } from "@/lib/types";
@@ -101,7 +101,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="relative z-10 mx-auto -mt-12 w-full max-w-6xl px-4 pb-10 sm:-mt-14 sm:px-6 sm:pb-12 lg:px-8">
+      <section className="relative z-10 mx-auto -mt-12 w-full max-w-6xl px-4 pb-14 sm:-mt-14 sm:px-6 sm:pb-16 lg:px-8">
         <div className="min-h-[168px] sm:min-h-[152px]">
           <SearchCard cities={cities} />
         </div>
@@ -109,7 +109,7 @@ export default async function HomePage({
 
       <section
         id="popular-routes"
-        className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8"
+        className="mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8"
       >
         <h2 className="font-heading text-xl font-medium tracking-tight text-foreground sm:text-2xl">
           {t("popularRoutesTitle")}
@@ -156,7 +156,7 @@ export default async function HomePage({
 
       <ExploreDestinations cities={cities} />
 
-      <section id="operators" className="py-14">
+      <section id="operators" className="py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
             {t("operatorsTitle")}
@@ -182,7 +182,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
         <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
           {t("whyTitle")}
         </h2>
@@ -226,38 +226,18 @@ export default async function HomePage({
         playStoreSub={t("playStoreSub")}
       />
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-14 pb-16 sm:px-6 lg:px-8">
-        <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
-          {t("reviewsTitle")}
-        </h2>
-        <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-          {t("reviewsSubtitle")}
-        </p>
+      <section className="mx-auto w-full max-w-6xl px-4 py-20 pb-24 sm:px-6 sm:py-24 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
+            {t("reviewsTitle")}
+          </h2>
+          <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+            {t("reviewsSubtitle")}
+          </p>
+        </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
-          {reviews.map((rev) => (
-            <blockquote
-              key={rev.name}
-              className="flex flex-col rounded-md border border-border px-5 py-5"
-            >
-              <div className="flex items-center gap-0.5 text-amber-500">
-                {Array.from({ length: rev.rating }).map((_, i) => (
-                  <Star key={i} size={14} weight="fill" aria-hidden="true" />
-                ))}
-              </div>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-foreground">
-                &ldquo;{rev.text}&rdquo;
-              </p>
-              <footer className="mt-5 border-t border-border pt-4 text-xs">
-                <cite className="not-italic font-medium text-foreground">
-                  {rev.name}
-                </cite>
-                <span className="mt-0.5 block text-neutral-500 dark:text-neutral-400">
-                  {rev.route}
-                </span>
-              </footer>
-            </blockquote>
-          ))}
+        <div className="mt-8">
+          <ReviewsCarousel reviews={reviews} />
         </div>
       </section>
     </main>
