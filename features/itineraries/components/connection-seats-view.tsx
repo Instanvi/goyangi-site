@@ -5,6 +5,7 @@ import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
+import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
 import { Button } from "@/components/ui/button";
 import { useBookingStore } from "@/store/booking";
 import { cn, formatTime, formatXAF } from "@/lib/utils";
@@ -34,9 +35,11 @@ export default function ConnectionSeatsPage() {
     leg1Seats,
     leg2Seats,
     passengerCount,
+    checkoutMode,
     setActiveConnectionLeg,
     toggleConnectionSeat,
     setPassengerCount,
+    setCheckoutMode,
     startHoldTimer,
   } = useBookingStore();
 
@@ -83,7 +86,7 @@ export default function ConnectionSeatsPage() {
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-border p-1">
-        {([1, 2] as const).map((legNum) => {
+        {CONNECTION_LEG_NUMBERS.map((legNum) => {
           const item = selectedConnection.legs.find(
             (l) => l.legSequence === legNum
           );
@@ -136,33 +139,68 @@ export default function ConnectionSeatsPage() {
         )}
       </div>
 
-      <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-lg">
-        <div>
-          <div className="text-xs text-muted-foreground">
-            {formatXAF(selectedConnection.grandTotalMinor)}
-          </div>
-          <div className="text-sm font-semibold text-foreground">
-            {leg1Ready && leg2Ready
-              ? `${leg1Seats.join(", ")} → ${leg2Seats.join(", ")}`
-              : t("selectMore", {
-                  remaining:
-                    Math.max(0, targetPax - leg1Seats.length) +
-                    Math.max(0, targetPax - leg2Seats.length),
-                })}
-          </div>
+      <div className="sticky bottom-4 mt-6 space-y-3 rounded-2xl border border-border bg-card p-4 shadow-lg">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-border p-1">
+          <button
+            type="button"
+            onClick={() => setCheckoutMode("book")}
+            className={cn(
+              "rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors",
+              checkoutMode === "book"
+                ? "bg-primary-500 text-white"
+                : "text-primary-900/60 hover:text-foreground dark:text-primary-100/60"
+            )}
+          >
+            {t("modePayNow")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCheckoutMode("reserve")}
+            className={cn(
+              "rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors",
+              checkoutMode === "reserve"
+                ? "bg-primary-500 text-white"
+                : "text-primary-900/60 hover:text-foreground dark:text-primary-100/60"
+            )}
+          >
+            {t("modeHold")}
+          </button>
         </div>
-        <Button
-          type="button"
-          disabled={!canContinue}
-          onClick={() => {
-            if (!canContinue) return;
-            startHoldTimer(15);
-            router.push(`/${locale}/booking/connection/checkout`);
-          }}
-        >
-          {t("continue")}
-          <ArrowRight size={16} />
-        </Button>
+        <p className="text-[11px] leading-snug text-primary-900/55 dark:text-primary-100/55">
+          {checkoutMode === "book" ? t("modeHintPay") : t("modeHintHold")}
+        </p>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs text-primary-900/60 dark:text-primary-100/60">
+              {formatXAF(selectedConnection.grandTotalMinor)}
+            </div>
+            <div className="text-sm font-semibold text-foreground">
+              {leg1Ready && leg2Ready
+                ? `${leg1Seats.join(", ")} → ${leg2Seats.join(", ")}`
+                : t("selectMore", {
+                    remaining:
+                      Math.max(0, targetPax - leg1Seats.length) +
+                      Math.max(0, targetPax - leg2Seats.length),
+                  })}
+            </div>
+          </div>
+          <Button
+            type="button"
+            disabled={!canContinue}
+            onClick={() => {
+              if (!canContinue) return;
+              startHoldTimer(15);
+              router.push(`/${locale}/booking/connection/checkout`);
+            }}
+          >
+            {canContinue
+              ? checkoutMode === "book"
+                ? t("continuePay")
+                : t("continueHold")
+              : t("continue")}
+            <ArrowRight size={16} />
+          </Button>
+        </div>
       </div>
     </main>
   );

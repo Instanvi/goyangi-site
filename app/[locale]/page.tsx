@@ -102,18 +102,18 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="relative z-10 mx-auto -mt-12 w-full max-w-6xl px-4 sm:-mt-14 sm:px-6 lg:px-8">
+      <section className="relative z-10 mx-auto -mt-12 w-full max-w-6xl px-4 pb-7 sm:-mt-14 sm:px-6 sm:pb-9 lg:px-8">
         <SearchCard cities={cities} />
       </section>
 
       <section
         id="popular-routes"
-        className="mx-auto w-full max-w-6xl px-4 pt-14 sm:px-6 lg:px-8"
+        className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 sm:pt-12 lg:px-8"
       >
         <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           {t("popularRoutesTitle")}
         </h2>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
+        <p className="mt-2 max-w-xl text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
           {t("popularRoutesSubtitle")}
         </p>
 
@@ -128,7 +128,7 @@ export default async function HomePage({
                 <div className="font-heading text-base font-bold text-foreground group-hover:text-primary-600 sm:text-lg dark:group-hover:text-primary-400">
                   {route.fromCityName} → {route.toCityName}
                 </div>
-                <div className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                <div className="mt-1 text-xs text-primary-900/60 sm:text-sm dark:text-primary-100/60">
                   {route.durationMinutes > 0
                     ? `${formatDuration(route.durationMinutes, locale)} · `
                     : ""}
@@ -163,7 +163,7 @@ export default async function HomePage({
           <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
             {t("operatorsTitle")}
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
+          <p className="mt-2 max-w-xl text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
             {t("operatorsSubtitle")}
           </p>
 
@@ -188,7 +188,7 @@ export default async function HomePage({
         <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
           {t("whyTitle")}
         </h2>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
+        <p className="mt-2 max-w-xl text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
           {t("whySubtitle")}
         </p>
 
@@ -206,7 +206,7 @@ export default async function HomePage({
                 <h3 className="mt-3 font-heading text-base font-bold text-foreground">
                   {item.title}
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-sm leading-relaxed text-primary-900/65 dark:text-primary-100/65">
                   {item.desc}
                 </p>
               </div>
@@ -230,7 +230,7 @@ export default async function HomePage({
         <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
           {t("reviewsTitle")}
         </h2>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+        <p className="mt-2 text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
           {t("reviewsSubtitle")}
         </p>
 
@@ -249,7 +249,9 @@ export default async function HomePage({
                 <cite className="not-italic font-bold text-foreground">
                   {rev.name}
                 </cite>
-                <span className="ml-2 text-muted-foreground">{rev.route}</span>
+                <span className="ml-2 text-primary-900/55 dark:text-primary-100/55">
+                  {rev.route}
+                </span>
               </footer>
             </blockquote>
           ))}
@@ -262,7 +264,7 @@ export default async function HomePage({
             <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
               {t("whatsappCtaTitle")}
             </h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">
+            <p className="mt-1.5 text-sm text-primary-900/65 dark:text-primary-100/65">
               {t("whatsappCtaSubtitle")}
             </p>
           </div>

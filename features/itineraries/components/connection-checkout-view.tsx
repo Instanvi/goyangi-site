@@ -8,9 +8,16 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { useCreateItinerary } from "@/features/itineraries/hooks/use-itineraries";
 import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { useBookingStore } from "@/store/booking";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
 import {
@@ -21,10 +28,10 @@ import {
 } from "@/lib/utils";
 
 const schema = z.object({
-  firstName: z.string().min(2),
-  lastName: z.string().min(2),
+  firstName: z.string().min(2, "Enter first name"),
+  lastName: z.string().min(2, "Enter last name"),
   phone: z.string().refine(isValidPhone, "Enter a valid phone number"),
-  email: z.string().email().optional().or(z.literal("")),
+  email: z.string().email("Invalid email").optional().or(z.literal("")),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -164,77 +171,117 @@ export default function ConnectionCheckoutPage() {
         {formatXAF(selectedConnection.grandTotalMinor)}
       </p>
 
-      <form
-        className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-5"
-        onSubmit={(e) => void onSubmit(e)}
-      >
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-border p-1">
-          <button
-            type="button"
-            onClick={() => setCheckoutMode("book")}
-            className={cn(
-              "rounded-lg px-3 py-2 text-sm font-semibold",
-              checkoutMode === "book"
-                ? "bg-primary-500 text-white"
-                : "text-muted-foreground"
-            )}
-          >
-            {t("modePayNow")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setCheckoutMode("reserve")}
-            className={cn(
-              "rounded-lg px-3 py-2 text-sm font-semibold",
-              checkoutMode === "reserve"
-                ? "bg-primary-500 text-white"
-                : "text-muted-foreground"
-            )}
-          >
-            {t("modeHold")}
-          </button>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="firstName">{t("fullName")}</Label>
-            <Input id="firstName" className="mt-1.5 h-11" {...form.register("firstName")} />
+      <Form {...form}>
+        <form
+          className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-5"
+          onSubmit={(e) => void onSubmit(e)}
+          noValidate
+        >
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-border p-1">
+            <button
+              type="button"
+              onClick={() => setCheckoutMode("book")}
+              className={cn(
+                "rounded-lg px-3 py-2 text-sm font-semibold",
+                checkoutMode === "book"
+                  ? "bg-primary-500 text-white"
+                  : "text-muted-foreground"
+              )}
+            >
+              {t("modePayNow")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCheckoutMode("reserve")}
+              className={cn(
+                "rounded-lg px-3 py-2 text-sm font-semibold",
+                checkoutMode === "reserve"
+                  ? "bg-primary-500 text-white"
+                  : "text-muted-foreground"
+              )}
+            >
+              {t("modeHold")}
+            </button>
           </div>
-          <div>
-            <Label htmlFor="lastName">Last name</Label>
-            <Input id="lastName" className="mt-1.5 h-11" {...form.register("lastName")} />
-          </div>
-        </div>
 
-        <div>
-          <Label>{t("phone")}</Label>
-          <CheckoutPhoneField
-            className="mt-1.5"
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="firstName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("fullName")}</FormLabel>
+                  <FormControl>
+                    <Input className="h-11" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="lastName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Last name</FormLabel>
+                  <FormControl>
+                    <Input className="h-11" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
             control={form.control}
             name="phone"
-            id="connectionPhone"
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>{t("phone")}</FormLabel>
+                <FormControl>
+                  <PhoneInput
+                    id="connectionPhone"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={Boolean(fieldState.error)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
 
-        <div>
-          <Label htmlFor="email">Email (optional)</Label>
-          <Input id="email" type="email" className="mt-1.5 h-11" {...form.register("email")} />
-        </div>
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email (optional)</FormLabel>
+                <FormControl>
+                  <Input type="email" className="h-11" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-        <Button
-          type="submit"
-          className="w-full"
-          loading={createItinerary.isPending}
-        >
-          {checkoutMode === "book"
-            ? t("payNow", {
-                amount: formatXAF(selectedConnection.grandTotalMinor),
-              })
-            : t("holdNow", {
-                amount: formatXAF(selectedConnection.grandTotalMinor),
-              })}
-        </Button>
-      </form>
+          <Button
+            type="submit"
+            className="w-full"
+            loading={createItinerary.isPending}
+          >
+            {checkoutMode === "book"
+              ? t("payNow", {
+                  amount: formatXAF(selectedConnection.grandTotalMinor),
+                })
+              : t("holdNow", {
+                  amount: formatXAF(selectedConnection.grandTotalMinor),
+                })}
+          </Button>
+        </form>
+      </Form>
     </main>
   );
 }

@@ -6,12 +6,20 @@ import { useLocale } from "next-intl";
 import { useQueries } from "@tanstack/react-query";
 import { ArrowRight, Bus, Clock, MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { getExploreDestinations } from "@/lib/api/trips";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   DIRECTORY_QUERY_GC_MS,
   DIRECTORY_QUERY_STALE_MS,
 } from "@/lib/cache/query-defaults";
 import type { City } from "@/lib/types";
-import { cn, formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
+import { formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
 
 interface RoutesDirectoryProps {
   cities: City[];
@@ -76,47 +84,31 @@ export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
     <div>
       {/* Controls Bar */}
       <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSelectedFrom("all")}
-            className={cn(
-              "min-h-[34px] rounded-md px-3 py-1 text-xs font-semibold transition-colors",
-              selectedFrom === "all"
-                ? "bg-primary-500 text-white"
-                : "border border-border bg-background text-foreground hover:bg-muted"
-            )}
-          >
-            All cities
-          </button>
-          {cities.slice(0, 5).map((city) => (
-            <button
-              key={city.id}
-              type="button"
-              onClick={() => setSelectedFrom(city.id)}
-              className={cn(
-                "min-h-[34px] rounded-md px-3 py-1 text-xs font-semibold transition-colors",
-                selectedFrom === city.id
-                  ? "bg-primary-500 text-white"
-                  : "border border-border bg-background text-foreground hover:bg-muted"
-              )}
-            >
-              From {city.name}
-            </button>
-          ))}
-        </div>
+        <Select value={selectedFrom} onValueChange={setSelectedFrom}>
+          <SelectTrigger className="h-10 w-full rounded-lg sm:w-56">
+            <SelectValue placeholder="All cities" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All cities</SelectItem>
+            {cities.slice(0, 8).map((city) => (
+              <SelectItem key={city.id} value={city.id}>
+                From {city.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         <div className="relative w-full sm:w-64">
           <MagnifyingGlass
             size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
           />
-          <input
+          <Input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter by city or region..."
-            className="min-h-[38px] w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-primary-500"
+            className="min-h-[38px] rounded-lg pl-9 text-sm"
           />
         </div>
       </div>

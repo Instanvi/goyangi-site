@@ -24,6 +24,17 @@ import {
 } from "@/features/itineraries/api/itineraries.service";
 import type { ItineraryDetail } from "@/features/itineraries/types";
 import { useBookingStore } from "@/store/booking";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { OnlineBookingDetail } from "@/lib/types";
 import { cn, formatDate, formatTime, formatXAF, isValidEmail, isValidPhone } from "@/lib/utils";
 
@@ -195,66 +206,67 @@ export default function ManageBookingPage() {
         <p className="mt-1.5 text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
 
-      <form
-        onSubmit={onLookup}
-        className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
-        noValidate
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="bookingReference"
-              className="mb-1.5 block text-sm font-semibold text-foreground"
-            >
-              {t("codeLabel")}
-            </label>
-            <input
-              id="bookingReference"
-              type="text"
-              {...form.register("reference")}
-              placeholder="e.g. BK-XXXXXX"
-              className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base uppercase text-foreground outline-none focus:border-primary-500"
+      <Form {...form}>
+        <form
+          onSubmit={onLookup}
+          className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+          noValidate
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="reference"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="font-semibold">{t("codeLabel")}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="text"
+                      placeholder="e.g. BK-XXXXXX"
+                      className="min-h-[48px] uppercase"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            {form.formState.errors.reference && (
-              <p className="mt-1 text-xs font-medium text-red-600">
-                {form.formState.errors.reference.message}
-              </p>
-            )}
+
+            <FormField
+              control={form.control}
+              name="contact"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="font-semibold">
+                    Phone number or email
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="text"
+                      placeholder="+237677123456 or marie@example.com"
+                      className="min-h-[48px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
 
-          <div>
-            <label
-              htmlFor="bookingContact"
-              className="mb-1.5 block text-sm font-semibold text-foreground"
+          <div className="mt-4 flex justify-end">
+            <Button
+              type="submit"
+              disabled={loading}
+              loading={loading}
+              className="min-h-[48px] w-full sm:w-auto"
             >
-              Phone number or email
-            </label>
-            <input
-              id="bookingContact"
-              type="text"
-              {...form.register("contact")}
-              placeholder="+237677123456 or marie@example.com"
-              className="min-h-[48px] w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground outline-none focus:border-primary-500"
-            />
-            {form.formState.errors.contact && (
-              <p className="mt-1 text-xs font-medium text-red-600">
-                {form.formState.errors.contact.message}
-              </p>
-            )}
+              <MagnifyingGlass size={18} weight="bold" />
+              <span>{t("lookupCta")}</span>
+            </Button>
           </div>
-        </div>
-
-        <div className="mt-4 flex justify-end">
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-6 text-sm font-semibold text-white hover:bg-primary-600 sm:w-auto disabled:opacity-60"
-          >
-            <MagnifyingGlass size={18} weight="bold" />
-            <span>{t("lookupCta")}</span>
-          </button>
-        </div>
-      </form>
+        </form>
+      </Form>
 
       {notFound && (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
@@ -316,15 +328,17 @@ export default function ManageBookingPage() {
             </span>
             {(resolvedItinerary.status === "confirmed" ||
               resolvedItinerary.status === "pending") && (
-              <button
+              <Button
                 type="button"
+                variant="destructive"
+                size="sm"
                 disabled={cancelling}
+                loading={cancelling}
                 onClick={() => void handleCancel()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
               >
                 <XCircle size={14} />
                 {t("cancelCta")}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -388,45 +402,47 @@ export default function ManageBookingPage() {
 
           {(resolvedBooking.status === "confirmed" ||
             resolvedBooking.status === "pending") && (
-            <div className="mt-4 border-t border-border pt-4">
-              <label
+            <div className="mt-4 space-y-1.5 border-t border-border pt-4">
+              <Label
                 htmlFor="cancelReason"
-                className="mb-1 block text-xs font-semibold text-muted-foreground"
+                className="text-xs text-muted-foreground"
               >
                 Cancellation reason (optional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="cancelReason"
                 type="text"
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="e.g. Change of travel plans"
-                className="min-h-[42px] w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary-500"
+                className="min-h-[42px] text-sm"
               />
             </div>
           )}
 
           <div className="mt-5 flex flex-wrap gap-2.5 border-t border-border pt-4">
-            <button
+            <Button
               type="button"
               onClick={() => handleViewTicket(resolvedBooking)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white hover:bg-primary-600"
+              className="min-h-[44px]"
             >
               <QrCode size={16} weight="bold" />
               {t("viewTicket")}
-            </button>
+            </Button>
 
             {(resolvedBooking.status === "confirmed" ||
               resolvedBooking.status === "pending") && (
-              <button
+              <Button
                 type="button"
+                variant="destructive"
                 disabled={cancelling}
+                loading={cancelling}
                 onClick={() => void handleCancel()}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+                className="min-h-[44px]"
               >
                 <XCircle size={16} />
                 {t("cancel")}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -454,13 +470,14 @@ export default function ManageBookingPage() {
                     · Seats {b.tickets.map((tk) => tk.seatNumber).join(", ")}
                   </div>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => handleViewTicket(b)}
-                  className="min-h-[40px] rounded-xl border border-border px-3.5 text-xs font-semibold text-primary-600 hover:bg-primary-50 dark:text-primary-400"
                 >
                   {t("viewTicket")}
-                </button>
+                </Button>
               </div>
             ))}
           </div>

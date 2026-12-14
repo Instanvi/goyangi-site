@@ -24,8 +24,25 @@ import {
   useSegmentSearch,
   useTripConnections,
 } from "@/features/trips/hooks/use-trips";
+import {
+  BUS_CLASS_OPTIONS,
+  DEPARTURE_PERIODS,
+  FILTER_AMENITIES,
+  SORT_LABEL_KEYS,
+  SORT_OPTIONS,
+  isSortOption,
+} from "@/features/trips/constants";
 import type { TripConnection } from "@/features/trips/types";
 import { useBookingStore } from "@/store/booking";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type {
   Amenity,
   BusClass,
@@ -265,23 +282,25 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
       <div>
         <h3 className="text-xs font-bold text-foreground">{t("operator")}</h3>
         <div className="mt-2 space-y-1.5">
-          {operators.map((op) => (
-            <label
-              key={op.id}
-              className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <input
-                type="checkbox"
-                checked={
-                  selectedOperators.includes(op.id) ||
-                  selectedOperators.includes(op.slug)
-                }
-                onChange={() => toggleItem(selectedOperators, op.id, setSelectedOperators)}
-                className="h-4 w-4 rounded border-border accent-primary-500"
-              />
-              <span>{op.name}</span>
-            </label>
-          ))}
+          {operators.map((op) => {
+            const checked =
+              selectedOperators.includes(op.id) ||
+              selectedOperators.includes(op.slug);
+            return (
+              <Label
+                key={op.id}
+                className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
+              >
+                <Checkbox
+                  checked={checked}
+                  onCheckedChange={() =>
+                    toggleItem(selectedOperators, op.id, setSelectedOperators)
+                  }
+                />
+                <span>{op.name}</span>
+              </Label>
+            );
+          })}
         </div>
       </div>
 
@@ -289,13 +308,15 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
       <div className="border-t border-border pt-4">
         <h3 className="text-xs font-bold text-foreground">{t("departureTime")}</h3>
         <div className="mt-2 space-y-1.5">
-          {(["morning", "afternoon", "evening"] as DeparturePeriod[]).map((p) => {
-            const active = selectedPeriods.includes(p);
+          {DEPARTURE_PERIODS.map((period) => {
+            const active = selectedPeriods.includes(period);
             return (
               <button
-                key={p}
+                key={period}
                 type="button"
-                onClick={() => toggleItem(selectedPeriods, p, setSelectedPeriods)}
+                onClick={() =>
+                  toggleItem(selectedPeriods, period, setSelectedPeriods)
+                }
                 className={cn(
                   "flex min-h-[36px] w-full items-center justify-between rounded-lg border px-3 text-left text-xs font-medium transition-colors",
                   active
@@ -303,7 +324,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
                     : "border-border bg-background text-muted-foreground hover:text-foreground"
                 )}
               >
-                <span>{t(p)}</span>
+                <span>{t(period)}</span>
               </button>
             );
           })}
@@ -314,26 +335,19 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
       <div className="border-t border-border pt-4">
         <h3 className="text-xs font-bold text-foreground">{t("busClass")}</h3>
         <div className="mt-2 space-y-1.5">
-          {(
-            [
-              { value: "standard", label: "Standard" },
-              { value: "vip", label: "VIP" },
-            ] as { value: BusClass; label: string }[]
-          ).map((cls) => (
-            <label
+          {BUS_CLASS_OPTIONS.map((cls) => (
+            <Label
               key={cls.value}
-              className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground"
+              className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={selectedClasses.includes(cls.value)}
-                onChange={() =>
+                onCheckedChange={() =>
                   toggleItem(selectedClasses, cls.value, setSelectedClasses)
                 }
-                className="h-4 w-4 rounded border-border accent-primary-500"
               />
               <span>{cls.label}</span>
-            </label>
+            </Label>
           ))}
         </div>
       </div>
@@ -361,19 +375,21 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
       <div className="border-t border-border pt-4">
         <h3 className="text-xs font-bold text-foreground">{t("amenities")}</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {(["ac", "wifi", "usb", "toilet", "reclining"] as Amenity[]).map((a) => (
+          {FILTER_AMENITIES.map((amenity) => (
             <button
-              key={a}
+              key={amenity}
               type="button"
-              onClick={() => toggleItem(selectedAmenities, a, setSelectedAmenities)}
+              onClick={() =>
+                toggleItem(selectedAmenities, amenity, setSelectedAmenities)
+              }
               className={cn(
                 "min-h-[32px] rounded-md border px-2.5 text-xs font-semibold uppercase transition-colors",
-                selectedAmenities.includes(a)
+                selectedAmenities.includes(amenity)
                   ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
                   : "border-border bg-background text-muted-foreground hover:text-foreground"
               )}
             >
-              {a}
+              {amenity}
             </button>
           ))}
         </div>
@@ -612,46 +628,39 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
               </button>
             </div>
 
-            {/* Sort Tabs */}
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {(
-                [
-                  { id: "best", label: t("sortBest"), trip: sortSummary.best },
-                  { id: "cheapest", label: t("sortCheapest"), trip: sortSummary.cheapest },
-                  { id: "fastest", label: t("sortFastest"), trip: sortSummary.fastest },
-                  { id: "earliest", label: t("sortEarliest"), trip: sortSummary.earliest },
-                ] as { id: SortOption; label: string; trip?: OnlineTrip }[]
-              ).map((tab) => {
-                const active = sort === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSort(tab.id)}
-                    className={cn(
-                      "flex min-h-[54px] flex-col items-start justify-center rounded-lg border px-3 py-1.5 text-left transition-colors",
-                      active
-                        ? "border-primary-500 bg-primary-50 dark:bg-primary-950/50"
-                        : "border-border bg-card hover:bg-muted/60"
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Select
+                value={sort}
+                onValueChange={(value) => {
+                  if (isSortOption(value)) void setSort(value);
+                }}
+              >
+                <SelectTrigger className="h-11 w-full rounded-lg sm:w-56">
+                  <SelectValue placeholder={t("sortBest")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {t(SORT_LABEL_KEYS[option])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="hidden flex-wrap gap-2 text-xs text-muted-foreground sm:flex">
+                {sort === "cheapest" && sortSummary.cheapest && (
+                  <span>
+                    {formatXAF(sortSummary.cheapest.priceMinor, locale)}
+                  </span>
+                )}
+                {sort === "fastest" && sortSummary.fastest && (
+                  <span>
+                    {formatDuration(
+                      sortSummary.fastest.estimatedDurationMin,
+                      locale
                     )}
-                  >
-                    <span
-                      className={cn(
-                        "text-xs font-bold",
-                        active ? "text-primary-600 dark:text-primary-300" : "text-foreground"
-                      )}
-                    >
-                      {tab.label}
-                    </span>
-                    {tab.trip && (
-                      <span className="tabular-nums mt-0.5 text-[11px] text-muted-foreground">
-                        {formatXAF(tab.trip.priceMinor, locale)} ·{" "}
-                        {formatDuration(tab.trip.estimatedDurationMin, locale)}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Loading Skeletons */}

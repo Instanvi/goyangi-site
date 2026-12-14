@@ -4,7 +4,11 @@ import { use, useCallback, useEffect, useRef, useState, type FormEvent } from "r
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
+import {
+  useFieldArray,
+  useForm,
+  type FieldErrors,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -25,8 +29,29 @@ import { useBookingStore } from "@/store/booking";
 import { useAuthStore } from "@/store/auth";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  GENDER_OPTIONS,
+  ID_DOC_OPTIONS,
+  LUGGAGE_COUNT_OPTIONS,
+} from "@/features/bookings/constants";
 import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
 import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
@@ -78,21 +103,30 @@ const checkoutSchema = z.object({
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
+type CheckoutFieldPath =
+  | "contactFirstName"
+  | "contactLastName"
+  | "contactPhone"
+  | "contactEmail"
+  | `passengers.${number}.firstName`
+  | `passengers.${number}.lastName`
+  | `passengers.${number}.phone`;
+
 function firstCheckoutError(
   formErrors: FieldErrors<CheckoutFormValues>,
   usingContactForFirstPassenger: boolean
-): { message: string; fieldId: string } | null {
+): { message: string; name: CheckoutFieldPath } | null {
   const contactFields = [
-    ["contactFirstName", "contactFirstName"],
-    ["contactLastName", "contactLastName"],
-    ["contactPhone", "contactPhone"],
-    ["contactEmail", "contactEmail"],
+    "contactFirstName",
+    "contactLastName",
+    "contactPhone",
+    "contactEmail",
   ] as const;
 
-  for (const [key, fieldId] of contactFields) {
+  for (const key of contactFields) {
     const message = formErrors[key]?.message;
     if (typeof message === "string" && message) {
-      return { message, fieldId };
+      return { message, name: key };
     }
   }
 
@@ -105,19 +139,21 @@ function firstCheckoutError(
     const hidden = index === 0 && usingContactForFirstPassenger;
     const checks: {
       key: "firstName" | "lastName" | "phone";
-      fieldId: string;
+      name: CheckoutFieldPath;
     }[] = [
       {
         key: "firstName",
-        fieldId: hidden ? "contactFirstName" : `pax-first-${index}`,
+        name: hidden
+          ? "contactFirstName"
+          : `passengers.${index}.firstName`,
       },
       {
         key: "lastName",
-        fieldId: hidden ? "contactLastName" : `pax-last-${index}`,
+        name: hidden ? "contactLastName" : `passengers.${index}.lastName`,
       },
       {
         key: "phone",
-        fieldId: hidden ? "contactPhone" : `pax-phone-${index}`,
+        name: hidden ? "contactPhone" : `passengers.${index}.phone`,
       },
     ];
     for (const check of checks) {
@@ -125,7 +161,7 @@ function firstCheckoutError(
       if (typeof message === "string" && message) {
         return {
           message: hidden ? message : `Passenger ${index + 1}: ${message}`,
-          fieldId: check.fieldId,
+          name: check.name,
         };
       }
     }
@@ -215,14 +251,7 @@ export default function CheckoutPage({
   const defaultPhone = customer?.phone || authUser?.phoneNumber || "";
   const defaultEmail = customer?.email || authUser?.email || "";
 
-  const {
-    register,
-    control,
-    handleSubmit,
-    getValues,
-    setValue,
-    formState: { errors },
-  } = useForm<CheckoutFormValues>({
+  const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       contactFirstName: defaultFirst,
@@ -243,6 +272,8 @@ export default function CheckoutPage({
       })),
     },
   });
+
+  const { control, handleSubmit, getValues, setValue, setFocus } = form;
 
   const { fields, replace } = useFieldArray({
     control,
@@ -315,7 +346,7 @@ export default function CheckoutPage({
     }
     setPaymentPhoneError(null);
 
-    if (isMobileMoney) {
+    if (checkoutMode === "book" && isMobileMoney) {
       const payerPhone = (data.paymentPhone || "").trim();
       if (!isValidCameroonPhone(payerPhone)) {
         const message = `Enter a valid ${paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"} number (+237 6XX XXX XXX)`;
@@ -418,9 +449,7 @@ export default function CheckoutPage({
     const first = firstCheckoutError(formErrors, sameAsContact);
     toast.error(first?.message ?? "Check the form and try again.");
     if (!first) return;
-    const field = document.getElementById(first.fieldId);
-    field?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (field instanceof HTMLElement) field.focus({ preventScroll: true });
+    setFocus(first.name);
   };
 
   const submitCheckout = handleSubmit(onSubmit, onInvalid);
@@ -508,9 +537,11 @@ export default function CheckoutPage({
         }
       />
 
+      <Form {...form}>
       <form
         onSubmit={onFormSubmit}
         className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]"
+        noValidate
       >
         {/* Left: Booking Contact + Per-Seat Passengers + Payment */}
         <div className="space-y-6">
@@ -531,65 +562,90 @@ export default function CheckoutPage({
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="contactFirstName" required>
-                  First name
-                </Label>
-                <Input
-                  id="contactFirstName"
-                  type="text"
-                  autoComplete="given-name"
-                  placeholder="e.g. Marie"
-                  error={Boolean(errors.contactFirstName)}
-                  helperText={errors.contactFirstName?.message}
-                  className="h-12 rounded-xl text-base"
-                  {...register("contactFirstName")}
-                />
-              </div>
+              <FormField
+                control={control}
+                name="contactFirstName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>First name</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        autoComplete="given-name"
+                        placeholder="e.g. Marie"
+                        className="h-12 rounded-xl text-base"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              <div className="space-y-1.5">
-                <Label htmlFor="contactLastName" required>
-                  Last name
-                </Label>
-                <Input
-                  id="contactLastName"
-                  type="text"
-                  autoComplete="family-name"
-                  placeholder="e.g. Tchoupo"
-                  error={Boolean(errors.contactLastName)}
-                  helperText={errors.contactLastName?.message}
-                  className="h-12 rounded-xl text-base"
-                  {...register("contactLastName")}
-                />
-              </div>
+              <FormField
+                control={control}
+                name="contactLastName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>Last name</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        autoComplete="family-name"
+                        placeholder="e.g. Tchoupo"
+                        className="h-12 rounded-xl text-base"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              <div className="space-y-1.5">
-                <Label htmlFor="contactPhone" required>
-                  {t("phone")}
-                </Label>
-                <CheckoutPhoneField
-                  control={control}
-                  name="contactPhone"
-                  id="contactPhone"
-                  error={Boolean(errors.contactPhone)}
-                  helperText={errors.contactPhone?.message || t("phoneHint")}
-                />
-              </div>
+              <FormField
+                control={control}
+                name="contactPhone"
+                render={({ field, fieldState }) => (
+                  <FormItem>
+                    <FormLabel required>{t("phone")}</FormLabel>
+                    <FormControl>
+                      <CheckoutPhoneField
+                        id="contactPhone"
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        error={Boolean(fieldState.error)}
+                      />
+                    </FormControl>
+                    {fieldState.error ? (
+                      <FormMessage />
+                    ) : (
+                      <FormDescription>{t("phoneHint")}</FormDescription>
+                    )}
+                  </FormItem>
+                )}
+              />
 
-              <div className="space-y-1.5">
-                <Label htmlFor="contactEmail">{t("email")}</Label>
-                <Input
-                  id="contactEmail"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder={t("emailPlaceholder")}
-                  error={Boolean(errors.contactEmail)}
-                  helperText={errors.contactEmail?.message}
-                  className="h-12 rounded-xl text-base"
-                  {...register("contactEmail")}
-                />
-              </div>
+              <FormField
+                control={control}
+                name="contactEmail"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("email")}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        placeholder={t("emailPlaceholder")}
+                        className="h-12 rounded-xl text-base"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
           </section>
 
@@ -612,7 +668,6 @@ export default function CheckoutPage({
 
             <div className="mt-4 space-y-4">
               {fields.map((field, index) => {
-                const paxErrors = errors.passengers?.[index];
                 const isOptOpen = Boolean(expandedOptional[index]);
                 return (
                   <div
@@ -634,15 +689,13 @@ export default function CheckoutPage({
 
                       {index === 0 && (
                         <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={sameAsContact}
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              setSameAsContact(checked);
-                              if (checked) copyContactOntoFirstPassenger();
+                            onCheckedChange={(checked) => {
+                              const next = checked === true;
+                              setSameAsContact(next);
+                              if (next) copyContactOntoFirstPassenger();
                             }}
-                            className="h-4 w-4 rounded border-border accent-primary-500"
                           />
                           <span>Same as booking contact</span>
                         </label>
@@ -661,49 +714,66 @@ export default function CheckoutPage({
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`pax-first-${index}`} required>
-                            First name
-                          </Label>
-                          <Input
-                            id={`pax-first-${index}`}
-                            type="text"
-                            placeholder="First name"
-                            error={Boolean(paxErrors?.firstName)}
-                            helperText={paxErrors?.firstName?.message}
-                            className="h-11 rounded-xl text-base"
-                            {...register(`passengers.${index}.firstName`)}
-                          />
-                        </div>
+                        <FormField
+                          control={control}
+                          name={`passengers.${index}.firstName`}
+                          render={({ field: paxField }) => (
+                            <FormItem>
+                              <FormLabel required>First name</FormLabel>
+                              <FormControl>
+                                <Input
+                                  id={`pax-first-${index}`}
+                                  type="text"
+                                  placeholder="First name"
+                                  className="h-11 rounded-xl text-base"
+                                  {...paxField}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`pax-last-${index}`} required>
-                            Last name
-                          </Label>
-                          <Input
-                            id={`pax-last-${index}`}
-                            type="text"
-                            placeholder="Last name"
-                            error={Boolean(paxErrors?.lastName)}
-                            helperText={paxErrors?.lastName?.message}
-                            className="h-11 rounded-xl text-base"
-                            {...register(`passengers.${index}.lastName`)}
-                          />
-                        </div>
+                        <FormField
+                          control={control}
+                          name={`passengers.${index}.lastName`}
+                          render={({ field: paxField }) => (
+                            <FormItem>
+                              <FormLabel required>Last name</FormLabel>
+                              <FormControl>
+                                <Input
+                                  id={`pax-last-${index}`}
+                                  type="text"
+                                  placeholder="Last name"
+                                  className="h-11 rounded-xl text-base"
+                                  {...paxField}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                        <div className="space-y-1.5">
-                          <Label htmlFor={`pax-phone-${index}`} required>
-                            Phone number
-                          </Label>
-                          <CheckoutPhoneField
-                            control={control}
-                            name={`passengers.${index}.phone`}
-                            id={`pax-phone-${index}`}
-                            error={Boolean(paxErrors?.phone)}
-                            helperText={paxErrors?.phone?.message}
-                            className="h-11"
-                          />
-                        </div>
+                        <FormField
+                          control={control}
+                          name={`passengers.${index}.phone`}
+                          render={({ field: paxField, fieldState }) => (
+                            <FormItem>
+                              <FormLabel required>Phone number</FormLabel>
+                              <FormControl>
+                                <CheckoutPhoneField
+                                  id={`pax-phone-${index}`}
+                                  value={paxField.value}
+                                  onChange={paxField.onChange}
+                                  onBlur={paxField.onBlur}
+                                  error={Boolean(fieldState.error)}
+                                  className="h-11"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                       </div>
                     )}
 
@@ -732,67 +802,128 @@ export default function CheckoutPage({
 
                     {isOptOpen && (
                       <div className="mt-3 grid grid-cols-1 gap-3 border-t border-dashed border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="space-y-1">
-                          <Label htmlFor={`pax-idtype-${index}`} className="text-xs">
-                            ID type
-                          </Label>
-                          <select
-                            id={`pax-idtype-${index}`}
-                            {...register(`passengers.${index}.idDocType`)}
-                            className="h-10 w-full rounded-lg border border-input-border bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary-500"
-                          >
-                            <option value="">None</option>
-                            <option value="national_id">National ID (CNI)</option>
-                            <option value="passport">Passport</option>
-                            <option value="driver_license">Driver&apos;s license</option>
-                          </select>
-                        </div>
+                        <FormField
+                          control={control}
+                          name={`passengers.${index}.idDocType`}
+                          render={({ field: paxField }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">ID type</FormLabel>
+                              <Select
+                                value={paxField.value || "none"}
+                                onValueChange={(v) =>
+                                  paxField.onChange(v === "none" ? "" : v)
+                                }
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="h-10 rounded-lg text-sm">
+                                    <SelectValue placeholder="None" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {ID_DOC_OPTIONS.map((option) => (
+                                    <SelectItem
+                                      key={option.value}
+                                      value={option.value}
+                                    >
+                                      {option.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                        <div className="space-y-1">
-                          <Label htmlFor={`pax-idnum-${index}`} className="text-xs">
-                            ID number
-                          </Label>
-                          <Input
-                            id={`pax-idnum-${index}`}
-                            type="text"
-                            placeholder="e.g. CM-123456"
-                            className="h-10 rounded-lg text-sm"
-                            {...register(`passengers.${index}.idDocNumber`)}
-                          />
-                        </div>
+                        <FormField
+                          control={control}
+                          name={`passengers.${index}.idDocNumber`}
+                          render={({ field: paxField }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">ID number</FormLabel>
+                              <FormControl>
+                                <Input
+                                  id={`pax-idnum-${index}`}
+                                  type="text"
+                                  placeholder="e.g. CM-123456"
+                                  className="h-10 rounded-lg text-sm"
+                                  {...paxField}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                        <div className="space-y-1">
-                          <Label htmlFor={`pax-gender-${index}`} className="text-xs">
-                            Gender
-                          </Label>
-                          <select
-                            id={`pax-gender-${index}`}
-                            {...register(`passengers.${index}.gender`)}
-                            className="h-10 w-full rounded-lg border border-input-border bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary-500"
-                          >
-                            <option value="">Unspecified</option>
-                            <option value="male">Male</option>
-                            <option value="female">Female</option>
-                            <option value="other">Other</option>
-                          </select>
-                        </div>
+                        <FormField
+                          control={control}
+                          name={`passengers.${index}.gender`}
+                          render={({ field: paxField }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">Gender</FormLabel>
+                              <Select
+                                value={paxField.value || "unspecified"}
+                                onValueChange={(v) =>
+                                  paxField.onChange(
+                                    v === "unspecified" ? "" : v
+                                  )
+                                }
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="h-10 rounded-lg text-sm">
+                                    <SelectValue placeholder="Unspecified" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {GENDER_OPTIONS.map((option) => (
+                                    <SelectItem
+                                      key={option.value}
+                                      value={option.value}
+                                    >
+                                      {option.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
-                        <div className="space-y-1">
-                          <Label htmlFor={`pax-luggage-${index}`} className="text-xs">
-                            Luggage bags
-                          </Label>
-                          <Input
-                            id={`pax-luggage-${index}`}
-                            type="number"
-                            min={0}
-                            max={5}
-                            inputMode="numeric"
-                            className="tabular-nums h-10 rounded-lg text-sm"
-                            {...register(`passengers.${index}.luggageCount`, {
-                              valueAsNumber: true,
-                            })}
-                          />
-                        </div>
+                        <FormField
+                          control={control}
+                          name={`passengers.${index}.luggageCount`}
+                          render={({ field: paxField }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">
+                                Luggage bags
+                              </FormLabel>
+                              <Select
+                                value={String(paxField.value ?? 0)}
+                                onValueChange={(v) =>
+                                  paxField.onChange(Number(v))
+                                }
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="h-10 rounded-lg text-sm">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {LUGGAGE_COUNT_OPTIONS.map((count) => (
+                                    <SelectItem
+                                      key={count}
+                                      value={String(count)}
+                                    >
+                                      {count}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                       </div>
                     )}
                   </div>
@@ -800,16 +931,24 @@ export default function CheckoutPage({
               })}
             </div>
 
-            <div className="mt-4 space-y-1.5">
-              <Label htmlFor="notes">Trip notes (optional)</Label>
-              <Input
-                id="notes"
-                type="text"
-                placeholder="Any special request for boarding"
-                className="h-11 rounded-xl text-sm"
-                {...register("notes")}
-              />
-            </div>
+            <FormField
+              control={control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem className="mt-4">
+                  <FormLabel>Trip notes (optional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="text"
+                      placeholder="Any special request for boarding"
+                      className="h-11 rounded-xl text-sm"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </section>
 
           {/* 3. Payment Method with MoMo / Orange / Visa Images & Payer MoMo Number */}
@@ -855,12 +994,13 @@ export default function CheckoutPage({
               </button>
             </div>
 
-            <div
-              className={cn(
-                "mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3",
-                checkoutMode === "reserve" && "pointer-events-none opacity-40"
-              )}
-            >
+            {checkoutMode === "reserve" ? (
+              <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4 text-sm text-primary-900/70 dark:text-primary-100/70">
+                {t("reserveNotice")}
+              </div>
+            ) : (
+              <>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {paymentOptions.map((opt) => {
                 const active =
                   paymentMethod === opt.method && paymentProvider === opt.provider;
@@ -918,45 +1058,60 @@ export default function CheckoutPage({
             {/* Dedicated MoMo / Orange Money Phone Number Input */}
             {isMobileMoney ? (
               <div className="mt-4 rounded-xl border border-primary-200/80 bg-primary-50/40 p-4 dark:border-primary-900/70 dark:bg-primary-950/20">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label
-                    htmlFor="paymentPhone"
-                    required
-                    className="font-semibold text-foreground"
-                  >
-                    {paymentProvider === "orange_money"
-                      ? "Orange Money phone number"
-                      : "MTN MoMo phone number"}
-                  </Label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setValue("paymentPhone", getValues("contactPhone"));
-                      setPaymentPhoneError(null);
-                    }}
-                    className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
-                  >
-                    Use booking contact number
-                  </button>
-                </div>
-
-                <div className="mt-2">
-                  <CheckoutPhoneField
-                    control={control}
-                    name="paymentPhone"
-                    id="paymentPhone"
-                    error={Boolean(paymentPhoneError)}
-                    helperText={
-                      paymentPhoneError ||
-                      `Approve the USSD push prompt sent to this ${
-                        paymentProvider === "orange_money"
-                          ? "Orange Money"
-                          : "MTN MoMo"
-                      } number to confirm your seats.`
-                    }
-                    onValueChange={() => setPaymentPhoneError(null)}
-                  />
-                </div>
+                <FormField
+                  control={control}
+                  name="paymentPhone"
+                  render={({ field, fieldState }) => (
+                    <FormItem>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <FormLabel
+                          required
+                          className="font-semibold text-foreground"
+                        >
+                          {paymentProvider === "orange_money"
+                            ? "Orange Money phone number"
+                            : "MTN MoMo phone number"}
+                        </FormLabel>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setValue("paymentPhone", getValues("contactPhone"));
+                            setPaymentPhoneError(null);
+                          }}
+                          className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
+                        >
+                          Use booking contact number
+                        </button>
+                      </div>
+                      <FormControl>
+                        <CheckoutPhoneField
+                          id="paymentPhone"
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          error={
+                            Boolean(fieldState.error) ||
+                            Boolean(paymentPhoneError)
+                          }
+                          onValueChange={() => setPaymentPhoneError(null)}
+                        />
+                      </FormControl>
+                      {paymentPhoneError || fieldState.error ? (
+                        <FormMessage>
+                          {paymentPhoneError || undefined}
+                        </FormMessage>
+                      ) : (
+                        <FormDescription>
+                          {`Approve the USSD push prompt sent to this ${
+                            paymentProvider === "orange_money"
+                              ? "Orange Money"
+                              : "MTN MoMo"
+                          } number to confirm your seats.`}
+                        </FormDescription>
+                      )}
+                    </FormItem>
+                  )}
+                />
               </div>
             ) : (
               <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
@@ -974,6 +1129,8 @@ export default function CheckoutPage({
                   .
                 </span>
               </div>
+            )}
+              </>
             )}
           </section>
         </div>
@@ -1038,7 +1195,9 @@ export default function CheckoutPage({
               <span>
                 {submitting
                   ? t("processing")
-                  : t("payNow", { amount: formatXAF(totalMinor, locale) })}
+                  : checkoutMode === "book"
+                    ? t("payNow", { amount: formatXAF(totalMinor, locale) })
+                    : t("holdNow", { amount: formatXAF(totalMinor, locale) })}
               </span>
             </Button>
 
@@ -1112,11 +1271,18 @@ export default function CheckoutPage({
               className="h-12 rounded-xl bg-primary-500 px-6 text-sm font-bold text-white shadow-xs hover:bg-primary-600"
             >
               {!submitting && <Lock size={16} weight="bold" aria-hidden="true" />}
-              <span>{submitting ? t("processing") : "Pay now"}</span>
+              <span>
+                {submitting
+                  ? t("processing")
+                  : checkoutMode === "book"
+                    ? t("payNow", { amount: formatXAF(totalMinor, locale) })
+                    : t("holdNow", { amount: formatXAF(totalMinor, locale) })}
+              </span>
             </Button>
           </div>
         </div>
       </form>
+      </Form>
     </main>
   );
 }

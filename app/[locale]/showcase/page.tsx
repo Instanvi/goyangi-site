@@ -1,3 +1,5 @@
+"use client";
+
 import { useTranslations } from 'next-intl';
 import {
   Button,
@@ -9,6 +11,10 @@ import {
   Input,
   Label,
   Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea,
   Badge,
   Alert,
@@ -16,6 +22,11 @@ import {
   AlertDescription,
   Skeleton,
   Spinner,
+  Checkbox,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from '@/components/ui';
 
 export default function ShowcasePage() {
@@ -123,14 +134,36 @@ export default function ShowcasePage() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="city">City</Label>
-                <Select id="city">
-                  <option value="">Select a city</option>
-                  <option value="toronto">Toronto</option>
-                  <option value="vancouver">Vancouver</option>
-                  <option value="montreal">Montreal</option>
+                <Label>City</Label>
+                <Select defaultValue="douala">
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a city" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="douala">Douala</SelectItem>
+                    <SelectItem value="yaounde">Yaoundé</SelectItem>
+                    <SelectItem value="bafoussam">Bafoussam</SelectItem>
+                  </SelectContent>
                 </Select>
               </div>
+
+              <div className="flex items-center gap-2">
+                <Checkbox id="showcase-flex" />
+                <Label htmlFor="showcase-flex">Flexible dates</Label>
+              </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline">
+                    Open menu
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem>Account</DropdownMenuItem>
+                  <DropdownMenuItem>My trips</DropdownMenuItem>
+                  <DropdownMenuItem>Sign out</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               
               <div className="space-y-2">
                 <Label htmlFor="message">Message</Label>

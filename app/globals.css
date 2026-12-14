@@ -117,13 +117,13 @@
 
   /* ========== BACKGROUND & FOREGROUND ========== */
   --background: #ffffff;
-  --foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --foreground: #1a1212;
+  --muted: #f7f2f2;
+  --muted-foreground: #6a5252;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #1a1212;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #1a1212;
 
   /* ========== BORDERS ========== */
   --border: #e2e8f0;
@@ -179,14 +179,14 @@
 }
 
 .dark {
-  --background: #020617;
-  --foreground: #f1f5f9;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --popover: #0f172a;
-  --popover-foreground: #f1f5f9;
-  --card: #0f172a;
-  --card-foreground: #f1f5f9;
+  --background: #140a0a;
+  --foreground: #f6efef;
+  --muted: #2a1818;
+  --muted-foreground: #c4b0b0;
+  --popover: #1a1010;
+  --popover-foreground: #f6efef;
+  --card: #1a1010;
+  --card-foreground: #f6efef;
 
   --border: #1e293b;
   --border-strong: #334155;

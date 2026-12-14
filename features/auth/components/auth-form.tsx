@@ -19,7 +19,14 @@ import { GOOGLE_CALLBACK_URL } from "@/lib/client-api";
 import { useAuthStore } from "@/store/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn, isValidPhone } from "@/lib/utils";
@@ -198,10 +205,6 @@ export function AuthForm({
     }
   };
 
-  const phoneError =
-    phoneForm.formState.errors.phone?.message ||
-    (errorMsg && step === "phone" ? errorMsg : null);
-
   return (
     <div className="w-full">
       <div className="flex flex-col items-center text-center">
@@ -251,48 +254,58 @@ export function AuthForm({
               <div className="flex-1 border-t border-border" />
             </div>
 
-            <form onSubmit={handleSendOtp} className="space-y-3.5" noValidate>
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-phone" className="font-semibold text-foreground">
-                  {t("phoneLabel")}
-                </Label>
-                <PhoneInput
-                  id="auth-phone"
-                  value={phone}
-                  onChange={(value) =>
-                    phoneForm.setValue("phone", value, {
-                      shouldValidate: phoneForm.formState.isSubmitted,
-                    })
-                  }
-                  error={Boolean(phoneError)}
-                />
-              </div>
-
-              {phoneError && (
-                <Alert variant="destructive" className="py-2.5">
-                  <WarningCircle size={16} weight="fill" />
-                  <AlertDescription className="text-xs font-medium">
-                    {phoneForm.formState.errors.phone
-                      ? t("invalidPhone")
-                      : phoneError}
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <Button
-                type="submit"
-                size="lg"
-                fullWidth
-                loading={phoneForm.formState.isSubmitting}
-                disabled={googleLoading}
-                className="rounded-xl bg-primary-500 font-semibold hover:bg-primary-600"
+            <Form {...phoneForm}>
+              <form
+                onSubmit={handleSendOtp}
+                className="space-y-3.5"
+                noValidate
               >
-                <span>{t("sendCode")}</span>
-                {!phoneForm.formState.isSubmitting && (
-                  <ArrowRight size={16} weight="bold" aria-hidden="true" />
+                <FormField
+                  control={phoneForm.control}
+                  name="phone"
+                  render={({ field, fieldState }) => (
+                    <FormItem>
+                      <FormLabel className="font-semibold text-foreground">
+                        {t("phoneLabel")}
+                      </FormLabel>
+                      <FormControl>
+                        <PhoneInput
+                          id="auth-phone"
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          error={Boolean(fieldState.error) || Boolean(errorMsg && step === "phone")}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {errorMsg && step === "phone" && !phoneForm.formState.errors.phone && (
+                  <Alert variant="destructive" className="py-2.5">
+                    <WarningCircle size={16} weight="fill" />
+                    <AlertDescription className="text-xs font-medium">
+                      {errorMsg}
+                    </AlertDescription>
+                  </Alert>
                 )}
-              </Button>
-            </form>
+
+                <Button
+                  type="submit"
+                  size="lg"
+                  fullWidth
+                  loading={phoneForm.formState.isSubmitting}
+                  disabled={googleLoading}
+                  className="rounded-xl bg-primary-500 font-semibold hover:bg-primary-600"
+                >
+                  <span>{t("sendCode")}</span>
+                  {!phoneForm.formState.isSubmitting && (
+                    <ArrowRight size={16} weight="bold" aria-hidden="true" />
+                  )}
+                </Button>
+              </form>
+            </Form>
           </motion.div>
         ) : (
           <motion.div

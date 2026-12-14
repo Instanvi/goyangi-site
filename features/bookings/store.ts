@@ -125,6 +125,7 @@ export const useBookingStore = create<BookingState>()(
           segmentPriceMinor: trip.priceMinor,
           holdExpiresAt: null,
           idempotencyKey: generateIdempotencyKey(),
+          checkoutMode: "book",
         }),
 
       setSelectedConnection: (connection, pax) =>
@@ -141,6 +142,7 @@ export const useBookingStore = create<BookingState>()(
           segmentPriceMinor: connection.grandTotalMinor,
           holdExpiresAt: null,
           idempotencyKey: generateIdempotencyKey(),
+          checkoutMode: "book",
         }),
 
       setActiveConnectionLeg: (leg) => set({ activeConnectionLeg: leg }),

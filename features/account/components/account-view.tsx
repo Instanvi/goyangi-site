@@ -30,17 +30,40 @@ import {
   signOutAccount,
   updateAccountProfile,
 } from "@/lib/api/auth";
+import {
+  ACCOUNT_TABS,
+  type AccountTab,
+} from "@/features/account/constants";
 import { useAuthStore } from "@/store/auth";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import { cn, formatDate, formatTime, formatXAF } from "@/lib/utils";
-
-type AccountTab = "bookings" | "tickets" | "payments";
 
 const nameSchema = z.object({
   name: z.string().trim().min(2, "Enter at least 2 characters").max(80),
 });
 
 type NameValues = z.infer<typeof nameSchema>;
+
+const ACCOUNT_TAB_ICONS = {
+  bookings: Receipt,
+  tickets: Ticket,
+  payments: CreditCard,
+} as const;
+
+const ACCOUNT_TAB_LABEL_KEYS = {
+  bookings: "tabBookings",
+  tickets: "tabTickets",
+  payments: "tabPayments",
+} as const;
 
 export default function AccountPage() {
   const t = useTranslations("account");
@@ -155,35 +178,52 @@ export default function AccountPage() {
 
             <div className="min-w-0">
               {editingName ? (
-                <form
-                  onSubmit={handleSaveName}
-                  className="flex items-center gap-2"
-                  noValidate
-                >
-                  <input
-                    type="text"
-                    {...nameForm.register("name")}
-                    aria-label={t("nameLabel")}
-                    autoFocus
-                    className="min-h-[38px] w-48 rounded-lg border border-primary-500 bg-background px-2.5 text-sm font-semibold text-foreground outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={nameForm.formState.isSubmitting}
-                    aria-label={t("saveName")}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-500 text-white hover:bg-primary-600"
+                <Form {...nameForm}>
+                  <form
+                    onSubmit={handleSaveName}
+                    className="flex flex-wrap items-center gap-2"
+                    noValidate
                   >
-                    <Check size={16} weight="bold" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingName(false)}
-                    aria-label={t("cancelEdit")}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground"
-                  >
-                    <X size={16} weight="bold" />
-                  </button>
-                </form>
+                    <FormField
+                      control={nameForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem className="space-y-0">
+                          <FormControl>
+                            <Input
+                              type="text"
+                              {...field}
+                              aria-label={t("nameLabel")}
+                              autoFocus
+                              className="h-9 w-48 rounded-lg border-primary-500 text-sm font-semibold"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button
+                      type="submit"
+                      size="icon"
+                      disabled={nameForm.formState.isSubmitting}
+                      loading={nameForm.formState.isSubmitting}
+                      aria-label={t("saveName")}
+                      className="h-9 w-9"
+                    >
+                      <Check size={16} weight="bold" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setEditingName(false)}
+                      aria-label={t("cancelEdit")}
+                      className="h-9 w-9"
+                    >
+                      <X size={16} weight="bold" />
+                    </Button>
+                  </form>
+                </Form>
               ) : (
                 <div className="flex items-center gap-2">
                   <h1 className="truncate font-heading text-xl font-extrabold text-foreground">
@@ -256,22 +296,22 @@ export default function AccountPage() {
         aria-label="Account sections"
         className="mt-6 grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-1.5"
       >
-        {(
-          [
-            { id: "bookings", label: t("tabBookings"), icon: Receipt, count: bookings.length },
-            { id: "tickets", label: t("tabTickets"), icon: Ticket, count: tickets.length },
-            { id: "payments", label: t("tabPayments"), icon: CreditCard, count: payments.length },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
+        {ACCOUNT_TABS.map((tabId) => {
+          const Icon = ACCOUNT_TAB_ICONS[tabId];
+          const active = activeTab === tabId;
+          const count =
+            tabId === "bookings"
+              ? bookings.length
+              : tabId === "tickets"
+                ? tickets.length
+                : payments.length;
           return (
             <button
-              key={tab.id}
+              key={tabId}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => setActiveTab(tabId)}
               className={cn(
                 "flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition-colors sm:text-sm",
                 active
@@ -280,14 +320,14 @@ export default function AccountPage() {
               )}
             >
               <Icon size={16} weight={active ? "fill" : "regular"} aria-hidden="true" />
-              <span>{tab.label}</span>
+              <span>{t(ACCOUNT_TAB_LABEL_KEYS[tabId])}</span>
               <span
                 className={cn(
                   "tabular-nums rounded-full px-1.5 py-0.5 text-[11px]",
                   active ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
                 )}
               >
-                {tab.count}
+                {count}
               </span>
             </button>
           );

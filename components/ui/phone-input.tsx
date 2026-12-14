@@ -21,6 +21,13 @@ import {
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 const PINNED_COUNTRIES: Country[] = [
@@ -160,20 +167,24 @@ export interface PhoneInputProps {
   showValidationIcon?: boolean;
 }
 
-export function PhoneInput({
-  id,
-  value,
-  onChange,
-  onBlur,
-  disabled = false,
-  error = false,
-  helperText,
-  placeholder,
-  className,
-  autoComplete = "tel",
-  defaultCountry = "CM",
-  showValidationIcon = true,
-}: PhoneInputProps) {
+export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
+  function PhoneInput(
+    {
+      id,
+      value,
+      onChange,
+      onBlur,
+      disabled = false,
+      error = false,
+      helperText,
+      placeholder,
+      className,
+      autoComplete = "tel",
+      defaultCountry = "CM",
+      showValidationIcon = true,
+    },
+    ref
+  ) {
   const [selectedCountry, setSelectedCountry] =
     React.useState<Country>(defaultCountry);
   const [desktopOpen, setDesktopOpen] = React.useState(false);
@@ -181,6 +192,8 @@ export function PhoneInput({
   const [search, setSearch] = React.useState("");
   const containerRef = React.useRef<HTMLDivElement>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useImperativeHandle(ref, () => containerRef.current as HTMLDivElement);
 
   const sanitizedValue = sanitizeE164Value(value);
   // Incomplete values like "+237 6" make the library rewrite state in a loop.
@@ -203,37 +216,12 @@ export function PhoneInput({
     [libraryValue]
   );
 
-  const closeDesktopPicker = React.useCallback(() => {
-    setDesktopOpen(false);
-    setSearch("");
-  }, []);
-
-  // Close desktop dropdown on outside click or Escape
-  React.useEffect(() => {
-    if (!desktopOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        closeDesktopPicker();
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDesktopPicker();
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [desktopOpen, closeDesktopPicker]);
-
-  // Focus search input when desktop dropdown opens
+  // Focus search input when desktop popover opens
   React.useEffect(() => {
     if (desktopOpen) {
       requestAnimationFrame(() => searchInputRef.current?.focus());
+    } else {
+      setSearch("");
     }
   }, [desktopOpen]);
 
@@ -275,15 +263,6 @@ export function PhoneInput({
     onChange("");
   };
 
-  const openPicker = () => {
-    if (disabled) return;
-    if (typeof window !== "undefined" && window.innerWidth < 768) {
-      setMobileOpen(true);
-    } else {
-      setDesktopOpen((o) => !o);
-    }
-  };
-
   const dialCode = `+${getCountryCallingCode(country)}`;
   const activePlaceholder =
     placeholder || PLACEHOLDERS[country] || "Enter phone number";
@@ -295,26 +274,28 @@ export function PhoneInput({
         <div className="relative flex items-center">
           <MagnifyingGlass
             size={15}
-            className="pointer-events-none absolute left-2.5 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 z-10 text-muted-foreground"
           />
-          <input
+          <Input
             ref={searchInputRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search country or code..."
             aria-label="Search country or dial code"
-            className="h-10 w-full rounded-lg border border-input-border bg-background pl-8 pr-8 text-sm text-foreground outline-none focus:border-primary-500"
+            className="h-10 rounded-lg pl-8 pr-8 text-sm"
           />
           {search && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => setSearch("")}
               aria-label="Clear search"
-              className="absolute right-2 rounded p-1 text-muted-foreground hover:text-foreground"
+              className="absolute right-1 h-8 w-8 text-muted-foreground"
             >
               <X size={13} weight="bold" />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -391,28 +372,48 @@ export function PhoneInput({
           className
         )}
       >
-        {/* Country Selector Button */}
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={openPicker}
-          aria-label={`Select country code, current ${country} ${dialCode}`}
-          aria-expanded={desktopOpen || mobileOpen}
-          className="inline-flex min-w-[84px] shrink-0 items-center justify-center gap-1.5 border-r border-border bg-muted/40 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 disabled:pointer-events-none"
+        <Popover
+          open={desktopOpen}
+          onOpenChange={(open) => {
+            if (typeof window !== "undefined" && window.innerWidth < 768) {
+              if (open) setMobileOpen(true);
+              return;
+            }
+            if (!disabled) setDesktopOpen(open);
+          }}
         >
-          <CountryFlag country={country} />
-          <span className="tabular-nums text-xs font-bold text-foreground">
-            {dialCode}
-          </span>
-          <CaretDown
-            size={12}
-            weight="bold"
-            className={cn(
-              "text-muted-foreground transition-transform",
-              (desktopOpen || mobileOpen) && "rotate-180"
-            )}
-          />
-        </button>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                if (disabled) return;
+                if (typeof window !== "undefined" && window.innerWidth < 768) {
+                  setMobileOpen(true);
+                }
+              }}
+              aria-label={`Select country code, current ${country} ${dialCode}`}
+              aria-expanded={desktopOpen || mobileOpen}
+              className="inline-flex min-w-[84px] shrink-0 items-center justify-center gap-1.5 border-r border-border bg-muted/40 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 disabled:pointer-events-none"
+            >
+              <CountryFlag country={country} />
+              <span className="tabular-nums text-xs font-bold text-foreground">
+                {dialCode}
+              </span>
+              <CaretDown
+                size={12}
+                weight="bold"
+                className={cn(
+                  "text-muted-foreground transition-transform",
+                  (desktopOpen || mobileOpen) && "rotate-180"
+                )}
+              />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-72 p-0" align="start">
+            <div className="max-h-72 overflow-y-auto">{countryListContent}</div>
+          </PopoverContent>
+        </Popover>
 
         {/* Formatted National Number Input (emits strict E.164) */}
         <PhoneNumberInput
@@ -450,14 +451,6 @@ export function PhoneInput({
         )}
       </div>
 
-      {/* Desktop Searchable Dropdown */}
-      {desktopOpen && (
-        <div className="absolute left-0 top-full z-50 mt-1.5 max-h-72 w-72 overflow-y-auto rounded-xl border border-border bg-popover shadow-xl">
-          {countryListContent}
-        </div>
-      )}
-
-      {/* Mobile Bottom Sheet (Vaul) */}
       <Drawer.Root
         open={mobileOpen}
         onOpenChange={(open) => {
@@ -473,18 +466,20 @@ export function PhoneInput({
               <Drawer.Title className="font-heading text-base font-bold text-foreground">
                 Select country
               </Drawer.Title>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close country selector"
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="h-9 w-9"
               >
                 <X size={18} weight="bold" />
-              </button>
+              </Button>
             </div>
             <div className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
               {countryListContent}
-        </div>
+            </div>
           </Drawer.Content>
         </Drawer.Portal>
       </Drawer.Root>
@@ -502,6 +497,9 @@ export function PhoneInput({
       )}
     </div>
   );
-}
+  }
+);
+
+PhoneInput.displayName = "PhoneInput";
 
 export { isValidPhoneNumber };
