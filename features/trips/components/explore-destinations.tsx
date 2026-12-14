@@ -42,14 +42,14 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
           <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {t("exploreTitle")}
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
+          <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
             {t("exploreSubtitle")}
           </p>
         </div>
 
         {cities.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-primary-900/60 dark:text-primary-100/60">
+            <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
               {t("departingFrom")}
             </span>
             {cities.slice(0, 4).map((city) => {
@@ -63,7 +63,7 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
                     "min-h-[36px] border-b-2 px-1 pb-1 text-sm font-semibold transition-colors",
                     active
                       ? "border-primary-500 text-foreground"
-                      : "border-transparent text-primary-900/55 hover:text-foreground dark:text-primary-100/55"
+                      : "border-transparent text-neutral-600 hover:text-foreground dark:text-neutral-400"
                   )}
                 >
                   {city.name}
@@ -81,7 +81,7 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
           ))}
         </div>
       ) : destinations.length === 0 ? (
-        <p className="mt-8 text-sm text-primary-900/65 dark:text-primary-100/65">
+        <p className="mt-8 text-sm text-neutral-600 dark:text-neutral-400">
           No upcoming departures from {fromCity?.name ?? "this city"} yet.
         </p>
       ) : (
@@ -95,11 +95,11 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
               <div className="min-w-0">
                 <div className="font-heading text-base font-bold text-foreground group-hover:text-primary-600 sm:text-lg dark:group-hover:text-primary-400">
                   {dest.cityName}
-                  <span className="ml-2 text-xs font-medium text-primary-900/55 dark:text-primary-100/55">
+                  <span className="ml-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                     {dest.region}
                   </span>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-primary-900/60 dark:text-primary-100/60">
+                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-neutral-600 dark:text-neutral-400">
                   {dest.durationMinutes > 0 && (
                     <span className="inline-flex items-center gap-1">
                       <Clock size={13} weight="regular" aria-hidden="true" />

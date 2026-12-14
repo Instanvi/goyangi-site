@@ -3,11 +3,10 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
   ArrowRight,
-  Armchair,
-  DeviceMobile,
-  QrCode,
-  ArrowsClockwise,
+  CalendarCheck,
+  Seat,
   Star,
+  Wallet,
   WhatsappLogo,
 } from "@phosphor-icons/react/dist/ssr";
 import {
@@ -40,10 +39,10 @@ export default async function HomePage({
   const today = getTodayISO();
 
   const whyItems = [
-    { icon: Armchair, title: t("why1Title"), desc: t("why1Desc") },
-    { icon: DeviceMobile, title: t("why2Title"), desc: t("why2Desc") },
-    { icon: QrCode, title: t("why3Title"), desc: t("why3Desc") },
-    { icon: ArrowsClockwise, title: t("why4Title"), desc: t("why4Desc") },
+    { icon: Seat, title: t("why1Title"), desc: t("why1Desc") },
+    { icon: Wallet, title: t("why2Title"), desc: t("why2Desc") },
+    { icon: WhatsappLogo, title: t("why3Title"), desc: t("why3Desc") },
+    { icon: CalendarCheck, title: t("why4Title"), desc: t("why4Desc") },
   ];
 
   const reviews = [
@@ -102,18 +101,20 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="relative z-10 mx-auto -mt-12 w-full max-w-6xl px-4 pb-7 sm:-mt-14 sm:px-6 sm:pb-9 lg:px-8">
-        <SearchCard cities={cities} />
+      <section className="relative z-10 mx-auto -mt-12 w-full max-w-6xl px-4 pb-10 sm:-mt-14 sm:px-6 sm:pb-12 lg:px-8">
+        <div className="min-h-[168px] sm:min-h-[152px]">
+          <SearchCard cities={cities} />
+        </div>
       </section>
 
       <section
         id="popular-routes"
-        className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 sm:pt-12 lg:px-8"
+        className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8"
       >
         <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           {t("popularRoutesTitle")}
         </h2>
-        <p className="mt-2 max-w-xl text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
+        <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
           {t("popularRoutesSubtitle")}
         </p>
 
@@ -128,7 +129,7 @@ export default async function HomePage({
                 <div className="font-heading text-base font-bold text-foreground group-hover:text-primary-600 sm:text-lg dark:group-hover:text-primary-400">
                   {route.fromCityName} → {route.toCityName}
                 </div>
-                <div className="mt-1 text-xs text-primary-900/60 sm:text-sm dark:text-primary-100/60">
+                <div className="mt-1 text-xs text-neutral-600 sm:text-sm dark:text-neutral-400">
                   {route.durationMinutes > 0
                     ? `${formatDuration(route.durationMinutes, locale)} · `
                     : ""}
@@ -163,7 +164,7 @@ export default async function HomePage({
           <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
             {t("operatorsTitle")}
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
+          <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
             {t("operatorsSubtitle")}
           </p>
 
@@ -188,28 +189,33 @@ export default async function HomePage({
         <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
           {t("whyTitle")}
         </h2>
-        <p className="mt-2 max-w-xl text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
+        <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
           {t("whySubtitle")}
         </p>
 
-        <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           {whyItems.map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.title}>
-                <Icon
-                  size={28}
-                  weight="duotone"
-                  className="text-primary-600 dark:text-primary-400"
-                  aria-hidden="true"
-                />
-                <h3 className="mt-3 font-heading text-base font-bold text-foreground">
+              <article
+                key={item.title}
+                className="rounded-2xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-primary-300 hover:bg-primary-50/40 dark:hover:border-primary-800 dark:hover:bg-primary-950/30 sm:p-6"
+              >
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500/10 ring-1 ring-primary-500/20">
+                  <Icon
+                    size={24}
+                    weight="duotone"
+                    className="text-primary-600 dark:text-primary-400"
+                    aria-hidden="true"
+                  />
+                </span>
+                <h3 className="mt-4 font-heading text-base font-bold text-foreground">
                   {item.title}
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-primary-900/65 dark:text-primary-100/65">
+                <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
                   {item.desc}
                 </p>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -230,7 +236,7 @@ export default async function HomePage({
         <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
           {t("reviewsTitle")}
         </h2>
-        <p className="mt-2 text-sm text-primary-900/65 sm:text-base dark:text-primary-100/65">
+        <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
           {t("reviewsSubtitle")}
         </p>
 
@@ -249,7 +255,7 @@ export default async function HomePage({
                 <cite className="not-italic font-bold text-foreground">
                   {rev.name}
                 </cite>
-                <span className="ml-2 text-primary-900/55 dark:text-primary-100/55">
+                <span className="ml-2 text-neutral-500 dark:text-neutral-400">
                   {rev.route}
                 </span>
               </footer>
@@ -264,7 +270,7 @@ export default async function HomePage({
             <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
               {t("whatsappCtaTitle")}
             </h2>
-            <p className="mt-1.5 text-sm text-primary-900/65 dark:text-primary-100/65">
+            <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-400">
               {t("whatsappCtaSubtitle")}
             </p>
           </div>

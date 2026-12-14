@@ -95,14 +95,12 @@ export function DatePicker({
         if (!isDesktop) setOpen(true);
       }}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-lg border bg-background text-left transition-colors hover:border-primary-400 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-[52px] w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2 text-left transition-colors hover:border-primary-400 disabled:cursor-not-allowed disabled:opacity-50 md:h-12",
         open
-          ? "border-primary-500 ring-2 ring-primary-500/15"
+          ? "border-primary-500 ring-2 ring-inset ring-primary-500/20"
           : "border-border",
-        compact
-          ? "min-h-[44px] px-3 py-1.5"
-          : "min-h-[52px] px-3 py-2 md:min-h-[48px]",
-        !value && "text-primary-900/50 dark:text-primary-100/50",
+        compact && "h-11 md:h-11",
+        !value && "text-neutral-500",
         triggerClassName
       )}
     >
@@ -114,16 +112,14 @@ export function DatePicker({
       />
       <div className="min-w-0 flex-1">
         {label ? (
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-primary-900/55 dark:text-primary-100/55">
+          <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
             {label}
           </div>
         ) : null}
         <div
           className={cn(
-            "truncate text-sm font-semibold",
-            value
-              ? "tabular-nums text-foreground"
-              : "text-primary-900/50 dark:text-primary-100/50"
+            "truncate text-sm font-semibold leading-tight",
+            value ? "tabular-nums text-foreground" : "text-neutral-500"
           )}
         >
           {display}

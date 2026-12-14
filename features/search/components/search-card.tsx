@@ -282,9 +282,7 @@ export function SearchCard({
         onSubmit={handleSubmit(onValid, onInvalid)}
         className={cn(
           "relative w-full rounded-xl border border-border bg-card text-card-foreground",
-          isCompact
-            ? "p-2.5 shadow-xs"
-            : "p-4 pb-12 shadow-lg md:px-6 md:pb-14 md:pt-4"
+          isCompact ? "p-2.5 shadow-xs" : "p-4 pb-4 shadow-lg md:px-6 md:pt-4"
         )}
         noValidate
       >
@@ -407,7 +405,7 @@ export function SearchCard({
               name="flexible"
               render={({ field }) => (
                 <FormItem className="shrink-0 space-y-0">
-                  <Label className="inline-flex h-9 cursor-pointer items-center gap-2 text-xs font-medium text-primary-900/60 dark:text-primary-100/60">
+                  <Label className="inline-flex h-9 cursor-pointer items-center gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-300">
                     <FormControl>
                       <Checkbox
                         checked={field.value}
@@ -513,18 +511,13 @@ export function SearchCard({
               )}
             />
 
-            <div
-              className={cn(
-                "min-w-0",
-                isCompact ? "min-h-[44px]" : "min-h-[52px] md:min-h-[48px]"
-              )}
-            >
+            <div className={cn("min-w-0", isCompact ? "h-11" : "h-[52px] md:h-12")}>
               {tripType === "round-trip" ? (
                 <FormField
                   control={control}
                   name="returnDate"
                   render={({ field }) => (
-                    <FormItem className="space-y-0">
+                    <FormItem className="h-full space-y-0">
                       <DatePicker
                         label={t("returnDate")}
                         value={parseIsoDay(field.value || returnDate)}
@@ -553,23 +546,20 @@ export function SearchCard({
                     setReturnPickerOpen(true);
                   }}
                   className={cn(
-                    "flex h-full w-full items-center gap-2.5 rounded-lg border border-dashed border-border bg-background/60 text-left transition-colors hover:border-primary-400 hover:bg-primary-50/40 dark:hover:bg-primary-950/30",
-                    isCompact
-                      ? "min-h-[44px] px-3 py-1.5"
-                      : "min-h-[52px] px-3 py-2 md:min-h-[48px]"
+                    "flex h-full w-full items-center gap-2.5 rounded-lg border border-dashed border-border bg-background/60 px-3 py-2 text-left transition-colors hover:border-primary-400 hover:bg-primary-50/40 dark:hover:bg-primary-950/30"
                   )}
                 >
                   <CalendarBlank
                     size={18}
                     weight="regular"
-                    className="shrink-0 text-primary-800/50 dark:text-primary-100/50"
+                    className="shrink-0 text-neutral-500"
                     aria-hidden="true"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-primary-900/55 dark:text-primary-100/55">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
                       {t("returnDate")}
                     </div>
-                    <div className="truncate text-sm font-semibold text-primary-600 dark:text-primary-400">
+                    <div className="truncate text-sm font-semibold leading-tight text-primary-600 dark:text-primary-400">
                       + Add return
                     </div>
                   </div>
@@ -590,37 +580,39 @@ export function SearchCard({
         </div>
 
         {!isCompact && (
-          <div className="mt-3 flex min-h-7 flex-wrap items-center gap-1.5">
+          <div className="mt-3 flex h-7 items-center gap-1.5 overflow-hidden">
             {storeHydrated && recentSearches.length > 0 ? (
               <>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-900/55 dark:text-primary-100/55">
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   <ClockCounterClockwise size={13} />
                   {t("recentSearches")}:
                 </span>
-                {recentSearches.map((s) => (
-                  <button
-                    key={`${s.from}-${s.to}`}
-                    type="button"
-                    onClick={() =>
-                      router.push(
-                        `/${locale}/search?from=${s.from}&to=${s.to}&date=${s.date}&pax=${s.pax}`
-                      )
-                    }
-                    className="rounded-md border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary-300 hover:bg-primary-50 dark:hover:bg-primary-950/60"
-                  >
-                    {s.fromName} → {s.toName}
-                  </button>
-                ))}
+                <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto">
+                  {recentSearches.map((s) => (
+                    <button
+                      key={`${s.from}-${s.to}`}
+                      type="button"
+                      onClick={() =>
+                        router.push(
+                          `/${locale}/search?from=${s.from}&to=${s.to}&date=${s.date}&pax=${s.pax}`
+                        )
+                      }
+                      className="shrink-0 rounded-md border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary-300 hover:bg-primary-50 dark:hover:bg-primary-950/60"
+                    >
+                      {s.fromName} → {s.toName}
+                    </button>
+                  ))}
+                </div>
               </>
             ) : null}
           </div>
         )}
 
         {!isCompact && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex translate-y-1/2 justify-center">
+          <div className="-mb-8 mt-4 flex justify-center md:-mb-9">
             <Button
               type="submit"
-              className="pointer-events-auto min-h-[44px] rounded-full px-7 shadow-md"
+              className="min-h-[44px] rounded-full px-7 shadow-md"
             >
               <MagnifyingGlass size={17} weight="bold" aria-hidden="true" />
               <span>{t("searchCta")}</span>

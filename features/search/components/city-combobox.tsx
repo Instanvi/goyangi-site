@@ -145,11 +145,9 @@ export function CityCombobox({
         if (!isDesktop) setOpen(true);
       }}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-lg border border-border bg-background text-left transition-colors hover:border-primary-400 focus-visible:border-primary-500",
-        open && "border-primary-500 ring-2 ring-primary-500/15",
-        compact
-          ? "min-h-[44px] px-3 py-1.5"
-          : "min-h-[52px] px-3 py-2 md:min-h-[48px]"
+        "flex h-[52px] w-full items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2 text-left transition-colors hover:border-primary-400 focus-visible:border-primary-500 md:h-12",
+        open && "border-primary-500 ring-2 ring-inset ring-primary-500/20",
+        compact && "h-11 md:h-11"
       )}
     >
       <MapPin
@@ -159,10 +157,10 @@ export function CityCombobox({
         aria-hidden="true"
       />
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-primary-900/55 dark:text-primary-100/55">
+        <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
           {label}
         </div>
-        <div className="truncate text-sm font-semibold text-foreground">
+        <div className="truncate text-sm font-semibold leading-tight text-foreground">
           {selectedCity ? selectedCity.name : placeholder}
         </div>
       </div>
