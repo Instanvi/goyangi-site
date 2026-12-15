@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+.env
+.env.*
+!.env.example
+*.md
+Dockerfile*
+docker-compose*.yml
+.DS_Store
+coverage
+playwright-report
+test-results

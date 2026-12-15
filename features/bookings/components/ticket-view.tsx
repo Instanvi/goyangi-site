@@ -65,14 +65,14 @@ export default function TicketPage() {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Your booking may still be completing, or this browser lost its session.
-          Look up your ticket from Manage booking, or start a new search.
+          Sign in to My trips to see bookings on your account, or start a new search.
         </p>
         <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link
-            href={`/${locale}/manage`}
+            href={`/${locale}/account`}
             className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-border px-6 text-sm font-semibold text-foreground"
           >
-            Manage booking
+            My trips
           </Link>
           <Link
             href={`/${locale}`}
@@ -183,7 +183,7 @@ export default function TicketPage() {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
-        className="overflow-hidden rounded-md border border-border bg-card"
+        className="overflow-hidden rounded-[5px] border border-border bg-card shadow-sm"
       >
         {/* Top Brand Strip */}
         <div className="flex items-center justify-between bg-primary-500 px-6 py-4 text-white">
@@ -350,7 +350,7 @@ export default function TicketPage() {
 
       <div className="no-print mt-6 flex flex-wrap justify-center gap-4 text-sm">
         <Link
-          href={`/${locale}/manage`}
+          href={`/${locale}/account`}
           className="font-semibold text-primary-600 hover:underline dark:text-primary-400"
         >
           {t("manageBooking")}

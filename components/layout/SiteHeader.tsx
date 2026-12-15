@@ -28,7 +28,7 @@ export function SiteHeader() {
     { href: `/${locale}`, label: t("search"), icon: MagnifyingGlass, exact: true },
     { href: `/${locale}/routes`, label: t("routes"), exact: false },
     { href: `/${locale}/operators`, label: t("operators"), exact: false },
-    { href: `/${locale}/manage`, label: t("manage"), icon: Ticket, exact: false },
+    { href: `/${locale}/account`, label: t("manage"), icon: Ticket, exact: false },
     { href: `/${locale}/help`, label: t("help"), icon: Question, exact: false },
   ];
 
@@ -61,10 +61,11 @@ export function SiteHeader() {
           {navLinks.map((item) => {
             const isActive = item.exact
               ? pathname === item.href || pathname === `${item.href}/`
-              : pathname.startsWith(item.href.split("#")[0]) && !item.href.includes("#");
+              : pathname.startsWith(item.href.split("#")[0]!) &&
+                !item.href.includes("#");
             return (
               <Link
-                key={item.href}
+                key={`${item.href}-${item.label}`}
                 href={item.href}
                 className={cn(
                   "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",

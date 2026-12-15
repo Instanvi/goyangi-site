@@ -157,8 +157,8 @@ export function Footer({
               </Link>
             </li>
             <li>
-              <Link href={`/${locale}/manage`} className="hover:text-white">
-                Manage booking
+              <Link href={`/${locale}/account`} className="hover:text-white">
+                My trips
               </Link>
             </li>
             <li>

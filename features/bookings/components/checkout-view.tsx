@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/form";
 import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
 import { HoldTimer } from "@/components/checkout/HoldTimer";
+import { Input } from "@/components/ui/input";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
 import type {
   IdDocType,
@@ -69,9 +70,17 @@ import {
 
 const paymentSchema = z.object({
   paymentPhone: z.string().optional(),
+  cardNumber: z.string().optional(),
+  cardExpiryMonth: z.string().optional(),
+  cardExpiryYear: z.string().optional(),
+  cardCvv: z.string().optional(),
 });
 
 type PaymentFormValues = z.infer<typeof paymentSchema>;
+
+function digitsOnly(value: string) {
+  return value.replace(/\D/g, "");
+}
 
 export default function CheckoutPage({
   params,
@@ -186,6 +195,10 @@ export default function CheckoutPage({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
       paymentPhone: customer?.phone ?? "",
+      cardNumber: "",
+      cardExpiryMonth: "",
+      cardExpiryYear: "",
+      cardCvv: "",
     },
   });
 
@@ -229,6 +242,7 @@ export default function CheckoutPage({
     });
 
   const isMobileMoney = paymentMethod === "mobile_money";
+  const isCard = paymentMethod === "card";
   const tripDeparted = Boolean(
     selectedTrip && hasDeparted(selectedTrip.departureAt)
   );
@@ -263,6 +277,34 @@ export default function CheckoutPage({
       }
     }
 
+    let cardPayload:
+      | {
+          number: string;
+          expiry_month: string;
+          expiry_year: string;
+          cvv: string;
+        }
+      | undefined;
+    if (checkoutMode === "book" && isCard) {
+      const number = digitsOnly(data.cardNumber ?? "");
+      const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
+        2,
+        "0"
+      );
+      const expiry_year = digitsOnly(data.cardExpiryYear ?? "");
+      const cvv = digitsOnly(data.cardCvv ?? "");
+      if (
+        number.length < 13 ||
+        expiry_month.length !== 2 ||
+        expiry_year.length < 2 ||
+        cvv.length < 3
+      ) {
+        toast.error("Enter a valid card number, expiry, and CVV.");
+        return;
+      }
+      cardPayload = { number, expiry_month, expiry_year, cvv };
+    }
+
     setSubmitting(true);
     try {
       const passengersPayload = passengersDraft.map((p) => ({
@@ -294,6 +336,9 @@ export default function CheckoutPage({
         method: paymentMethod,
         provider: paymentProvider,
         phoneNumber: paymentPhone,
+        email: customer.email || undefined,
+        customerName: `${customer.firstName} ${customer.lastName}`.trim(),
+        ...(cardPayload ? { card: cardPayload } : {}),
         returnUrl,
       };
 
@@ -388,9 +433,9 @@ export default function CheckoutPage({
       logos: [{ src: "/images/payments/orange.png", alt: "Orange Money" }],
     },
     {
-      key: "stripe",
+      key: "flutterwave",
       method: "card",
-      provider: "stripe",
+      provider: "flutterwave",
       title: t("card"),
       desc: t("cardDesc"),
       logos: [
@@ -642,23 +687,103 @@ export default function CheckoutPage({
                         )}
                       />
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-3 rounded-md border border-border bg-muted/20 p-4 text-sm text-neutral-600 dark:text-neutral-400">
-                      <CreditCard
-                        size={20}
-                        weight="duotone"
-                        className="shrink-0 text-primary-500"
-                      />
-                      <span>
-                        You will be redirected to our secure Visa &amp;
-                        Mastercard checkout to complete payment for{" "}
-                        <span className="font-medium text-foreground">
-                          {formatXAF(totalMinor, locale)}
+                  ) : isCard ? (
+                    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-4">
+                      <div className="flex items-start gap-3 text-sm text-neutral-600 dark:text-neutral-400">
+                        <CreditCard
+                          size={20}
+                          weight="duotone"
+                          className="mt-0.5 shrink-0 text-primary-500"
+                        />
+                        <span>
+                          Enter your Visa or Mastercard details. You may be
+                          redirected to complete 3-D Secure for{" "}
+                          <span className="font-medium text-foreground">
+                            {formatXAF(totalMinor, locale)}
+                          </span>
+                          .
                         </span>
-                        .
-                      </span>
+                      </div>
+                      <FormField
+                        control={control}
+                        name="cardNumber"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel required>Card number</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                inputMode="numeric"
+                                autoComplete="cc-number"
+                                placeholder="5531 8866 5214 2950"
+                                className="rounded-md"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <div className="grid grid-cols-3 gap-2">
+                        <FormField
+                          control={control}
+                          name="cardExpiryMonth"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel required>MM</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  inputMode="numeric"
+                                  autoComplete="cc-exp-month"
+                                  placeholder="09"
+                                  maxLength={2}
+                                  className="rounded-md"
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={control}
+                          name="cardExpiryYear"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel required>YY</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  inputMode="numeric"
+                                  autoComplete="cc-exp-year"
+                                  placeholder="32"
+                                  maxLength={4}
+                                  className="rounded-md"
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={control}
+                          name="cardCvv"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel required>CVV</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  inputMode="numeric"
+                                  autoComplete="cc-csc"
+                                  placeholder="564"
+                                  maxLength={4}
+                                  className="rounded-md"
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     </div>
-                  )}
+                  ) : null}
                 </>
               )}
             </section>

@@ -1,0 +1,19 @@
+# Dokploy compose — image loaded by GitHub Actions CD.
+# Map Dokploy domain -> container PORT (default 3002).
+# Note: NEXT_PUBLIC_CORE_URL must be passed as a Docker build-arg in CI.
+
+services:
+  goyangi-site:
+    image: goyangi-site:latest
+    pull_policy: never
+    restart: unless-stopped
+    env_file:
+      - .env
+    expose:
+      - "${PORT:-3002}"
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true

@@ -7,7 +7,6 @@ import {
   MagnifyingGlass,
   Ticket,
   Question,
-  UserCircle,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +26,6 @@ export function BottomTabBar() {
         pathname.startsWith(`/${locale}/search`),
     },
     {
-      href: `/${locale}/manage`,
-      label: t("manage"),
-      icon: Ticket,
-      isActive: pathname.startsWith(`/${locale}/manage`),
-    },
-    {
       href: `/${locale}/help`,
       label: t("help"),
       icon: Question,
@@ -40,11 +33,12 @@ export function BottomTabBar() {
     },
     {
       href: `/${locale}/account`,
-      label: t("account"),
-      icon: UserCircle,
+      label: t("manage"),
+      icon: Ticket,
       isActive:
         pathname.startsWith(`/${locale}/account`) ||
-        pathname.startsWith(`/${locale}/login`),
+        pathname.startsWith(`/${locale}/login`) ||
+        pathname.startsWith(`/${locale}/manage`),
     },
   ];
 

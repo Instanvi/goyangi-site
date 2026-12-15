@@ -380,12 +380,13 @@ export default function AccountPage() {
                     <div className="tabular-nums font-heading text-base font-extrabold text-primary-600 dark:text-primary-400">
                       {formatXAF(b.totalMinor, locale)}
                     </div>
-                    <Link
-                      href={`/${locale}/manage`}
+                    <button
+                      type="button"
                       className="text-xs font-semibold text-muted-foreground hover:text-primary-600 dark:hover:text-primary-400"
+                      onClick={() => setActiveTab("tickets")}
                     >
-                      {t("manageTrip")}
-                    </Link>
+                      {t("viewTickets")}
+                    </button>
                   </div>
                 </div>
               ))

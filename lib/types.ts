@@ -260,10 +260,20 @@ export interface TripTicketCategory {
   currency: string;
 }
 
+export interface OnlineFlutterwaveCardInput {
+  number: string;
+  expiry_month: string;
+  expiry_year: string;
+  cvv: string;
+}
+
 export interface OnlinePaymentInput {
   method: PaymentMethod;
   provider?: PaymentProvider;
   phoneNumber?: string;
+  email?: string;
+  customerName?: string;
+  card?: OnlineFlutterwaveCardInput;
   returnUrl?: string;
   autoConfirm?: boolean;
 }

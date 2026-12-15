@@ -79,7 +79,7 @@ export function BookingStepper({
         !connection && tripId
           ? `/${locale}/booking/${tripId}/ticket`
           : connection
-            ? `/${locale}/manage`
+            ? `/${locale}/account`
             : null,
       enabled: canReachTicket,
     },

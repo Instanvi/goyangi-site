@@ -53,7 +53,7 @@
     "why3Title": "E-billet instantané sur WhatsApp",
     "why3Desc": "Recevez votre QR code d'embarquement immédiatement et partagez-le sur WhatsApp.",
     "why4Title": "Modifications simples",
-    "why4Desc": "Reportez ou gérez votre voyage à tout moment avec votre code et numéro de téléphone.",
+    "why4Desc": "Connectez-vous à Mes trajets pour voir vos réservations, billets et paiements.",
     "reviewsTitle": "Approuvé par les voyageurs camerounais",
     "reviewsSubtitle": "Avis vérifiés de passagers réguliers",
     "whatsappCtaTitle": "Besoin d'aide ou envie de réserver sur WhatsApp ?",
@@ -246,7 +246,7 @@
     "download": "Télécharger le billet",
     "shareWhatsapp": "Partager sur WhatsApp",
     "addToCalendar": "Ajouter au calendrier",
-    "manageBooking": "Gérer ma réservation",
+    "manageBooking": "Mes trajets",
     "bookAnother": "Réserver un autre trajet"
   },
   "manage": {
@@ -323,7 +323,8 @@
     "tabBookings": "Réservations",
     "tabTickets": "Billets",
     "tabPayments": "Paiements",
-    "manageTrip": "Gérer la réservation",
+    "manageTrip": "Mes trajets",
+    "viewTickets": "Voir les billets",
     "showQr": "Voir le QR",
     "hideQr": "Masquer le QR",
     "emptyBookings": "Vous n'avez pas encore de réservation.",
