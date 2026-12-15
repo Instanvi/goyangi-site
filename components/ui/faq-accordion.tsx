@@ -13,7 +13,7 @@ export interface AccordionItemData {
   defaultOpen?: boolean;
 }
 
-interface AccordionProps {
+interface FaqAccordionProps {
   items: AccordionItemData[];
   type?: "single" | "multiple";
 }
@@ -21,7 +21,7 @@ interface AccordionProps {
 /**
  * Convenience wrapper around the shadcn/Radix Accordion for FAQ-style item lists.
  */
-export function Accordion({ items, type = "single" }: AccordionProps) {
+export function Accordion({ items, type = "single" }: FaqAccordionProps) {
   const defaultValue = items
     .map((item, index) => (item.defaultOpen ? `item-${index}` : null))
     .filter(Boolean) as string[];

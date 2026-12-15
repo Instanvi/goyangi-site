@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { Accordion } from "@/components/ui/Accordion";
+import { Accordion } from "@/components/ui/faq-accordion";
 
 export async function HomeFaq() {
   const t = await getTranslations("home");

@@ -40,32 +40,35 @@ async function fetchCitiesUncached(): Promise<City[]> {
       : Array.isArray(res.data)
         ? (res.data as unknown as Array<Record<string, unknown>>)
         : [];
-    return rows
-      .map((row) => {
-        const name = String(row.nameEn ?? row.name ?? row.nameFr ?? "").trim();
-        if (!name) return null;
-        const slug = String(row.slug ?? "")
-          .trim()
-          .toLowerCase();
-        const id =
-          slug ||
-          String(row.id ?? name.toLowerCase().replace(/\s+/g, "-"));
-        const region = String(
-          row.regionEn ?? row.regionFr ?? row.region ?? row.regionName ?? "Cameroon"
-        );
-        const tier = String(row.tier ?? "");
-        return {
-          id,
-          name,
-          region,
-          stations: [`${name} Terminal`],
-          popular:
-            tier === "major_hub" ||
-            tier === "regional_capital" ||
-            Boolean(row.popular),
-        } satisfies City;
-      })
-      .filter((city): city is City => city !== null);
+    const cities: City[] = [];
+    for (const row of rows) {
+      const name = String(row.nameEn ?? row.name ?? row.nameFr ?? "").trim();
+      if (!name) continue;
+      const slug = String(row.slug ?? "")
+        .trim()
+        .toLowerCase();
+      const id =
+        slug || String(row.id ?? name.toLowerCase().replace(/\s+/g, "-"));
+      const region = String(
+        row.regionEn ??
+          row.regionFr ??
+          row.region ??
+          row.regionName ??
+          "Cameroon"
+      );
+      const tier = String(row.tier ?? "");
+      cities.push({
+        id,
+        name,
+        region,
+        stations: [`${name} Terminal`],
+        popular:
+          tier === "major_hub" ||
+          tier === "regional_capital" ||
+          Boolean(row.popular),
+      });
+    }
+    return cities;
   } catch {
     return [];
   }
