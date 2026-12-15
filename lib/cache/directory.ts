@@ -29,9 +29,16 @@ export const getCachedCities: () => Promise<City[]> = unstable_cache(
 /**
  * Long-lived SSR cache for public operator catalog
  * (`GET /online/organizations`). Near-static — 30 minutes.
+ * Empty results are not cached so a cold Core does not poison the catalog.
  */
 export const getCachedOrganizations: () => Promise<Operator[]> = unstable_cache(
-  async () => getOperators(),
+  async () => {
+    const operators = await getOperators();
+    if (operators.length === 0) {
+      throw new Error("Operator directory unavailable");
+    }
+    return operators;
+  },
   ["directory-organizations"],
   { revalidate: ORGS_REVALIDATE_SECONDS }
 );

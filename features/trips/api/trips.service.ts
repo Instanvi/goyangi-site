@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { listOrganizations } from "@/features/organizations/api/organizations.service";
 import { cityNameForApi, findCity } from "@/lib/cities";
 import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
 import type {
@@ -163,36 +164,10 @@ function derivePopularRoutes(
 /**
  * Public operator catalog: GET /api/v1/online/organizations
  * Returns only orgs that allow online reservations.
+ * Prefer `listOrganizations` + `useOrganizations` on the client.
  */
 export async function getOperators(): Promise<Operator[]> {
-  try {
-    const res = await coreApi.get<ApiPaginatedResponse<Record<string, unknown>>>(
-      "/online/organizations",
-      { params: { page: 1, limit: 100 } }
-    );
-    const rows = Array.isArray(res.data?.data) ? res.data.data : [];
-    return rows
-      .map((row) => {
-        const name = String(row.name ?? "");
-        const slug = String(row.slug ?? "");
-        const id = String(row.id ?? slug);
-        const logoRaw = row.logo;
-        const logo =
-          typeof logoRaw === "string" && logoRaw.trim()
-            ? logoRaw.trim()
-            : null;
-        return {
-          id,
-          name,
-          slug,
-          logo,
-          allowOnlineReservations: Boolean(row.allowOnlineReservations),
-        } satisfies Operator;
-      })
-      .filter((op) => op.allowOnlineReservations && Boolean(op.id && op.name));
-  } catch {
-    return [];
-  }
+  return listOrganizations({ page: 1, limit: 100 });
 }
 
 /**

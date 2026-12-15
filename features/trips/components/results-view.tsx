@@ -19,6 +19,7 @@ import { findCity } from "@/lib/cities";
 import { SearchCard } from "@/components/search/SearchCard";
 import { TripCard } from "@/components/results/TripCard";
 import { ConnectionCard } from "@/features/trips/components/connection-card";
+import { useOrganizations } from "@/features/organizations/hooks/use-organizations";
 import {
   useDatePrices,
   useSegmentSearch,
@@ -67,12 +68,18 @@ interface ResultsClientProps {
   operators: Operator[];
 }
 
-export function ResultsClient({ cities, operators }: ResultsClientProps) {
+export function ResultsClient({
+  cities,
+  operators: initialOperators,
+}: ResultsClientProps) {
   const t = useTranslations("search");
   const locale = useLocale();
   const router = useRouter();
   const setSelectedTrip = useBookingStore((s) => s.setSelectedTrip);
   const setSelectedConnection = useBookingStore((s) => s.setSelectedConnection);
+  const { data: operators = initialOperators } = useOrganizations({
+    initialData: initialOperators,
+  });
 
   const defaultFromId = cities[0]?.id ?? "";
   const defaultToId =
@@ -282,25 +289,31 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
       <div>
         <h3 className="text-xs font-bold text-foreground">{t("operator")}</h3>
         <div className="mt-2 space-y-1.5">
-          {operators.map((op) => {
-            const checked =
-              selectedOperators.includes(op.id) ||
-              selectedOperators.includes(op.slug);
-            return (
-              <Label
-                key={op.id}
-                className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
-              >
-                <Checkbox
-                  checked={checked}
-                  onCheckedChange={() =>
-                    toggleItem(selectedOperators, op.id, setSelectedOperators)
-                  }
-                />
-                <span>{op.name}</span>
-              </Label>
-            );
-          })}
+          {operators.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No operators available
+            </p>
+          ) : (
+            operators.map((op) => {
+              const checked =
+                selectedOperators.includes(op.id) ||
+                selectedOperators.includes(op.slug);
+              return (
+                <Label
+                  key={op.id}
+                  className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
+                >
+                  <Checkbox
+                    checked={checked}
+                    onCheckedChange={() =>
+                      toggleItem(selectedOperators, op.id, setSelectedOperators)
+                    }
+                  />
+                  <span>{op.name}</span>
+                </Label>
+              );
+            })
+          )}
         </div>
       </div>
 
