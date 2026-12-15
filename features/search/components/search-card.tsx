@@ -296,8 +296,8 @@ export function SearchCard({
           "relative w-full bg-card text-card-foreground",
           fullBleed
             ? cn(
-                "rounded-none shadow-sm",
-                isCompact ? "py-2.5" : "py-4"
+                "rounded-none",
+                isCompact ? "py-2.5 shadow-xs" : "py-4 pb-4 shadow-lg"
               )
             : isCompact
               ? "rounded-md p-2.5 shadow-xs"
@@ -308,7 +308,8 @@ export function SearchCard({
         <div
           className={cn(
             fullBleed &&
-              "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8"
+              "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8",
+            fullBleed && !isCompact && "md:px-6"
           )}
         >
         {/* Google Flights-Style Top Utility Row: Trip Type, Passengers, Flexible Dates */}
@@ -664,12 +665,7 @@ export function SearchCard({
         )}
 
         {!isCompact && (
-          <div
-            className={cn(
-              "mt-4 flex justify-center",
-              fullBleed ? "mb-0" : "-mb-8 md:-mb-9"
-            )}
-          >
+          <div className="mt-4 -mb-8 flex justify-center md:-mb-9">
             <Button
               type="submit"
               className="min-h-[44px] rounded-full px-7 shadow-md"
