@@ -1,18 +1,38 @@
 export interface QuoteSeatInput {
   seatNumber: string;
+  ticketCategoryId?: string;
+  boardingStopId?: string;
+  alightingStopId?: string;
+  seatCategory?: string;
 }
 
 export interface PricingQuoteInput {
   tripId: string;
-  channel?: "online" | "counter";
+  channel?: "online" | "counter" | "mobile_app";
   seats: QuoteSeatInput[];
+  discountMinor?: number;
+}
+
+export interface PricingAppliedRule {
+  dimension: "bus_category" | "seat_category" | "departure_window" | "lead_time";
+  ruleId: string | null;
+  label: string;
+  adjustmentType: "percentage" | "fixed_minor";
+  adjustmentValue: number;
+  deltaMinor: number;
 }
 
 export interface PricingQuoteSeatLine {
-  seatNumber: string;
+  seatNumber: string | null;
+  ticketCategoryId?: string | null;
   baseFareMinor: number;
+  segmentFareMinor?: number;
   finalFareMinor: number;
-  appliedRules?: unknown[];
+  busCategoryDeltaMinor?: number;
+  seatCategoryDeltaMinor?: number;
+  departureTimeDeltaMinor?: number;
+  leadTimeDeltaMinor?: number;
+  appliedRules?: PricingAppliedRule[];
 }
 
 export interface PricingQuoteResult {
@@ -21,5 +41,7 @@ export interface PricingQuoteResult {
   seats: PricingQuoteSeatLine[];
   subtotalMinor: number;
   serviceFeeMinor: number;
+  unitServiceFeeMinor?: number;
+  discountMinor?: number;
   totalMinor: number;
 }

@@ -304,9 +304,11 @@ export function SeatMap({
           </span>
         </div>
 
-        <p className="text-center text-[11px] text-muted-foreground">
-          {liveConnected ? t("liveOn") : t("liveOff")}
-        </p>
+        {liveConnected ? (
+          <p className="text-center text-[11px] text-muted-foreground">
+            {t("liveOn")}
+          </p>
+        ) : null}
       </div>
 
       {/* Bus body */}

@@ -721,14 +721,9 @@ export function ResultsClient({
           <aside className="hidden lg:block">
             <div className="sticky top-20 rounded-xl border border-border bg-card p-4 shadow-xs">
               <div className="mb-3 flex items-start justify-between border-b border-border pb-3">
-                <div>
-                  <h2 className="font-heading text-sm font-bold text-foreground">
-                    {t("filters")}
-                  </h2>
-                  <p className="text-[11px] text-muted-foreground">
-                    Results update automatically.
-                  </p>
-                </div>
+                <h2 className="font-heading text-sm font-bold text-foreground">
+                  {t("filters")}
+                </h2>
                 {activeFilterCount > 0 && !isLoading && (
                   <button
                     type="button"

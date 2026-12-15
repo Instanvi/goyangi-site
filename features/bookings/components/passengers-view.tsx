@@ -33,7 +33,11 @@ import { useBookingStore } from "@/store/booking";
 import { useAuthStore } from "@/store/auth";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { BookingTripSummary } from "@/features/bookings/components/booking-trip-summary";
-import { computeBookingFare } from "@/features/bookings/lib/fare";
+import {
+  computeBookingFare,
+  resolveQuotedFare,
+} from "@/features/bookings/lib/fare";
+import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
 import type { TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -68,6 +72,7 @@ import {
   hasDeparted,
   isValidPhone,
   normalizePhone,
+  routeStopId,
 } from "@/lib/utils";
 
 const passengerEntrySchema = z.object({
@@ -171,6 +176,8 @@ export default function PassengersPage({
     selectedTrip,
     selectedSeats,
     passengerCount,
+    boardingStopId,
+    alightingStopId,
     segmentPriceMinor,
     holdExpiresAt,
     customer,
@@ -389,12 +396,41 @@ export default function PassengersPage({
   }, [defaultTicketCategoryId, getValues, setValue, seatsToUse.length]);
 
   const unitPriceMinor = segmentPriceMinor ?? selectedTrip?.priceMinor ?? 5000;
-  const { subtotalMinor, serviceFeeMinor, totalMinor } = computeBookingFare({
+  const fallbackFare = computeBookingFare({
     passengers: watchedPassengers ?? [],
     ticketCategories,
     unitPriceMinor,
     seatCount: seatsToUse.length,
   });
+
+  const quoteSeatsInput = useMemo(() => {
+    if (!tripId || seatsToUse.length === 0) return null;
+    const board = routeStopId(boardingStopId);
+    const alight = routeStopId(alightingStopId);
+    return {
+      tripId,
+      channel: "online" as const,
+      seats: seatsToUse.map((seatNumber, i) => ({
+        seatNumber,
+        ticketCategoryId: watchedPassengers?.[i]?.ticketCategoryId || undefined,
+        boardingStopId: board || undefined,
+        alightingStopId: alight || undefined,
+      })),
+    };
+  }, [
+    tripId,
+    seatsToUse,
+    watchedPassengers,
+    boardingStopId,
+    alightingStopId,
+  ]);
+
+  const quoteQuery = useSeatQuote(quoteSeatsInput);
+  const { subtotalMinor, serviceFeeMinor, totalMinor, appliedRules } =
+    resolveQuotedFare({
+      quote: quoteQuery.data,
+      fallback: fallbackFare,
+    });
   const showTicketCategoryPicker = ticketCategories.length > 1;
   const tripDeparted = Boolean(
     selectedTrip && hasDeparted(selectedTrip.departureAt)
@@ -993,6 +1029,7 @@ export default function PassengersPage({
                 subtotalMinor={subtotalMinor}
                 serviceFeeMinor={serviceFeeMinor}
                 totalMinor={totalMinor}
+                appliedRules={appliedRules}
                 cta={
                   <Button
                     type="submit"

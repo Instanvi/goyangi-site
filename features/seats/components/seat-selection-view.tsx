@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,7 +10,6 @@ import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
 import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
 import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
-import { StationStatusBadge } from "@/features/trips/components/station-status-badge";
 import { cityIdForUrl } from "@/lib/cities";
 import {
   DIRECTORY_QUERY_GC_MS,
@@ -21,6 +20,7 @@ import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
 import { SeatMapSkeleton, SeatSummarySkeleton } from "@/features/seats/components/seat-map-skeleton";
+import type { PricingAppliedRule } from "@/features/pricing/types";
 import { Button } from "@/components/ui/button";
 import {
   formatDate,
@@ -102,8 +102,33 @@ export default function SeatSelectionPage({
   });
 
   const remaining = Math.max(0, targetPax - selectedSeats.length);
-  const unitPrice = segmentPriceMinor ?? seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
-  const totalPrice = unitPrice * selectedSeats.length;
+  const fallbackUnit =
+    segmentPriceMinor ?? seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
+
+  const { totalPrice, appliedRules } = useMemo(() => {
+    const rulesByKey = new Map<string, PricingAppliedRule>();
+    let sum = 0;
+    for (const seat of selectedSeats) {
+      const key = seat.trim().toUpperCase();
+      const priced = seatMap?.seatPrices?.[key];
+      sum += priced?.priceMinor ?? fallbackUnit;
+      const breakdown = priced?.breakdown as
+        | { appliedRules?: PricingAppliedRule[] }
+        | undefined;
+      for (const rule of breakdown?.appliedRules ?? []) {
+        if (!rule || rule.deltaMinor === 0) continue;
+        const rk = `${rule.dimension}:${rule.label}`;
+        const existing = rulesByKey.get(rk);
+        if (existing) existing.deltaMinor += rule.deltaMinor;
+        else rulesByKey.set(rk, { ...rule });
+      }
+    }
+    return {
+      totalPrice: sum,
+      appliedRules: Array.from(rulesByKey.values()),
+    };
+  }, [selectedSeats, seatMap?.seatPrices, fallbackUnit]);
+
   const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
   const canContinue =
     selectedSeats.length === targetPax && Boolean(trip) && !tripDeparted;
@@ -178,25 +203,18 @@ export default function SeatSelectionPage({
               onChangeSegment={setSegment}
             />
           ) : (
-            trip && <ChosenStops trip={trip} />
+            /* Desktop sidebar already shows route — keep stops only on mobile */
+            trip && <ChosenStops trip={trip} className="lg:hidden" />
           )}
           {tripLoading || seatsLoading || !trip || !seatMap ? (
             <SeatMapSkeleton />
           ) : (
-            <div className="space-y-3">
-              {seatMap.originStation ? (
-                <StationStatusBadge
-                  operatingStatus={seatMap.originStation.operatingStatus}
-                  connectivity={seatMap.originStation.connectivity}
-                />
-              ) : null}
-              <SeatMap
-                seatMap={seatMap}
-                selectedSeats={selectedSeats}
-                onToggleSeat={toggleSeat}
-                liveConnected={liveConnected}
-              />
-            </div>
+            <SeatMap
+              seatMap={seatMap}
+              selectedSeats={selectedSeats}
+              onToggleSeat={toggleSeat}
+              liveConnected={liveConnected}
+            />
           )}
         </div>
 
@@ -243,9 +261,25 @@ export default function SeatSelectionPage({
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Fare</span>
                   <span className="tabular-nums text-foreground">
-                    {t("pricePerSeat", { price: formatXAF(unitPrice, locale) })}
+                    {selectedSeats.length > 0
+                      ? formatXAF(totalPrice, locale)
+                      : t("pricePerSeat", {
+                          price: formatXAF(fallbackUnit, locale),
+                        })}
                   </span>
                 </div>
+                {appliedRules.map((rule, i) => (
+                  <div
+                    key={`${rule.dimension}-${rule.label}-${i}`}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span className="text-muted-foreground">{rule.label}</span>
+                    <span className="tabular-nums text-foreground">
+                      {rule.deltaMinor >= 0 ? "+" : ""}
+                      {formatXAF(rule.deltaMinor, locale)}
+                    </span>
+                  </div>
+                ))}
                 <div className="flex items-center justify-between border-t border-border pt-3 text-base font-medium">
                   <span>{t("total")}</span>
                   <span className="tabular-nums text-primary-600 dark:text-primary-400">

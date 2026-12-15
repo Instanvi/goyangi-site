@@ -1,8 +1,10 @@
 import type { TripTicketCategory } from "@/lib/types";
 import type { PassengerDraft } from "@/features/bookings/store";
+import type { PricingAppliedRule, PricingQuoteResult } from "@/features/pricing/types";
 
 export const SERVICE_FEE_PER_PAX_MINOR = 300;
 
+/** Local estimate when the quote API is unavailable (ticket category only). */
 export function computeBookingFare(opts: {
   passengers: Array<Pick<PassengerDraft, "ticketCategoryId">>;
   ticketCategories: TripTicketCategory[];
@@ -23,5 +25,42 @@ export function computeBookingFare(opts: {
     subtotalMinor,
     serviceFeeMinor,
     totalMinor: subtotalMinor + serviceFeeMinor,
+    appliedRules: [] as PricingAppliedRule[],
   };
+}
+
+/** Prefer live server quote; fall back to local estimate while loading or on error. */
+export function resolveQuotedFare(opts: {
+  quote: PricingQuoteResult | undefined;
+  fallback: ReturnType<typeof computeBookingFare>;
+}) {
+  if (!opts.quote) return opts.fallback;
+
+  const appliedRules = mergeAppliedRules(opts.quote);
+  return {
+    subtotalMinor: opts.quote.subtotalMinor,
+    serviceFeeMinor: opts.quote.serviceFeeMinor,
+    totalMinor: opts.quote.totalMinor,
+    appliedRules,
+  };
+}
+
+/** Collapse per-seat rule lines that share the same dimension+label into one row. */
+export function mergeAppliedRules(
+  quote: PricingQuoteResult
+): PricingAppliedRule[] {
+  const byKey = new Map<string, PricingAppliedRule>();
+  for (const seat of quote.seats ?? []) {
+    for (const rule of seat.appliedRules ?? []) {
+      if (!rule || rule.deltaMinor === 0) continue;
+      const key = `${rule.dimension}:${rule.label}`;
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.deltaMinor += rule.deltaMinor;
+      } else {
+        byKey.set(key, { ...rule });
+      }
+    }
+  }
+  return Array.from(byKey.values());
 }

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import type { OnlineTrip } from "@/lib/types";
 import type { PassengerDraft } from "@/features/bookings/store";
+import type { PricingAppliedRule } from "@/features/pricing/types";
 import { formatDate, formatTime, formatXAF } from "@/lib/utils";
 
 interface BookingTripSummaryProps {
@@ -13,6 +14,7 @@ interface BookingTripSummaryProps {
   subtotalMinor: number;
   serviceFeeMinor: number;
   totalMinor: number;
+  appliedRules?: PricingAppliedRule[];
   passengers?: PassengerDraft[];
   editPassengersHref?: string;
   cta?: React.ReactNode;
@@ -24,6 +26,7 @@ export function BookingTripSummary({
   subtotalMinor,
   serviceFeeMinor,
   totalMinor,
+  appliedRules = [],
   passengers,
   editPassengersHref,
   cta,
@@ -92,6 +95,20 @@ export function BookingTripSummary({
             {formatXAF(subtotalMinor, locale)}
           </span>
         </div>
+        {appliedRules.map((rule, i) => (
+          <div
+            key={`${rule.dimension}-${rule.label}-${i}`}
+            className="flex justify-between text-xs"
+          >
+            <span className="text-neutral-600 dark:text-neutral-400">
+              {rule.label}
+            </span>
+            <span className="tabular-nums font-medium text-foreground">
+              {rule.deltaMinor >= 0 ? "+" : ""}
+              {formatXAF(rule.deltaMinor, locale)}
+            </span>
+          </div>
+        ))}
         <div className="flex justify-between">
           <span className="text-neutral-600 dark:text-neutral-400">
             {t("serviceFee")}

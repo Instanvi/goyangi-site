@@ -116,7 +116,7 @@ export function CityCombobox({
                       ? 0
                       : Math.min(index * 0.018, 0.2),
                   }}
-                  className="truncate text-sm font-medium text-foreground"
+                  className="truncate text-[15px] font-normal text-foreground"
                 >
                   {city.name}
                 </motion.span>

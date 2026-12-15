@@ -33,7 +33,11 @@ import { getTripSeats } from "@/features/seats/api/seats.service";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { BookingTripSummary } from "@/features/bookings/components/booking-trip-summary";
-import { computeBookingFare } from "@/features/bookings/lib/fare";
+import {
+  computeBookingFare,
+  resolveQuotedFare,
+} from "@/features/bookings/lib/fare";
+import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
 import type { TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -193,12 +197,35 @@ export default function CheckoutPage({
   }, [customer?.phone, getValues, setValue]);
 
   const unitPriceMinor = segmentPriceMinor ?? selectedTrip?.priceMinor ?? 5000;
-  const { subtotalMinor, serviceFeeMinor, totalMinor } = computeBookingFare({
+  const fallbackFare = computeBookingFare({
     passengers: passengersDraft,
     ticketCategories,
     unitPriceMinor,
     seatCount: seatsToUse.length || passengersDraft.length,
   });
+
+  const quoteSeatsInput = useMemo(() => {
+    if (!tripId || passengersDraft.length === 0) return null;
+    const board = routeStopId(boardingStopId);
+    const alight = routeStopId(alightingStopId);
+    return {
+      tripId,
+      channel: "online" as const,
+      seats: passengersDraft.map((p) => ({
+        seatNumber: p.seatNumber,
+        ticketCategoryId: p.ticketCategoryId || undefined,
+        boardingStopId: board || undefined,
+        alightingStopId: alight || undefined,
+      })),
+    };
+  }, [tripId, passengersDraft, boardingStopId, alightingStopId]);
+
+  const quoteQuery = useSeatQuote(quoteSeatsInput);
+  const { subtotalMinor, serviceFeeMinor, totalMinor, appliedRules } =
+    resolveQuotedFare({
+      quote: quoteQuery.data,
+      fallback: fallbackFare,
+    });
 
   const isMobileMoney = paymentMethod === "mobile_money";
   const tripDeparted = Boolean(
@@ -666,6 +693,7 @@ export default function CheckoutPage({
                 subtotalMinor={subtotalMinor}
                 serviceFeeMinor={serviceFeeMinor}
                 totalMinor={totalMinor}
+                appliedRules={appliedRules}
                 passengers={passengersDraft}
                 editPassengersHref={passengersHref}
                 cta={
