@@ -19,7 +19,6 @@ import { z } from "zod";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  CheckCircle,
   CreditCard,
   Headset,
   Lock,
@@ -546,7 +545,7 @@ export default function CheckoutPage({
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="flex flex-wrap items-center gap-4">
                     {paymentOptions.map((opt) => {
                       const active =
                         paymentMethod === opt.method &&
@@ -562,31 +561,22 @@ export default function CheckoutPage({
                           aria-pressed={active}
                           aria-label={opt.title}
                           className={cn(
-                            "relative flex min-h-[88px] flex-col items-center justify-center gap-3 rounded-md border px-4 py-5 transition-colors",
+                            "flex items-center gap-2 rounded-sm p-1 transition-opacity",
                             active
-                              ? "border-primary-600 bg-primary-50/70 dark:bg-primary-950/40"
-                              : "border-border bg-background hover:border-primary-300"
+                              ? "opacity-100"
+                              : "opacity-45 hover:opacity-80"
                           )}
                         >
-                          {active && (
-                            <CheckCircle
-                              size={18}
-                              weight="fill"
-                              className="absolute right-2.5 top-2.5 text-primary-600 dark:text-primary-400"
+                          {opt.logos.map((logo) => (
+                            <Image
+                              key={logo.src}
+                              src={logo.src}
+                              alt={logo.alt}
+                              width={64}
+                              height={28}
+                              className="h-7 w-auto object-contain"
                             />
-                          )}
-                          <div className="flex items-center justify-center gap-2">
-                            {opt.logos.map((logo) => (
-                              <Image
-                                key={logo.src}
-                                src={logo.src}
-                                alt={logo.alt}
-                                width={64}
-                                height={28}
-                                className="h-7 w-auto object-contain"
-                              />
-                            ))}
-                          </div>
+                          ))}
                         </button>
                       );
                     })}

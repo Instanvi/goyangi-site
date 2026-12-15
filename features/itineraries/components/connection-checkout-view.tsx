@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle } from "@phosphor-icons/react";
+import { ArrowLeft } from "@phosphor-icons/react";
 import Image from "next/image";
 import { useCreateItinerary } from "@/features/itineraries/hooks/use-itineraries";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
@@ -395,7 +395,7 @@ export default function ConnectionCheckoutPage() {
                 <h2 className="text-sm font-semibold text-foreground">
                   {t("paymentTitle")}
                 </h2>
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="mt-3 flex flex-wrap items-center gap-4">
                   {paymentOptions.map((opt) => {
                     const active =
                       paymentMethod === opt.method &&
@@ -411,31 +411,22 @@ export default function ConnectionCheckoutPage() {
                         aria-pressed={active}
                         aria-label={opt.title}
                         className={cn(
-                          "relative flex min-h-[80px] flex-col items-center justify-center gap-2 rounded-md border px-3 py-4 transition-colors",
+                          "flex items-center gap-2 rounded-sm p-1 transition-opacity",
                           active
-                            ? "border-primary-600 bg-primary-50/70 dark:bg-primary-950/40"
-                            : "border-border bg-background hover:border-primary-300"
+                            ? "opacity-100"
+                            : "opacity-45 hover:opacity-80"
                         )}
                       >
-                        {active ? (
-                          <CheckCircle
-                            size={16}
-                            weight="fill"
-                            className="absolute right-2 top-2 text-primary-600"
+                        {opt.logos.map((logo) => (
+                          <Image
+                            key={logo.src}
+                            src={logo.src}
+                            alt={logo.alt}
+                            width={56}
+                            height={24}
+                            className="h-6 w-auto object-contain"
                           />
-                        ) : null}
-                        <div className="flex items-center justify-center gap-2">
-                          {opt.logos.map((logo) => (
-                            <Image
-                              key={logo.src}
-                              src={logo.src}
-                              alt={logo.alt}
-                              width={56}
-                              height={24}
-                              className="h-6 w-auto object-contain"
-                            />
-                          ))}
-                        </div>
+                        ))}
                       </button>
                     );
                   })}
