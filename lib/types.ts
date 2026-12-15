@@ -5,7 +5,18 @@
 
 export type BusClass = "vip" | "standard";
 
-export type Amenity = "ac" | "wifi" | "usb" | "toilet" | "snacks" | "reclining";
+/** Amenity code from GET /api/v1/online/amenities (e.g. ac, wifi). */
+export type Amenity = string;
+
+/** Public amenity catalog row from GET /api/v1/online/amenities */
+export interface AmenityCatalogItem {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameFr: string;
+  iconKey: string;
+  sortOrder: number;
+}
 
 export type TripStatus = "scheduled" | "boarding";
 

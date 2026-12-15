@@ -19,6 +19,10 @@ import { findCity } from "@/lib/cities";
 import { SearchCard } from "@/components/search/SearchCard";
 import { TripCard } from "@/components/results/TripCard";
 import { ConnectionCard } from "@/features/trips/components/connection-card";
+import { useAmenities } from "@/features/amenities/hooks/use-amenities";
+import {
+  amenityLabel,
+} from "@/features/amenities/lib/amenity-icons";
 import { useOrganizations } from "@/features/organizations/hooks/use-organizations";
 import {
   useDatePrices,
@@ -28,7 +32,6 @@ import {
 import {
   BUS_CLASS_OPTIONS,
   DEPARTURE_PERIODS,
-  FILTER_AMENITIES,
   SORT_LABEL_KEYS,
   SORT_OPTIONS,
   isSortOption,
@@ -80,6 +83,7 @@ export function ResultsClient({
   const { data: operators = initialOperators } = useOrganizations({
     initialData: initialOperators,
   });
+  const { data: amenityCatalog = [] } = useAmenities();
 
   const defaultFromId = cities[0]?.id ?? "";
   const defaultToId =
@@ -384,27 +388,31 @@ export function ResultsClient({
         />
       </div>
 
-      {/* Amenities */}
+      {/* Amenities — from GET /online/amenities */}
       <div className="border-t border-border pt-4">
         <h3 className="text-xs font-bold text-foreground">{t("amenities")}</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {FILTER_AMENITIES.map((amenity) => (
-            <button
-              key={amenity}
-              type="button"
-              onClick={() =>
-                toggleItem(selectedAmenities, amenity, setSelectedAmenities)
-              }
-              className={cn(
-                "min-h-[32px] rounded-full border px-3 text-xs font-semibold uppercase transition-colors",
-                selectedAmenities.includes(amenity)
-                  ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
-                  : "border-border bg-background text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {amenity}
-            </button>
-          ))}
+          {amenityCatalog.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No amenities available</p>
+          ) : (
+            amenityCatalog.map((item) => (
+              <button
+                key={item.code}
+                type="button"
+                onClick={() =>
+                  toggleItem(selectedAmenities, item.code, setSelectedAmenities)
+                }
+                className={cn(
+                  "min-h-[32px] rounded-full border px-3 text-xs font-semibold transition-colors",
+                  selectedAmenities.includes(item.code)
+                    ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {amenityLabel(item, locale, item.code)}
+              </button>
+            ))
+          )}
         </div>
       </div>
     </div>

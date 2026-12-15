@@ -376,15 +376,6 @@ interface OnlineSearchItem {
   amenities?: string[];
 }
 
-const KNOWN_AMENITIES = new Set<Amenity>([
-  "ac",
-  "wifi",
-  "usb",
-  "toilet",
-  "snacks",
-  "reclining",
-]);
-
 function mapSearchStop(
   stop: OnlineSearchStop | undefined,
   time: string,
@@ -408,9 +399,9 @@ function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
   const busClass: BusClass = item.busClass === "vip" ? "vip" : "standard";
   const status: TripStatus =
     item.status === "boarding" ? "boarding" : "scheduled";
-  const amenities = (item.amenities ?? []).filter((amenity): amenity is Amenity =>
-    KNOWN_AMENITIES.has(amenity as Amenity)
-  );
+  const amenities = (item.amenities ?? [])
+    .map((a) => String(a).trim().toLowerCase())
+    .filter(Boolean) as Amenity[];
 
   return {
     id: item.tripId,

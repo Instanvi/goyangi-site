@@ -1,4 +1,4 @@
-import type { Amenity, BusClass, DeparturePeriod, SortOption } from "@/lib/types";
+import type { BusClass, DeparturePeriod, SortOption } from "@/lib/types";
 
 export const SORT_OPTIONS: readonly SortOption[] = [
   "best",
@@ -27,14 +27,6 @@ export const DEPARTURE_PERIODS: readonly DeparturePeriod[] = [
 export const BUS_CLASS_OPTIONS: readonly { value: BusClass; label: string }[] = [
   { value: "standard", label: "Standard" },
   { value: "vip", label: "VIP" },
-] as const;
-
-export const FILTER_AMENITIES: readonly Amenity[] = [
-  "ac",
-  "wifi",
-  "usb",
-  "toilet",
-  "reclining",
 ] as const;
 
 export const CONNECTION_LEG_NUMBERS = [1, 2] as const;

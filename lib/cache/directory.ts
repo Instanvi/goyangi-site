@@ -1,13 +1,20 @@
 import { unstable_cache } from "next/cache";
+import { listAmenities } from "@/features/amenities/api/amenities.service";
 import {
   getCities,
   getOperators,
   getPopularRoutes,
 } from "@/lib/api/trips";
-import type { City, Operator, PopularRoute } from "@/lib/types";
+import type {
+  AmenityCatalogItem,
+  City,
+  Operator,
+  PopularRoute,
+} from "@/lib/types";
 
 const TOWNS_REVALIDATE_SECONDS = 30 * 60;
 const ORGS_REVALIDATE_SECONDS = 30 * 60;
+const AMENITIES_REVALIDATE_SECONDS = 30 * 60;
 const ROUTES_REVALIDATE_SECONDS = 10 * 60;
 
 /**
@@ -45,6 +52,23 @@ export const getCachedOrganizations: () => Promise<Operator[]> = unstable_cache(
 
 /** @deprecated Prefer getCachedOrganizations */
 export const getCachedOperators = getCachedOrganizations;
+
+/**
+ * Platform amenity catalog (`GET /online/amenities`).
+ * Empty results are not cached.
+ */
+export const getCachedAmenities: () => Promise<AmenityCatalogItem[]> =
+  unstable_cache(
+    async () => {
+      const amenities = await listAmenities();
+      if (amenities.length === 0) {
+        throw new Error("Amenity directory unavailable");
+      }
+      return amenities;
+    },
+    ["directory-amenities"],
+    { revalidate: AMENITIES_REVALIDATE_SECONDS }
+  );
 
 /** Popular routes derived from upcoming trips — shorter TTL. */
 export const getCachedPopularRoutes: () => Promise<PopularRoute[]> =

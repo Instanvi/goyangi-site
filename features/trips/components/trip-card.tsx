@@ -8,18 +8,17 @@ import {
   Bus,
   CaretDown,
   Star,
-  Snowflake,
-  WifiHigh,
-  PlugCharging,
-  Toilet,
-  Coffee,
-  Armchair,
   MapPin,
   SuitcaseRolling,
   ShieldCheck,
   Users,
 } from "@phosphor-icons/react";
-import type { Amenity, OnlineTrip } from "@/lib/types";
+import { useAmenities } from "@/features/amenities/hooks/use-amenities";
+import {
+  amenityIcon,
+  amenityLabel,
+} from "@/features/amenities/lib/amenity-icons";
+import type { OnlineTrip } from "@/lib/types";
 import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
 interface TripCardProps {
@@ -28,18 +27,6 @@ interface TripCardProps {
   isFastest?: boolean;
   onSelect: (trip: OnlineTrip) => void;
 }
-
-const AMENITY_META: Record<
-  Amenity,
-  { label: string; icon: React.ComponentType<{ size?: number; weight?: "regular" | "fill" | "duotone" }> }
-> = {
-  ac: { label: "Air conditioning", icon: Snowflake },
-  wifi: { label: "Wi-Fi", icon: WifiHigh },
-  usb: { label: "Charging ports", icon: PlugCharging },
-  toilet: { label: "Toilet", icon: Toilet },
-  snacks: { label: "Snacks", icon: Coffee },
-  reclining: { label: "Reclining", icon: Armchair },
-};
 
 export function TripCard({
   trip,
@@ -51,6 +38,10 @@ export function TripCard({
   const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
+  const { data: amenityCatalog = [] } = useAmenities();
+  const amenityByCode = Object.fromEntries(
+    amenityCatalog.map((a) => [a.code, a])
+  );
 
   const isLowSeats = trip.seatsAvailable > 0 && trip.seatsAvailable <= 5;
   const isSoldOut = trip.seatsAvailable === 0;
@@ -226,14 +217,13 @@ export function TripCard({
           </span>
 
           <div className="hidden shrink-0 items-center gap-2.5 text-muted-foreground xl:flex">
-            {trip.amenities.slice(0, 3).map((a) => {
-              const meta = AMENITY_META[a];
-              if (!meta) return null;
-              const Icon = meta.icon;
+            {trip.amenities.slice(0, 3).map((code) => {
+              const item = amenityByCode[code];
+              const Icon = amenityIcon(item?.iconKey ?? code);
               return (
-                <span key={a} className="inline-flex items-center gap-1">
+                <span key={code} className="inline-flex items-center gap-1">
                   <Icon size={13} weight="regular" />
-                  <span>{meta.label}</span>
+                  <span>{amenityLabel(item, locale, code)}</span>
                 </span>
               );
             })}
