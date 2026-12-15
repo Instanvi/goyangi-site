@@ -27,7 +27,7 @@ export function OperatorLogo({
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-border",
+        "relative inline-flex shrink-0 overflow-hidden rounded-lg bg-card",
         className
       )}
       style={{ width: size, height: size }}

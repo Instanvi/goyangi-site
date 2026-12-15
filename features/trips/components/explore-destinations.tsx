@@ -5,49 +5,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { City } from "@/lib/types";
+import {
+  TOWN_IMAGE_KEYS,
+  townImageKey,
+  townImageSrc,
+  type TownImageKey,
+} from "@/lib/town-images";
 import { getTodayISO } from "@/lib/utils";
 
 interface ExploreDestinationsProps {
   cities: City[];
 }
 
-/** Only these towns for now (product request). */
-const TRENDING_TOWNS = ["bamenda", "buea", "douala", "yaounde"] as const;
-
-const CITY_IMAGE_FILES = new Set([
-  "douala",
-  "yaounde",
-  "bamenda",
-  "bafoussam",
-  "kribi",
-  "limbe",
-  "ngaoundere",
-  "garoua",
-  "maroua",
-  "bertoua",
-]);
-
-const FALLBACK_LABELS: Record<(typeof TRENDING_TOWNS)[number], string> = {
-  bamenda: "Bamenda",
-  buea: "Buea",
+const FALLBACK_LABELS: Record<TownImageKey, string> = {
   douala: "Douala",
   yaounde: "Yaoundé",
+  bamenda: "Bamenda",
+  buea: "Buea",
+  bafoussam: "Bafoussam",
 };
-
-function cityImageKey(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z]/g, "");
-}
-
-function destinationImageSrc(key: string): string {
-  if (CITY_IMAGE_FILES.has(key)) {
-    return `/images/destinations/${key}.jpg`;
-  }
-  return "/images/destinations/default.jpg";
-}
 
 export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
   const t = useTranslations("home");
@@ -55,13 +31,23 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
   const today = getTodayISO();
 
   const trending = useMemo(() => {
-    return TRENDING_TOWNS.map((key) => {
-      const match = cities.find(
-        (c) =>
-          cityImageKey(c.slug || "") === key ||
-          cityImageKey(c.id) === key ||
-          cityImageKey(c.name) === key
-      );
+    return TOWN_IMAGE_KEYS.map((key) => {
+      const match = cities.find((c) => {
+        const slug = townImageKey(c.slug || "");
+        const name = townImageKey(c.name);
+        const id = townImageKey(c.id);
+        if (key === "bafoussam") {
+          return (
+            slug === "bafoussam" ||
+            slug === "baffousam" ||
+            name === "bafoussam" ||
+            name === "baffousam" ||
+            id === "bafoussam" ||
+            id === "baffousam"
+          );
+        }
+        return slug === key || name === key || id === key;
+      });
       return {
         key,
         // URL identity stays the slug; town UUID lives on City.id for APIs.
@@ -104,8 +90,8 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
               >
                 <div className="relative w-[128px] shrink-0 sm:w-[148px]">
                   <Image
-                    src={destinationImageSrc(city.key)}
-                    alt=""
+                    src={townImageSrc(city.key)}
+                    alt={city.name}
                     fill
                     sizes="148px"
                     className="object-cover"
