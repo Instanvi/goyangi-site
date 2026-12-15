@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { listOrganizations } from "@/features/organizations/api/organizations.service";
-import { cityNameForApi, findCity } from "@/lib/cities";
+import { cityNameForApi, cityTownIdForApi, findCity } from "@/lib/cities";
 import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
 import type {
   ApiPaginatedResponse,
@@ -49,11 +49,18 @@ export async function fetchCities(): Promise<City[]> {
     for (const row of rows) {
       const name = String(row.nameEn ?? row.name ?? row.nameFr ?? "").trim();
       if (!name) continue;
-      const slug = String(row.slug ?? "")
-        .trim()
-        .toLowerCase();
-      const id =
-        slug || String(row.id ?? name.toLowerCase().replace(/\s+/g, "-"));
+      const townId = String(row.id ?? "").trim();
+      const slug =
+        String(row.slug ?? "")
+          .trim()
+          .toLowerCase() ||
+        name
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, "-");
+      // Prefer seeded town UUID for /online/search; fall back to slug only if missing.
+      const id = townId || slug;
       const region = String(
         row.regionEn ??
           row.regionFr ??
@@ -64,6 +71,7 @@ export async function fetchCities(): Promise<City[]> {
       const tier = String(row.tier ?? "");
       cities.push({
         id,
+        slug,
         name,
         region,
         stations: [`${name} Terminal`],
@@ -133,10 +141,21 @@ function derivePopularRoutes(
   trips.forEach((trip) => {
     const fromCity = findCity(cities, trip.originCity);
     const toCity = findCity(cities, trip.destinationCity);
+    // Popular-route links use slugs in the URL (`?from=douala`).
     const fromCityId =
-      fromCity?.id ?? trip.originCity.toLowerCase().replace(/\s+/g, "-");
+      fromCity?.slug ??
+      trip.originCity
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "-");
     const toCityId =
-      toCity?.id ?? trip.destinationCity.toLowerCase().replace(/\s+/g, "-");
+      toCity?.slug ??
+      trip.destinationCity
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "-");
     const key = `${fromCityId}-${toCityId}`;
     const existing = byRoute.get(key);
     if (!existing) {
@@ -213,7 +232,11 @@ export async function getExploreDestinations(
     >();
     trips.forEach((trip) => {
       const destCity = findCity(cities, trip.destinationCity);
-      const key = destCity?.id ?? trip.destinationCity.toLowerCase();
+      // Explore links use slugs in the URL when present.
+      const key =
+        destCity?.slug ??
+        destCity?.id ??
+        trip.destinationCity.toLowerCase().replace(/\s+/g, "-");
       const existing = byDest.get(key);
       if (!existing) {
         byDest.set(key, {
@@ -435,6 +458,7 @@ function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
 
 /**
  * Passenger segment search: GET /api/v1/online/search.
+ * Accepts town UUID, slug, or name; resolves to seeded town UUID before the call.
  * Each result is the boarding and drop-off for the chosen towns, with real stop ids.
  */
 export async function searchOnlineSegments(params: {
@@ -442,8 +466,9 @@ export async function searchOnlineSegments(params: {
   toTownId: string;
   date: string;
 }): Promise<OnlineTrip[]> {
-  const fromTownId = params.fromTownId.trim();
-  const toTownId = params.toTownId.trim();
+  const cities = await fetchCities();
+  const fromTownId = cityTownIdForApi(cities, params.fromTownId);
+  const toTownId = cityTownIdForApi(cities, params.toTownId);
   const date = toISODateString(params.date);
   if (!fromTownId || !toTownId || fromTownId === toTownId) return [];
 

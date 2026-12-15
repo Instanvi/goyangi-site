@@ -41,8 +41,15 @@ import { useCities } from "@/features/trips/hooks/use-cities";
 import { useBookingStore } from "@/store/booking";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
+import { cityIdForUrl, findCity } from "@/lib/cities";
 import type { City } from "@/lib/types";
 import { addDaysISO, cn, formatDate, getTodayISO } from "@/lib/utils";
+
+/** Map URL slug / name / UUID → town UUID for the combobox value. */
+function townIdFromParam(cities: City[], param?: string): string {
+  if (!param) return "";
+  return findCity(cities, param)?.id ?? param;
+}
 
 const TRIP_TYPE_LABEL_KEYS = {
   "one-way": "oneWay",
@@ -121,8 +128,9 @@ export function SearchCard({
   const fallbackFrom = cities[0]?.id ?? "";
   const fallbackTo =
     cities.find((c) => c.id !== fallbackFrom)?.id ?? cities[1]?.id ?? "";
-  const resolvedInitialFrom = initialFrom || fallbackFrom;
-  const resolvedInitialTo = initialTo || fallbackTo;
+  const resolvedInitialFrom =
+    townIdFromParam(cities, initialFrom) || fallbackFrom;
+  const resolvedInitialTo = townIdFromParam(cities, initialTo) || fallbackTo;
   const todayIso = getTodayISO();
 
   const isDesktop = useIsDesktop();
@@ -145,22 +153,30 @@ export function SearchCard({
 
   const { control, handleSubmit, getValues, setValue, watch } = form;
 
-  // When towns arrive from axios (after empty SSR), seed from/to if still blank.
+  // When towns arrive from axios (after empty SSR), resolve slug → UUID and seed blanks.
   useEffect(() => {
     if (cities.length === 0) return;
     const currentFrom = getValues("from");
     const currentTo = getValues("to");
-    if (!currentFrom && cities[0]?.id) {
+
+    const resolvedFrom =
+      townIdFromParam(cities, currentFrom || initialFrom) || cities[0]?.id || "";
+    if (resolvedFrom && resolvedFrom !== currentFrom) {
+      setValue("from", resolvedFrom);
+    } else if (!currentFrom && cities[0]?.id) {
       setValue("from", cities[0].id);
     }
-    if (!currentTo) {
-      const nextTo =
-        cities.find((c) => c.id !== (currentFrom || cities[0]?.id))?.id ??
-        cities[1]?.id ??
-        "";
-      if (nextTo) setValue("to", nextTo);
+
+    const fromForExclude = resolvedFrom || currentFrom || cities[0]?.id || "";
+    const resolvedTo =
+      townIdFromParam(cities, currentTo || initialTo) ||
+      cities.find((c) => c.id !== fromForExclude)?.id ||
+      cities[1]?.id ||
+      "";
+    if (resolvedTo && resolvedTo !== currentTo) {
+      setValue("to", resolvedTo);
     }
-  }, [cities, getValues, setValue]);
+  }, [cities, getValues, setValue, initialFrom, initialTo]);
   const tripType = watch("tripType");
   const from = watch("from");
   const to = watch("to");
@@ -201,11 +217,14 @@ export function SearchCard({
   const onValid = (values: SearchValues) => {
     const fromCity = cities.find((c) => c.id === values.from);
     const toCity = cities.find((c) => c.id === values.to);
+    // URLs / recent searches keep readable slugs; form values stay town UUIDs.
+    const fromSlug = cityIdForUrl(cities, values.from) || values.from;
+    const toSlug = cityIdForUrl(cities, values.to) || values.to;
     if (fromCity && toCity) {
       addRecentSearch({
-        from: values.from,
+        from: fromSlug,
         fromName: fromCity.name,
-        to: values.to,
+        to: toSlug,
         toName: toCity.name,
         date: values.date,
         pax: values.pax,
@@ -217,8 +236,8 @@ export function SearchCard({
 
     if (onSearchSubmit) {
       onSearchSubmit({
-        from: values.from,
-        to: values.to,
+        from: fromSlug,
+        to: toSlug,
         date: values.date,
         returnDate: effectiveReturn,
         tripType: values.tripType,
@@ -228,8 +247,8 @@ export function SearchCard({
     }
 
     const qs = new URLSearchParams({
-      from: values.from,
-      to: values.to,
+      from: fromSlug,
+      to: toSlug,
       date: values.date,
       pax: String(values.pax),
       tripType: values.tripType,

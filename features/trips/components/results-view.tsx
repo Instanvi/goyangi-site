@@ -127,9 +127,13 @@ export function ResultsClient({
 
   // Resolve id, slug, or legacy name params to the towns directory entry
   const fromCity =
-    findCity(cities, from) ?? cities[0] ?? ({ id: from, name: from } as City);
+    findCity(cities, from) ??
+    cities[0] ??
+    ({ id: from, slug: from, name: from } as City);
   const toCity =
-    findCity(cities, to) ?? cities[1] ?? ({ id: to, name: to } as City);
+    findCity(cities, to) ??
+    cities[1] ??
+    ({ id: to, slug: to, name: to } as City);
 
   const {
     data: tripsResponse,

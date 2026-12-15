@@ -54,8 +54,8 @@ export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
     return origins.flatMap((origin, index) => {
       const destinations = exploreQueries[index]?.data ?? [];
       return destinations.map((dest) => ({
-        id: `${origin.id}-${dest.cityId}`,
-        fromId: origin.id,
+        id: `${origin.slug || origin.id}-${dest.cityId}`,
+        fromId: origin.slug || origin.id,
         fromName: origin.name,
         fromStation: origin.stations[0],
         toId: dest.cityId,

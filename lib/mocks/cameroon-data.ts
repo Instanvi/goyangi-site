@@ -16,55 +16,63 @@ export const DEFAULT_ONLINE_TICKET_FEE_MINOR = 300;
 
 export const CITIES: City[] = [
   {
-    id: "douala",
+    id: "town_douala",
+    slug: "douala",
     name: "Douala",
     region: "Littoral",
     stations: ["Gare Routière de Bonabéri", "Bepanda", "Mboppi", "Akwa Terminal"],
     popular: true,
   },
   {
-    id: "yaounde",
+    id: "town_yaounde",
+    slug: "yaounde",
     name: "Yaoundé",
     region: "Centre",
     stations: ["Gare de Mvan", "Nsam", "Etoudi", "Biyem-Assi"],
     popular: true,
   },
   {
-    id: "bafoussam",
+    id: "town_bafoussam",
+    slug: "bafoussam",
     name: "Bafoussam",
     region: "West",
     stations: ["Marché B", "Carrefour Total", "Tamdja"],
     popular: true,
   },
   {
-    id: "bamenda",
+    id: "town_bamenda",
+    slug: "bamenda",
     name: "Bamenda",
     region: "North-West",
     stations: ["Nkwen Park", "Mile 4", "Commercial Ave"],
     popular: true,
   },
   {
-    id: "buea",
+    id: "town_buea",
+    slug: "buea",
     name: "Buea",
     region: "South-West",
     stations: ["Mile 17 Park", "Molyko Junction"],
     popular: true,
   },
   {
-    id: "limbe",
+    id: "town_limbe",
+    slug: "limbe",
     name: "Limbe",
     region: "South-West",
     stations: ["Mile 4 Motor Park", "Half Mile"],
   },
   {
-    id: "kribi",
+    id: "town_kribi",
+    slug: "kribi",
     name: "Kribi",
     region: "South",
     stations: ["Gare Routière Kribi", "Mpalla"],
     popular: true,
   },
   {
-    id: "garoua",
+    id: "town_garoua",
+    slug: "garoua",
     name: "Garoua",
     region: "North",
     stations: ["Yelwa Park", "Roumdé Adjia"],
@@ -347,7 +355,14 @@ export function resolveCityByIdOrName(query?: string): City | undefined {
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
-    return c.id === norm || cName.includes(norm) || norm.includes(cName);
+    const slug = (c.slug || "").toLowerCase();
+    return (
+      c.id === query.trim() ||
+      c.id === norm ||
+      slug === norm ||
+      cName.includes(norm) ||
+      norm.includes(cName)
+    );
   });
 }
 
@@ -362,8 +377,10 @@ export function generateTripsForRoute(
     CITIES.find((c) => c.id !== fromCity.id) ??
     CITIES[1];
 
-  const base = getRouteMetrics(fromCity.id, toCity.id);
-  const dateSeed = hashString(`${fromCity.id}-${toCity.id}-${date}`);
+  const fromKey = fromCity.slug || fromCity.id;
+  const toKey = toCity.slug || toCity.id;
+  const base = getRouteMetrics(fromKey, toKey);
+  const dateSeed = hashString(`${fromKey}-${toKey}-${date}`);
   const dayOfWeek = new Date(`${date}T12:00:00`).getDay();
   const dayPriceDelta =
     dayOfWeek === 2 || dayOfWeek === 3
@@ -372,7 +389,7 @@ export function generateTripsForRoute(
       ? 500
       : 0;
 
-  const routeCode = `${CITY_CODES[fromCity.id] ?? "CM1"}-${CITY_CODES[toCity.id] ?? "CM2"}`;
+  const routeCode = `${CITY_CODES[fromKey] ?? "CM1"}-${CITY_CODES[toKey] ?? "CM2"}`;
 
   return DEPARTURE_SLOTS.map((slot, idx) => {
     const operator = OPERATORS[(slot.operatorIdx + (dateSeed % 2)) % OPERATORS.length];

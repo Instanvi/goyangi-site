@@ -57,11 +57,15 @@ export function ExploreDestinations({ cities }: ExploreDestinationsProps) {
   const trending = useMemo(() => {
     return TRENDING_TOWNS.map((key) => {
       const match = cities.find(
-        (c) => cityImageKey(c.id) === key || cityImageKey(c.name) === key
+        (c) =>
+          cityImageKey(c.slug || "") === key ||
+          cityImageKey(c.id) === key ||
+          cityImageKey(c.name) === key
       );
       return {
         key,
-        id: match?.id ?? key,
+        // URL identity stays the slug; town UUID lives on City.id for APIs.
+        id: match?.slug ?? key,
         name: match?.name ?? FALLBACK_LABELS[key],
       };
     });

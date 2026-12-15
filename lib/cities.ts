@@ -10,28 +10,52 @@ function normalizeCityQuery(value: string): string {
 }
 
 /**
- * Resolve a URL/search param that may be a town id, slug, or display name
+ * Resolve a URL/search param that may be a town UUID, slug, or display name
  * against the live `/towns` directory.
  */
-export function findCity(cities: City[], param?: string | null): City | undefined {
+export function findCity(
+  cities: City[],
+  param?: string | null,
+): City | undefined {
   if (!param || cities.length === 0) return undefined;
   const norm = normalizeCityQuery(param);
+  const raw = param.trim();
   return cities.find((city) => {
+    if (city.id === raw) return true;
     const id = normalizeCityQuery(city.id);
+    const slug = normalizeCityQuery(city.slug || "");
     const name = normalizeCityQuery(city.name);
-    const slug = normalizeCityQuery(city.name.replace(/\s+/g, "-"));
-    return id === norm || name === norm || slug === norm || name.includes(norm);
+    const nameSlug = normalizeCityQuery(city.name.replace(/\s+/g, "-"));
+    return (
+      id === norm ||
+      slug === norm ||
+      name === norm ||
+      nameSlug === norm ||
+      name.includes(norm)
+    );
   });
 }
 
-/** Prefer the canonical town id for URL params. */
+/** Prefer the town slug for URL query params (`?from=douala`). */
 export function cityIdForUrl(cities: City[], param?: string | null): string {
-  return findCity(cities, param)?.id ?? (param?.trim() || "");
+  const match = findCity(cities, param);
+  if (match?.slug) return match.slug;
+  return param?.trim() || "";
 }
 
-/** Resolve id/name/slug → city display name for `/online/trips` filters. */
+/** Resolve id/slug/name → city display name for `/online/trips` filters. */
 export function cityNameForApi(cities: City[], param?: string | null): string {
   const match = findCity(cities, param);
   if (match) return match.name;
+  return param?.trim() || "";
+}
+
+/** Resolve id/slug/name → town UUID for `/online/search`. */
+export function cityTownIdForApi(
+  cities: City[],
+  param?: string | null,
+): string {
+  const match = findCity(cities, param);
+  if (match?.id) return match.id;
   return param?.trim() || "";
 }

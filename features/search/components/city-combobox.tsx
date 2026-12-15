@@ -98,7 +98,7 @@ export function CityCombobox({
           <CommandGroup key={region} heading={region}>
             {regionCities.map((city) => {
               const isSelected = city.id === value;
-              const tier = HUB_TIER[city.id.toLowerCase()];
+              const tier = HUB_TIER[(city.slug || city.id).toLowerCase()];
               return (
                 <CommandItem
                   key={city.id}

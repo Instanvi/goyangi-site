@@ -97,7 +97,10 @@ export interface ApiErrorResponse {
 // ---------------- Reference / UI Directory Types ----------------
 
 export interface City {
+  /** Seeded town UUID — use for `GET /online/search` (`fromTownId` / `toTownId`). */
   id: string;
+  /** URL-safe town slug (`yaounde`) — use in `?from=` / `?to=` query params. */
+  slug: string;
   name: string;
   region: string;
   stations: string[];
