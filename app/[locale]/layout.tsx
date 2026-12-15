@@ -60,6 +60,7 @@ export default async function LocaleLayout({
               phoneLabel={tFooter("phone")}
               emailLabel={tFooter("email")}
               copyright={tFooter("copyright", { year: new Date().getFullYear() })}
+              paySecurelyLabel={tFooter("paySecurely")}
             />
             <BottomTabBar />
             <AuthModal />

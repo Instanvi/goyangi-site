@@ -200,11 +200,11 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "flex size-(--cell-size) flex-col items-center justify-center gap-1 p-0 font-normal leading-none",
-        "data-[selected-single=true]:bg-primary-500 data-[selected-single=true]:text-white data-[selected-single=true]:hover:bg-primary-600",
+        "flex size-(--cell-size) flex-col items-center justify-center gap-1 p-0 font-normal leading-none transition-all duration-200",
+        "data-[selected-single=true]:scale-105 data-[selected-single=true]:bg-primary-500 data-[selected-single=true]:text-white data-[selected-single=true]:shadow-md data-[selected-single=true]:hover:bg-primary-600",
         "data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground",
-        "data-[range-start=true]:rounded-md data-[range-start=true]:bg-primary-500 data-[range-start=true]:text-white",
-        "data-[range-end=true]:rounded-md data-[range-end=true]:bg-primary-500 data-[range-end=true]:text-white",
+        "data-[range-start=true]:rounded-md data-[range-start=true]:scale-105 data-[range-start=true]:bg-primary-500 data-[range-start=true]:text-white data-[range-start=true]:shadow-md",
+        "data-[range-end=true]:rounded-md data-[range-end=true]:scale-105 data-[range-end=true]:bg-primary-500 data-[range-end=true]:text-white data-[range-end=true]:shadow-md",
         "group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-primary-500/40",
         "[&>span]:text-xs [&>span]:opacity-70",
         defaultClassNames.day,

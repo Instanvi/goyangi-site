@@ -126,6 +126,9 @@
     "hideDetails": "Masquer les détails",
     "stops": "Itinéraire & arrêts",
     "policies": "Bagages & conditions",
+    "noPolicies": "Détails bagages et annulation affichés au paiement.",
+    "yourStops": "Vos arrêts",
+    "paySecurely": "Payez en toute sécurité avec",
     "busPhotos": "Intérieur du bus",
     "cheapestBadge": "Moins cher",
     "fastestBadge": "Plus rapide",
@@ -282,7 +285,8 @@
     "whatsapp": "WhatsApp",
     "phone": "Appel",
     "email": "Email",
-    "copyright": "© {year} Goyanki Cameroun. Tous droits réservés."
+    "copyright": "© {year} Goyanki Cameroun. Tous droits réservés.",
+    "paySecurely": "Payez en toute sécurité avec"
   },
   "auth": {
     "title": "Connexion à Goyanki",

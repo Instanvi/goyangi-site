@@ -133,7 +133,7 @@ export function DatePicker({
       <div className={cn("w-full", className)}>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align={align}>
+          <PopoverContent className="w-auto p-0 shadow-lg" align={align}>
             {calendar}
           </PopoverContent>
         </Popover>

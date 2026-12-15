@@ -7,6 +7,7 @@ import { useQueries } from "@tanstack/react-query";
 import { ArrowRight, Bus, Clock, MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { getExploreDestinations } from "@/lib/api/trips";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -115,13 +116,37 @@ export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
 
       {/* Routes Grid */}
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading routes"
+          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+        >
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-xl border border-border bg-card"
-            />
+              className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-40" />
+                  <div className="flex items-center gap-1.5">
+                    <Skeleton className="size-3 rounded-full" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                </div>
+                <Skeleton className="size-8 shrink-0 rounded-lg" />
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-3.5 w-14" />
+                  <Skeleton className="h-3.5 w-20" />
+                </div>
+                <Skeleton className="h-4 w-24" />
+              </div>
+            </div>
           ))}
+          <span className="sr-only">Loading routes…</span>
         </div>
       ) : filteredRoutes.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">

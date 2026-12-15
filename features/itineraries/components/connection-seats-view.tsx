@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
 import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { SeatMapSkeleton } from "@/features/seats/components/seat-map-skeleton";
 import { Button } from "@/components/ui/button";
 import { useBookingStore } from "@/store/booking";
 import { cn, formatTime, formatXAF } from "@/lib/utils";
@@ -16,9 +17,7 @@ const SeatMap = dynamic(
     import("@/features/seats/components/seat-map").then((m) => m.SeatMap),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-muted/60" />
-    ),
+    loading: () => <SeatMapSkeleton />,
   }
 );
 
@@ -127,7 +126,7 @@ export default function ConnectionSeatsPage() {
 
       <div className="mt-5">
         {isLoading || !seatMap ? (
-          <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-muted/60" />
+          <SeatMapSkeleton />
         ) : (
           <SeatMap
             seatMap={seatMap}

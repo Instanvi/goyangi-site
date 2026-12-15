@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, Clock, Path } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
@@ -14,13 +15,14 @@ interface ConnectionCardProps {
 export function ConnectionCard({ connection, onSelect }: ConnectionCardProps) {
   const t = useTranslations("search");
   const locale = useLocale();
+  const [isSelecting, startSelect] = useTransition();
   const [leg1, leg2] = connection.legs;
 
   if (!leg1 || !leg2) return null;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-      <div className="flex items-center gap-2 border-b border-border/70 bg-muted/40 px-4 py-2.5">
+    <article className="overflow-hidden rounded-[5px] border border-border bg-white shadow-sm dark:border-neutral-800 dark:bg-card">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
         <Path size={16} className="text-primary" weight="bold" />
         <span className="text-xs font-semibold text-foreground">
           {t("connectionLabel")}
@@ -84,8 +86,9 @@ export function ConnectionCard({ connection, onSelect }: ConnectionCardProps) {
           </div>
           <Button
             type="button"
+            loading={isSelecting}
             className={cn("w-full sm:w-auto")}
-            onClick={() => onSelect(connection)}
+            onClick={() => startSelect(() => onSelect(connection))}
           >
             {t("selectConnection")}
           </Button>

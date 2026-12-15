@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -19,6 +19,7 @@ import {
   amenityIcon,
   amenityLabel,
 } from "@/features/amenities/lib/amenity-icons";
+import { Button } from "@/components/ui/button";
 import { prefetchTripSeatMap } from "@/features/seats/hooks/use-seats";
 import { formatCatalogCode } from "@/features/trips/constants";
 import { prefetchTripDetail } from "@/features/trips/hooks/use-trips";
@@ -43,6 +44,7 @@ export function TripCard({
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
+  const [isSelecting, startSelect] = useTransition();
   const { data: amenityCatalog = [] } = useAmenities();
   const amenityByCode = Object.fromEntries(
     amenityCatalog.map((a) => [a.code, a])
@@ -71,7 +73,10 @@ export function TripCard({
       transition={{ duration: 0.2 }}
       onMouseEnter={prefetchTrip}
       onFocus={prefetchTrip}
-      className="overflow-hidden rounded-xl border border-border bg-card shadow-xs transition-shadow hover:shadow-md"
+      className={cn(
+        "overflow-hidden rounded-[5px] border border-border bg-white shadow-sm transition-shadow hover:shadow-md dark:border-neutral-800 dark:bg-card",
+        isSelecting && "ring-2 ring-primary-400/50 shadow-md"
+      )}
     >
       {/* Main Horizontal Row */}
       <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[175px_1fr_185px] lg:items-center lg:gap-0">
@@ -206,20 +211,23 @@ export function TripCard({
             <div className="text-[11px] text-muted-foreground">per seat</div>
           </div>
 
-          <button
+          <Button
             type="button"
             disabled={isSoldOut}
-            onClick={() => onSelect(trip)}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-primary-500 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary-600 active:scale-[0.98] disabled:opacity-40 lg:w-full"
+            loading={isSelecting}
+            onClick={() => startSelect(() => onSelect(trip))}
+            className="min-h-[42px] rounded-[5px] bg-primary-500 px-4 text-sm font-semibold shadow-xs hover:bg-primary-600 lg:w-full"
           >
             <span>{t("selectTrip")}</span>
-            <ArrowRight size={15} weight="bold" aria-hidden="true" />
-          </button>
+            {!isSelecting && (
+              <ArrowRight size={15} weight="bold" aria-hidden="true" />
+            )}
+          </Button>
         </div>
       </div>
 
       {/* Subtle Footer Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-neutral-50/70 px-4 py-2.5 text-xs dark:bg-neutral-900/40 sm:px-5 lg:flex-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 px-4 py-2.5 text-xs dark:border-neutral-800 sm:px-5 lg:flex-nowrap">
         <div className="flex min-w-0 items-center gap-3">
           <span className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-foreground">
             <MapPin size={13} weight="fill" className="shrink-0 text-primary-500" />
@@ -278,52 +286,62 @@ export function TripCard({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="border-t border-border bg-card p-4 sm:p-5"
+            className="border-t border-border p-4 sm:p-5"
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  {t("stops")} ({trip.routeCode})
+                  {t("stops")}
+                  {trip.routeCode ? ` · ${trip.routeCode}` : ""}
                 </h4>
-                <ol className="mt-2.5 space-y-2">
+                <ol className="mt-2.5 space-y-1.5">
                   {(trip.stops ?? []).map((stop, i) => (
-                    <li key={stop.id ?? i} className="flex items-start gap-3 text-sm">
-                      <span className="tabular-nums w-12 shrink-0 font-semibold text-foreground">
-                        {stop.time}
+                    <li
+                      key={stop.id ?? i}
+                      className="flex items-center gap-2.5 text-sm text-foreground"
+                    >
+                      <span className="tabular-nums w-11 shrink-0 font-semibold">
+                        {formatTime(stop.time, locale)}
                       </span>
                       <MapPin
-                        size={15}
+                        size={14}
                         weight={stop.type === "stop" ? "regular" : "fill"}
-                        className="mt-0.5 shrink-0 text-primary-500"
+                        className="shrink-0 text-primary-500"
                       />
-                      <span className="text-foreground">{stop.station}</span>
+                      <span className="min-w-0 truncate">{stop.station}</span>
                     </li>
                   ))}
                 </ol>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                   {t("policies")}
                 </h4>
-                {trip.luggagePolicy && (
+                {trip.luggagePolicy ? (
                   <div className="flex items-start gap-2 text-sm text-foreground">
                     <SuitcaseRolling size={16} className="mt-0.5 shrink-0 text-primary-500" />
                     <span>{trip.luggagePolicy}</span>
                   </div>
-                )}
-                {trip.cancellationPolicy && (
+                ) : null}
+                {trip.cancellationPolicy ? (
                   <div className="flex items-start gap-2 text-sm text-foreground">
                     <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-600" />
                     <span>{trip.cancellationPolicy}</span>
                   </div>
-                )}
-                {trip.busModel && (
-                  <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground">{trip.busModel}</span> ·{" "}
-                    {trip.busClass.toUpperCase()} · {trip.seatsTotal} seats
-                  </div>
-                )}
+                ) : null}
+                {!trip.luggagePolicy && !trip.cancellationPolicy ? (
+                  <p className="text-xs text-muted-foreground">{t("noPolicies")}</p>
+                ) : null}
+                {trip.busModel ? (
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{trip.busModel}</span>
+                    {" · "}
+                    {formatCatalogCode(trip.busClass)}
+                    {" · "}
+                    {trip.seatsTotal} seats
+                  </p>
+                ) : null}
               </div>
             </div>
           </motion.div>

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { motion, useReducedMotion } from "motion/react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { Drawer } from "vaul";
 import {
@@ -20,6 +21,10 @@ import { findCity } from "@/lib/cities";
 import { SearchCard } from "@/components/search/SearchCard";
 import { TripCard } from "@/components/results/TripCard";
 import { ConnectionCard } from "@/features/trips/components/connection-card";
+import {
+  FilterPanelSkeleton,
+  ResultsListSkeleton,
+} from "@/features/trips/components/trip-results-skeleton";
 import { useAmenities } from "@/features/amenities/hooks/use-amenities";
 import {
   amenityLabel,
@@ -44,6 +49,7 @@ import type { TripConnection } from "@/features/trips/types";
 import { useBookingStore } from "@/store/booking";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TimeInput } from "@/components/ui/time-input";
 import {
@@ -86,6 +92,7 @@ export function ResultsClient({
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const prefersReducedMotion = useReducedMotion();
   const setSelectedTrip = useBookingStore((s) => s.setSelectedTrip);
   const setSelectedConnection = useBookingStore((s) => s.setSelectedConnection);
   const { data: operators = initialOperators } = useOrganizations({
@@ -344,11 +351,14 @@ export function ResultsClient({
     router.push(`/${locale}/booking/connection/seats?pax=${pax}`);
   };
 
+  const filterHeadingClass =
+    "text-xs font-bold tracking-wide text-foreground";
+
   const filterPanel = (
     <div className="space-y-5">
       {/* Operators */}
       <div>
-        <h3 className="text-xs font-bold text-foreground">{t("operator")}</h3>
+        <h3 className={filterHeadingClass}>{t("operator")}</h3>
         <div className="mt-2 space-y-1.5">
           {operators.length === 0 ? (
             <p className="text-xs text-muted-foreground">
@@ -378,10 +388,10 @@ export function ResultsClient({
         </div>
       </div>
 
-      {/* Departure time — from/to pickers (Africa/Douala wall clock) */}
+      {/* Departure time — From/To 24h pickers (Africa/Douala via locale) */}
       <div className="border-t border-border pt-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-foreground">{t("departureTime")}</h3>
+          <h3 className={filterHeadingClass}>{t("departureTime")}</h3>
           {hasDepartureTimeFilter ? (
             <button
               type="button"
@@ -413,7 +423,7 @@ export function ResultsClient({
 
       {/* Bus class — from org bus_category codes on search results */}
       <div className="border-t border-border pt-4">
-        <h3 className="text-xs font-bold text-foreground">{t("busClass")}</h3>
+        <h3 className={filterHeadingClass}>{t("busClass")}</h3>
         <div className="mt-2 space-y-1.5">
           {busClassOptions.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t("noBusClasses")}</p>
@@ -444,7 +454,7 @@ export function ResultsClient({
       {/* Max Price */}
       <div className="border-t border-border pt-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-foreground">{t("maxPrice")}</h3>
+          <h3 className={filterHeadingClass}>{t("maxPrice")}</h3>
           <span className="tabular-nums text-xs font-bold text-primary-600 dark:text-primary-400">
             {formatXAF(maxPrice, locale)}
           </span>
@@ -462,7 +472,7 @@ export function ResultsClient({
 
       {/* Amenities — catalog codes present on trips in this search */}
       <div className="border-t border-border pt-4">
-        <h3 className="text-xs font-bold text-foreground">{t("amenities")}</h3>
+        <h3 className={filterHeadingClass}>{t("amenities")}</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {amenityFilterOptions.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t("noAmenities")}</p>
@@ -493,7 +503,7 @@ export function ResultsClient({
   const today = getTodayISO();
 
   return (
-    <div className="min-h-dvh bg-neutral-50/70 dark:bg-neutral-950">
+    <div className="min-h-dvh bg-white dark:bg-neutral-950">
       {/* Sticky strip: full-bleed card chrome; fields stay max-w-6xl */}
       <div className="sticky top-14 z-30 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md lg:top-[3.75rem]">
         <div className="w-full pb-3 pt-3">
@@ -522,7 +532,7 @@ export function ResultsClient({
           <div className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-xs text-muted-foreground sm:px-6 lg:px-8">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <LockSimple size={13} weight="fill" className="text-emerald-600" />
-              Pay securely with
+              {t("paySecurely")}
             </span>
             <div className="flex items-center gap-3">
               <Image
@@ -627,7 +637,7 @@ export function ResultsClient({
                     month: "short",
                   });
                   return (
-                    <button
+                    <motion.button
                       key={day}
                       type="button"
                       onClick={() => selectDay(day)}
@@ -649,11 +659,20 @@ export function ResultsClient({
                           day
                         );
                       }}
+                      animate={
+                        prefersReducedMotion
+                          ? undefined
+                          : {
+                              scale: isSelected ? 1.04 : 1,
+                              y: isSelected ? -2 : 0,
+                            }
+                      }
+                      transition={{ duration: 0.18 }}
                       className={cn(
-                        "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center transition-all",
+                        "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center transition-colors",
                         isSelected
-                          ? "border-primary-500 bg-primary-500 text-white shadow-sm"
-                          : "border-border bg-card text-foreground hover:border-primary-300 hover:bg-muted/40"
+                          ? "z-[1] border-primary-500 bg-primary-500 text-white shadow-md"
+                          : "border-border bg-card text-foreground shadow-xs hover:border-primary-300 hover:bg-muted/40"
                       )}
                     >
                       <span
@@ -679,7 +698,7 @@ export function ResultsClient({
                         )}
                         {price === undefined ? "—" : formatXAF(price, locale)}
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -710,7 +729,7 @@ export function ResultsClient({
                     Results update automatically.
                   </p>
                 </div>
-                {activeFilterCount > 0 && (
+                {activeFilterCount > 0 && !isLoading && (
                   <button
                     type="button"
                     onClick={resetFilters}
@@ -720,12 +739,12 @@ export function ResultsClient({
                   </button>
                 )}
               </div>
-              {filterPanel}
+              {isLoading ? <FilterPanelSkeleton /> : filterPanel}
             </div>
           </aside>
 
-          {/* Results Column */}
-          <div>
+          {/* Results Column — white well */}
+          <div className="rounded-[5px] bg-white p-3 sm:p-4 dark:bg-card">
             {/* Mobile Filter Trigger */}
             <div className="mb-3 flex items-center justify-between lg:hidden">
               <button
@@ -744,23 +763,27 @@ export function ResultsClient({
             </div>
 
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <Select
-                value={sort}
-                onValueChange={(value) => {
-                  if (isSortOption(value)) void setSort(value);
-                }}
-              >
-                <SelectTrigger className="h-11 w-full rounded-lg sm:w-56">
-                  <SelectValue placeholder={t("sortBest")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {SORT_OPTIONS.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {t(SORT_LABEL_KEYS[option])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {isLoading ? (
+                <Skeleton className="h-11 w-full rounded-lg sm:w-56" />
+              ) : (
+                <Select
+                  value={sort}
+                  onValueChange={(value) => {
+                    if (isSortOption(value)) void setSort(value);
+                  }}
+                >
+                  <SelectTrigger className="h-11 w-full rounded-lg bg-card sm:w-56">
+                    <SelectValue placeholder={t("sortBest")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SORT_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {t(SORT_LABEL_KEYS[option])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               <div className="hidden flex-wrap gap-2 text-xs text-muted-foreground sm:flex">
                 {sort === "cheapest" && sortSummary.cheapest && (
                   <span>
@@ -778,22 +801,12 @@ export function ResultsClient({
               </div>
             </div>
 
-            {/* Search loading */}
-            {isLoading && (
-              <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">
-                <Spinner size="lg" label={t("searching")} />
-                <p className="mt-4 text-sm font-semibold text-foreground">
-                  {t("searching")}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {fromCity.name} → {toCity.name}
-                </p>
-              </div>
-            )}
+            {/* Search loading — detailed card skeletons */}
+            {isLoading && <ResultsListSkeleton />}
 
             {/* Error State */}
             {isError && (
-              <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center">
+              <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center shadow-sm">
                 <WarningCircle size={36} className="text-red-500" />
                 <h3 className="mt-3 font-heading text-base font-bold text-foreground">
                   {t("errorTitle")}
@@ -815,7 +828,7 @@ export function ResultsClient({
               !isError &&
               sortedTrips.length === 0 &&
               connections.length === 0 && (
-              <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center">
+              <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center shadow-sm">
                 <Bus size={36} className="text-muted-foreground" />
                 <h3 className="mt-3 font-heading text-base font-bold text-foreground">
                   {t("emptyTitle")}
@@ -850,14 +863,31 @@ export function ResultsClient({
                     {t("directTripsTitle")}
                   </h2>
                 ) : null}
-                {sortedTrips.map((trip) => (
-                  <TripCard
+                {sortedTrips.map((trip, index) => (
+                  <motion.div
                     key={trip.id}
-                    trip={trip}
-                    isCheapest={trip.priceMinor === cheapestPrice}
-                    isFastest={trip.estimatedDurationMin === fastestDuration}
-                    onSelect={handleSelectTrip}
-                  />
+                    initial={
+                      prefersReducedMotion
+                        ? false
+                        : { opacity: 0, y: 12 }
+                    }
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.22,
+                      delay: prefersReducedMotion
+                        ? 0
+                        : Math.min(index * 0.04, 0.28),
+                    }}
+                  >
+                    <TripCard
+                      trip={trip}
+                      isCheapest={trip.priceMinor === cheapestPrice}
+                      isFastest={
+                        trip.estimatedDurationMin === fastestDuration
+                      }
+                      onSelect={handleSelectTrip}
+                    />
+                  </motion.div>
                 ))}
               </div>
             )}
@@ -872,12 +902,27 @@ export function ResultsClient({
                     {t("connectionsSubtitle")}
                   </p>
                 </div>
-                {connections.map((connection) => (
-                  <ConnectionCard
+                {connections.map((connection, index) => (
+                  <motion.div
                     key={connection.connectionKey}
-                    connection={connection}
-                    onSelect={handleSelectConnection}
-                  />
+                    initial={
+                      prefersReducedMotion
+                        ? false
+                        : { opacity: 0, y: 12 }
+                    }
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.22,
+                      delay: prefersReducedMotion
+                        ? 0
+                        : Math.min(index * 0.04, 0.28),
+                    }}
+                  >
+                    <ConnectionCard
+                      connection={connection}
+                      onSelect={handleSelectConnection}
+                    />
+                  </motion.div>
                 ))}
               </div>
             )}
@@ -902,7 +947,9 @@ export function ResultsClient({
                   {t("clearFilters")}
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto px-5 py-4">{filterPanel}</div>
+              <div className="flex-1 overflow-y-auto px-5 py-4">
+                {isLoading ? <FilterPanelSkeleton /> : filterPanel}
+              </div>
               <div className="border-t border-border p-4">
                 <button
                   type="button"

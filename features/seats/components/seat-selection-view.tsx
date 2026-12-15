@@ -20,6 +20,7 @@ import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
+import { SeatMapSkeleton, SeatSummarySkeleton } from "@/features/seats/components/seat-map-skeleton";
 import { Button } from "@/components/ui/button";
 import {
   formatDate,
@@ -34,9 +35,7 @@ const SeatMap = dynamic(
     import("@/features/seats/components/seat-map").then((m) => m.SeatMap),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-[460px] animate-pulse rounded-md bg-muted/60" />
-    ),
+    loading: () => <SeatMapSkeleton />,
   }
 );
 
@@ -150,15 +149,12 @@ export default function SeatSelectionPage({
         canReachSeats={Boolean(trip?.id)}
       />
 
-      <div className="mb-6">
-        <h1 className="font-heading text-2xl font-medium text-foreground sm:text-3xl">
+      <div className="mb-4">
+        <h1 className="font-heading text-xl font-semibold text-foreground sm:text-2xl">
           {t("title")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("subtitle", { count: targetPax })}
-          {selectedSeats.length < targetPax
-            ? ` · ${t("selectMore", { remaining: targetPax - selectedSeats.length })}`
-            : ""}
         </p>
         {tripDeparted && (
           <p
@@ -185,7 +181,7 @@ export default function SeatSelectionPage({
             trip && <ChosenStops trip={trip} />
           )}
           {tripLoading || seatsLoading || !trip || !seatMap ? (
-            <div className="h-[460px] animate-pulse rounded-md bg-muted/60" />
+            <SeatMapSkeleton />
           ) : (
             <div className="space-y-3">
               {seatMap.originStation ? (
@@ -206,75 +202,73 @@ export default function SeatSelectionPage({
 
         {/* Desktop Sticky Summary */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-5 rounded-md border border-border p-6">
-            {trip && (
-              <>
-                <div className="flex items-center gap-2.5 border-b border-border pb-5">
-                  <span
-                    className="flex h-10 w-10 items-center justify-center rounded-md text-xs font-medium text-white"
-                    style={{
-                      backgroundColor: trip.organizationAccentColor || "#A00C0C",
-                    }}
-                  >
-                    {shortName}
-                  </span>
-                  <div>
-                    <div className="text-sm font-medium text-foreground">
-                      {trip.originCity} → {trip.destinationCity}
-                    </div>
-                    {trip.originName && (
-                      <div className="text-xs text-muted-foreground">
-                        {trip.originName} → {trip.destinationName}
-                      </div>
-                    )}
-                    <div className="text-xs text-muted-foreground">
-                      {formatDate(trip.departureAt, locale)} ·{" "}
-                      {formatTime(trip.departureAt, locale)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-3 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">
-                      {t("selectedSeats")}
-                    </span>
-                    <span className="tabular-nums font-medium text-foreground">
-                      {selectedSeats.length > 0
-                        ? selectedSeats.join(", ")
-                        : t("noSeatsSelected")}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Fare</span>
-                    <span className="tabular-nums text-foreground">
-                      {t("pricePerSeat", { price: formatXAF(unitPrice, locale) })}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-border pt-3 text-base font-medium">
-                    <span>{t("total")}</span>
-                    <span className="tabular-nums text-primary-600 dark:text-primary-400">
-                      {formatXAF(totalPrice, locale)}
-                    </span>
-                  </div>
-                </div>
-
-                <Button
-                  type="button"
-                  disabled={!canContinue}
-                  onClick={handleContinue}
-                  className="mt-5 w-full"
+          {tripLoading || !trip ? (
+            <SeatSummarySkeleton />
+          ) : (
+            <div className="sticky top-24 space-y-5 rounded-md border border-border p-6">
+              <div className="flex items-center gap-2.5 border-b border-border pb-5">
+                <span
+                  className="flex h-10 w-10 items-center justify-center rounded-md text-xs font-medium text-white"
+                  style={{
+                    backgroundColor: trip.organizationAccentColor || "#A00C0C",
+                  }}
                 >
-                  <span>
-                    {canContinue
-                      ? t("continue")
-                      : t("selectMore", { remaining })}
+                  {shortName}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-foreground">
+                    {trip.organizationName}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {trip.originCity} → {trip.destinationCity}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {formatDate(trip.departureAt, locale)} ·{" "}
+                    {formatTime(trip.departureAt, locale)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    {t("selectedSeats")}
                   </span>
-                  {canContinue && <ArrowRight size={16} weight="bold" />}
-                </Button>
-              </>
-            )}
-          </div>
+                  <span className="tabular-nums font-medium text-foreground">
+                    {selectedSeats.length > 0
+                      ? selectedSeats.join(", ")
+                      : t("noSeatsSelected")}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Fare</span>
+                  <span className="tabular-nums text-foreground">
+                    {t("pricePerSeat", { price: formatXAF(unitPrice, locale) })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-border pt-3 text-base font-medium">
+                  <span>{t("total")}</span>
+                  <span className="tabular-nums text-primary-600 dark:text-primary-400">
+                    {formatXAF(totalPrice, locale)}
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                disabled={!canContinue}
+                onClick={handleContinue}
+                className="mt-5 w-full"
+              >
+                <span>
+                  {canContinue
+                    ? t("continue")
+                    : t("selectMore", { remaining })}
+                </span>
+                {canContinue && <ArrowRight size={16} weight="bold" />}
+              </Button>
+            </div>
+          )}
         </aside>
       </div>
 

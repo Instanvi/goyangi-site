@@ -34,14 +34,14 @@ export function ChosenStops({ trip, compact = false, className }: ChosenStopsPro
       className={cn(
         compact
           ? "mt-2 space-y-1 text-xs"
-          : "mb-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5",
+          : "mb-4 rounded-[5px] border border-border bg-card p-4 shadow-xs sm:p-5",
         className
       )}
     >
       {!compact && (
         <div className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground">
           <MapPin size={16} weight="fill" className="text-primary-500" />
-          <span>{t("chooseStops")}</span>
+          <span>{t("yourStops")}</span>
         </div>
       )}
       <div className={cn("grid gap-3", compact ? "grid-cols-1" : "sm:grid-cols-2")}>

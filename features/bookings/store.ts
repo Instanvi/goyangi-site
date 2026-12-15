@@ -221,6 +221,10 @@ export const useBookingStore = create<BookingState>()(
       setSegment: (boardingStopId, alightingStopId, segmentPriceMinor) =>
         set({ boardingStopId, alightingStopId, segmentPriceMinor }),
 
+      /**
+       * Local-only seat pick — no server soft-hold. Other browsers only see the
+       * seat taken after checkout (`POST /online/bookings`) or a POS lease.
+       */
       toggleSeat: (seatNumber) => {
         const { selectedSeats, passengerCount } = get();
         const normalized = seatNumber.toUpperCase();
@@ -241,6 +245,7 @@ export const useBookingStore = create<BookingState>()(
 
       clearSeats: () => set({ selectedSeats: [], holdExpiresAt: null }),
 
+      /** Client countdown only; does not reserve seats on the server. */
       startHoldTimer: (holdMinutes = DEFAULT_HOLD_MINUTES) =>
         set({
           holdExpiresAt: Date.now() + holdMinutes * 60 * 1000,

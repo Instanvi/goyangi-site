@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -137,9 +137,19 @@ export function SearchCard({
   const todayIso = getTodayISO();
 
   const isDesktop = useIsDesktop();
+  const [isPending, startTransition] = useTransition();
   const [swapCount, setSwapCount] = useState(0);
+  const [fromOpen, setFromOpen] = useState(false);
+  const [toOpen, setToOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const [returnPickerOpen, setReturnPickerOpen] = useState(false);
   const [paxOpen, setPaxOpen] = useState(false);
+
+  /** Close current picker, then open the next with a short beat for animation. */
+  const openNextField = (openNext: () => void) => {
+    const delay = prefersReducedMotion ? 0 : 180;
+    window.setTimeout(openNext, delay);
+  };
 
   const form = useForm<SearchValues>({
     resolver: zodResolver(searchSchema),
@@ -248,13 +258,15 @@ export function SearchCard({
       values.tripType === "round-trip" ? values.returnDate : undefined;
 
     if (onSearchSubmit) {
-      onSearchSubmit({
-        from: fromSlug,
-        to: toSlug,
-        date: values.date,
-        returnDate: effectiveReturn,
-        tripType: values.tripType,
-        pax: values.pax,
+      startTransition(() => {
+        onSearchSubmit({
+          from: fromSlug,
+          to: toSlug,
+          date: values.date,
+          returnDate: effectiveReturn,
+          tripType: values.tripType,
+          pax: values.pax,
+        });
       });
       return;
     }
@@ -268,7 +280,9 @@ export function SearchCard({
       ...(effectiveReturn ? { returnDate: effectiveReturn } : {}),
       ...(values.flexible ? { flex: "1" } : {}),
     });
-    router.push(`/${locale}/search?${qs.toString()}`);
+    startTransition(() => {
+      router.push(`/${locale}/search?${qs.toString()}`);
+    });
   };
 
   const todayObj = new Date();
@@ -531,7 +545,24 @@ export function SearchCard({
                     cities={cities}
                     value={field.value}
                     excludeCityId={to}
-                    onChange={field.onChange}
+                    open={fromOpen}
+                    onOpenChange={(next) => {
+                      setFromOpen(next);
+                      if (next) {
+                        setToOpen(false);
+                        setDateOpen(false);
+                        setReturnPickerOpen(false);
+                      }
+                    }}
+                    onChange={(cityId) => {
+                      field.onChange(cityId);
+                      setFromOpen(false);
+                      openNextField(() => {
+                        setToOpen(true);
+                        setDateOpen(false);
+                        setReturnPickerOpen(false);
+                      });
+                    }}
                     compact={isCompact}
                   />
                 </FormItem>
@@ -562,7 +593,24 @@ export function SearchCard({
                     cities={cities}
                     value={field.value}
                     excludeCityId={from}
-                    onChange={field.onChange}
+                    open={toOpen}
+                    onOpenChange={(next) => {
+                      setToOpen(next);
+                      if (next) {
+                        setFromOpen(false);
+                        setDateOpen(false);
+                        setReturnPickerOpen(false);
+                      }
+                    }}
+                    onChange={(cityId) => {
+                      field.onChange(cityId);
+                      setToOpen(false);
+                      openNextField(() => {
+                        setDateOpen(true);
+                        setFromOpen(false);
+                        setReturnPickerOpen(false);
+                      });
+                    }}
                     compact={isCompact}
                   />
                 </FormItem>
@@ -581,6 +629,15 @@ export function SearchCard({
                     value={departObj}
                     fromDate={todayObj}
                     compact={isCompact}
+                    open={dateOpen}
+                    onOpenChange={(next) => {
+                      setDateOpen(next);
+                      if (next) {
+                        setFromOpen(false);
+                        setToOpen(false);
+                        setReturnPickerOpen(false);
+                      }
+                    }}
                     formatValue={(d) => formatDate(toIsoDay(d), locale)}
                     onChange={(day) => {
                       if (!day) return;
@@ -590,8 +647,13 @@ export function SearchCard({
                       if (!currentReturn || currentReturn < iso) {
                         setValue("returnDate", addDaysISO(iso, 2));
                       }
+                      setDateOpen(false);
                       if (getValues("tripType") === "round-trip") {
-                        setReturnPickerOpen(true);
+                        openNextField(() => {
+                          setReturnPickerOpen(true);
+                          setFromOpen(false);
+                          setToOpen(false);
+                        });
                       }
                     }}
                   />
@@ -615,7 +677,14 @@ export function SearchCard({
                         compact={isCompact}
                         align="end"
                         open={returnPickerOpen}
-                        onOpenChange={setReturnPickerOpen}
+                        onOpenChange={(next) => {
+                          setReturnPickerOpen(next);
+                          if (next) {
+                            setFromOpen(false);
+                            setToOpen(false);
+                            setDateOpen(false);
+                          }
+                        }}
                         formatValue={(d) => formatDate(toIsoDay(d), locale)}
                         onChange={(day) => {
                           if (!day) return;
@@ -659,9 +728,12 @@ export function SearchCard({
           {isCompact && (
             <Button
               type="submit"
+              loading={isPending}
               className="min-h-[44px] w-full rounded-lg lg:w-auto"
             >
-              <MagnifyingGlass size={16} weight="bold" aria-hidden="true" />
+              {!isPending && (
+                <MagnifyingGlass size={16} weight="bold" aria-hidden="true" />
+              )}
               <span>{t("searchCta")}</span>
             </Button>
           )}
@@ -700,9 +772,12 @@ export function SearchCard({
           <div className="mt-4 -mb-8 flex justify-center md:-mb-9">
             <Button
               type="submit"
+              loading={isPending}
               className="min-h-[44px] rounded-full px-7 shadow-md"
             >
-              <MagnifyingGlass size={17} weight="bold" aria-hidden="true" />
+              {!isPending && (
+                <MagnifyingGlass size={17} weight="bold" aria-hidden="true" />
+              )}
               <span>{t("searchCta")}</span>
             </Button>
           </div>

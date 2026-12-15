@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Drawer } from "vaul";
 import { MapPin, Check } from "@phosphor-icons/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Command,
   CommandEmpty,
@@ -28,20 +29,10 @@ interface CityComboboxProps {
   excludeCityId?: string;
   onChange: (cityId: string) => void;
   compact?: boolean;
+  /** Controlled open state (optional). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
-
-const HUB_TIER: Record<string, string> = {
-  douala: "Major hub",
-  yaounde: "Major hub",
-  bafoussam: "Regional capital",
-  bamenda: "Regional capital",
-  buea: "Regional capital",
-  garoua: "Regional capital",
-  maroua: "Regional capital",
-  ngaoundere: "Regional capital",
-  bertoua: "Regional capital",
-  ebolowa: "Regional capital",
-};
 
 function foldText(str: string): string {
   return str
@@ -58,22 +49,26 @@ export function CityCombobox({
   excludeCityId,
   onChange,
   compact = false,
+  open: openProp,
+  onOpenChange,
 }: CityComboboxProps) {
-  const [open, setOpen] = useState(false);
   const isDesktop = useIsDesktop();
+  const prefersReducedMotion = useReducedMotion();
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = onOpenChange ?? setUncontrolledOpen;
   const selectedCity = cities.find((c) => c.id === value);
 
-  const groupedByRegion = useMemo(() => {
-    const map = new Map<string, City[]>();
-    cities
-      .filter((c) => c.id !== excludeCityId)
-      .forEach((city) => {
-        const list = map.get(city.region) ?? [];
-        list.push(city);
-        map.set(city.region, list);
-      });
-    return Array.from(map.entries());
-  }, [cities, excludeCityId]);
+  const options = useMemo(
+    () =>
+      cities
+        .filter((c) => c.id !== excludeCityId)
+        .slice()
+        .sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+        ),
+    [cities, excludeCityId]
+  );
 
   const handleSelect = (cityId: string) => {
     onChange(cityId);
@@ -94,48 +89,56 @@ export function CityCombobox({
             ? "Town directory unavailable. Check that Core is running and seeded."
             : "No towns match your search."}
         </CommandEmpty>
-        {groupedByRegion.map(([region, regionCities]) => (
-          <CommandGroup key={region} heading={region}>
-            {regionCities.map((city) => {
-              const isSelected = city.id === value;
-              const tier = HUB_TIER[(city.slug || city.id).toLowerCase()];
-              return (
-                <CommandItem
-                  key={city.id}
-                  value={`${city.name} ${city.region} ${city.stations.join(" ")}`}
-                  onSelect={() => handleSelect(city.id)}
-                  className={cn(
-                    "min-h-[44px] justify-between",
-                    isSelected && "bg-primary-50/70 dark:bg-primary-950/40"
-                  )}
+        <CommandGroup>
+          {options.map((city, index) => {
+            const isSelected = city.id === value;
+            return (
+              <CommandItem
+                key={city.id}
+                value={city.name}
+                onSelect={() => handleSelect(city.id)}
+                className={cn(
+                  "min-h-[40px] justify-between transition-all duration-200",
+                  isSelected &&
+                    "scale-[1.01] bg-primary-50 shadow-sm ring-1 ring-primary-200/80 dark:bg-primary-950/40 dark:ring-primary-800/60"
+                )}
+              >
+                <motion.span
+                  initial={
+                    prefersReducedMotion
+                      ? false
+                      : { opacity: 0, x: -4 }
+                  }
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{
+                    duration: 0.16,
+                    delay: prefersReducedMotion
+                      ? 0
+                      : Math.min(index * 0.018, 0.2),
+                  }}
+                  className="truncate text-sm font-medium text-foreground"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold">
-                        {city.name}
-                      </span>
-                      {tier && (
-                        <span className="shrink-0 rounded bg-primary-50 px-1.5 py-0.5 text-[10px] font-semibold text-primary-700 dark:bg-primary-950/70 dark:text-primary-300">
-                          {tier}
-                        </span>
-                      )}
-                    </div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {city.stations.slice(0, 3).join(" · ")}
-                    </div>
-                  </div>
-                  {isSelected && (
+                  {city.name}
+                </motion.span>
+                {isSelected && (
+                  <motion.span
+                    initial={
+                      prefersReducedMotion ? false : { scale: 0.6, opacity: 0 }
+                    }
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.15 }}
+                  >
                     <Check
                       size={16}
                       weight="bold"
                       className="shrink-0 text-foreground"
                     />
-                  )}
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-        ))}
+                  </motion.span>
+                )}
+              </CommandItem>
+            );
+          })}
+        </CommandGroup>
       </CommandList>
     </Command>
   );
@@ -149,9 +152,9 @@ export function CityCombobox({
         if (!isDesktop) setOpen(true);
       }}
       className={cn(
-        "flex h-[52px] w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-2 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/25 md:h-12",
+        "flex h-[52px] w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-2 text-left outline-none transition-all duration-200 hover:bg-muted/40 focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/25 md:h-12",
         open &&
-          "border-primary-500 ring-2 ring-inset ring-primary-500/25",
+          "border-primary-500 shadow-sm ring-2 ring-inset ring-primary-500/25",
         compact && "h-11 md:h-11"
       )}
     >
@@ -177,7 +180,7 @@ export function CityCombobox({
       <div className="relative w-full">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-          <PopoverContent className="w-80 p-0" align="start">
+          <PopoverContent className="w-80 p-0 shadow-lg" align="start">
             {listContent}
           </PopoverContent>
         </Popover>

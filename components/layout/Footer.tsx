@@ -22,7 +22,15 @@ interface FooterProps {
   phoneLabel: string;
   emailLabel: string;
   copyright: string;
+  paySecurelyLabel: string;
 }
+
+const PAYMENT_LOGOS = [
+  { src: "/images/payments/mtn.png", alt: "MTN Mobile Money", width: 44, height: 20 },
+  { src: "/images/payments/orange.png", alt: "Orange Money", width: 44, height: 20 },
+  { src: "/images/payments/visa.png", alt: "Visa", width: 40, height: 20 },
+  { src: "/images/payments/card.png", alt: "Debit and credit cards", width: 28, height: 20 },
+] as const;
 
 const WHATSAPP_HREF =
   "https://wa.me/237670000111?text=Hello%20Goyanki%2C%20I%20need%20help%20booking%20a%20bus%20ticket.";
@@ -65,6 +73,7 @@ export function Footer({
   phoneLabel,
   emailLabel,
   copyright,
+  paySecurelyLabel,
 }: FooterProps) {
   const routes = [...popularRoutes]
     .sort(
@@ -247,8 +256,28 @@ export function Footer({
         </div>
       </div>
 
-      <div className="mx-auto mt-10 max-w-7xl border-t border-white/20 px-4 pt-6 text-center text-xs text-primary-100 sm:px-6 lg:px-8">
-        {copyright}
+      <div className="mx-auto mt-10 max-w-7xl border-t border-white/20 px-4 pt-6 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+          <p className="text-center text-xs text-primary-100 sm:text-left">
+            {copyright}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-primary-100">
+            <span className="font-medium text-white/90">{paySecurelyLabel}</span>
+            <div className="flex items-center gap-2.5">
+              {PAYMENT_LOGOS.map((logo) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={logo.src}
+                  src={logo.src}
+                  alt={logo.alt}
+                  width={logo.width}
+                  height={logo.height}
+                  className="h-5 w-auto rounded-sm bg-white/95 object-contain px-1 py-0.5"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </footer>
   );

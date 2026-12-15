@@ -486,65 +486,44 @@ export async function searchOnlineSegments(params: {
 
 /**
  * Lowest priceMinor per date for today through the next 13 days.
- * Accepts town ids or city names for origin/destination. The window does not
- * follow the selected day, so the search date strip can stay mounted.
+ * Uses the same segment search as result cards (`/online/search` + town UUIDs)
+ * so the date strip matches fares passengers actually see.
  */
 export async function getDatePrices(
   originCity: string,
   destinationCity: string
 ): Promise<DatePrice[]> {
   const today = getTodayISO();
-  const endDate = addDaysISO(today, 13);
-  const fromWindow = bookableDayWindow(today);
-  const toWindow = bookableDayWindow(endDate);
+  const cities = await fetchCities();
+  const fromTownId = cityTownIdForApi(cities, originCity);
+  const toTownId = cityTownIdForApi(cities, destinationCity);
+  if (!fromTownId || !toTownId || fromTownId === toTownId) return [];
 
-  try {
-    const resolved = await resolveTripCities(originCity, destinationCity);
-    const res = await coreApi.get<ApiPaginatedResponse<OnlineTrip>>(
-      "/online/trips",
-      {
-        params: {
-          originCity: resolved.originCity || undefined,
-          destinationCity: resolved.destinationCity || undefined,
-          dateFrom: fromWindow.dateFrom,
-          dateTo: toWindow.dateTo,
-          page: 1,
-          limit: 100,
-        },
-      }
-    );
-    const trips = (Array.isArray(res.data?.data) ? res.data.data : []).filter(
-      (trip) => !hasDeparted(trip.departureAt)
-    );
-    const byDate = new Map<string, { lowest: number; count: number }>();
+  const settled = await Promise.allSettled(
+    Array.from({ length: 14 }, (_, offset) => {
+      const date = addDaysISO(today, offset);
+      return searchOnlineSegments({ fromTownId, toTownId, date }).then(
+        (trips) => ({ date, trips })
+      );
+    })
+  );
 
-    trips.forEach((trip) => {
-      const d = toISODateString(trip.departureAt);
-      const cur = byDate.get(d);
-      if (!cur) {
-        byDate.set(d, { lowest: trip.priceMinor, count: 1 });
-      } else {
-        cur.lowest = Math.min(cur.lowest, trip.priceMinor);
-        cur.count += 1;
-      }
-    });
-
-    const result: DatePrice[] = [];
-    for (let offset = 0; offset <= 13; offset++) {
-      const d = addDaysISO(today, offset);
-      const entry = byDate.get(d);
-      if (entry) {
-        result.push({
-          date: d,
-          lowestPriceMinor: entry.lowest,
-          availableTrips: entry.count,
-        });
-      }
+  const result: DatePrice[] = [];
+  for (const entry of settled) {
+    if (entry.status !== "fulfilled") continue;
+    const { date, trips } = entry.value;
+    if (trips.length === 0) continue;
+    let lowest = trips[0]!.priceMinor;
+    for (const trip of trips) {
+      lowest = Math.min(lowest, trip.priceMinor);
     }
-    return result;
-  } catch {
-    return [];
+    result.push({
+      date,
+      lowestPriceMinor: lowest,
+      availableTrips: trips.length,
+    });
   }
+  return result;
 }
 
 /**
