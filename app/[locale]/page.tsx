@@ -87,7 +87,7 @@ export default async function HomePage({
           aria-hidden="true"
         />
 
-        <div className="relative z-10 mx-auto flex min-h-[min(72vh,560px)] max-w-6xl flex-col justify-end px-4 pb-24 pt-16 sm:px-6 sm:pb-28 sm:pt-20 lg:px-8">
+        <div className="relative z-10 mx-auto flex min-h-[min(72vh,560px)] max-w-6xl flex-col justify-end px-4 pb-28 pt-16 sm:px-6 sm:pb-32 sm:pt-20 lg:px-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
               <BrandMark onBrand className="h-12 w-12 sm:h-14 sm:w-14" />
@@ -165,11 +165,14 @@ export default async function HomePage({
             {t("whySubtitle")}
           </p>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-x-12 sm:gap-y-10 lg:gap-x-16">
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
             {whyItems.map((item) => {
               const Icon = item.icon;
               return (
-                <article key={item.title} className="flex gap-4">
+                <article
+                  key={item.title}
+                  className="flex gap-4 rounded-md border border-border bg-card p-5 shadow-lg"
+                >
                   <Icon
                     size={26}
                     weight="regular"

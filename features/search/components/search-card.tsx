@@ -301,7 +301,7 @@ export function SearchCard({
               )
             : isCompact
               ? "rounded-md p-2.5 shadow-xs"
-              : "rounded-md p-4 pb-4 shadow-lg md:px-6 md:pt-4"
+              : "rounded-xl border border-border/60 p-4 pb-4 shadow-[0_12px_40px_rgba(15,15,15,0.12)] md:px-6 md:pt-4"
         )}
         noValidate
       >
