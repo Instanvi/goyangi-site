@@ -289,13 +289,13 @@
     "paySecurely": "Pay securely with"
   },
   "auth": {
-    "title": "Sign in to Goyanki",
+    "title": "Sign in",
     "subtitle": "Access your bookings, QR tickets, and faster checkout.",
     "continueWithGoogle": "Continue with Google",
     "orPhone": "or continue with phone",
-    "phoneLabel": "Phone number",
+    "phoneLabel": "Phone",
     "sendCode": "Send verification code",
-    "verifyTitle": "Enter verification code",
+    "verifyTitle": "Enter code",
     "verifySubtitle": "We sent a 6-digit code to {phone}",
     "verifyAndSignIn": "Verify and sign in",
     "changePhone": "Change number",

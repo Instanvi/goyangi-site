@@ -11,13 +11,11 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
-  ShieldCheck,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { sendPhoneOtp, signInWithGoogle, verifyPhoneOtp } from "@/lib/api/auth";
 import { GOOGLE_CALLBACK_URL } from "@/lib/client-api";
 import { useAuthStore } from "@/store/auth";
-import { BrandMark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -208,16 +206,26 @@ export function AuthForm({
   return (
     <div className="w-full">
       <div className="flex flex-col items-center text-center">
-        <span className="mb-3 inline-flex items-center gap-2">
-          <BrandMark className="h-10 w-10" />
-          <span className="font-heading text-lg font-extrabold tracking-tight text-foreground">
+        <span className="inline-flex items-center gap-2">
+          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary-500 shadow-xs">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/emptyfood.png"
+              alt=""
+              width={22}
+              height={22}
+              className="h-[22px] w-[22px] object-contain"
+              aria-hidden="true"
+            />
+          </span>
+          <span className="font-heading text-base font-bold tracking-tight text-foreground">
             Goyanki
           </span>
         </span>
-        <h2 className="font-heading text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+        <h2 className="mt-5 font-heading text-base font-semibold tracking-tight text-foreground sm:mt-6 sm:text-lg">
           {step === "phone" ? t("title") : t("verifyTitle")}
         </h2>
-        <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+        <p className="mt-2.5 max-w-xs pb-1 text-xs text-muted-foreground sm:mt-3 sm:text-sm">
           {step === "phone" ? t("subtitle") : t("verifySubtitle", { phone })}
         </p>
       </div>
@@ -230,17 +238,16 @@ export function AuthForm({
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="mt-6 space-y-4"
+            className="mt-5 space-y-3.5"
           >
             <Button
               type="button"
               variant="secondary"
-              size="lg"
               fullWidth
               loading={googleLoading}
               disabled={phoneForm.formState.isSubmitting}
               onClick={() => void handleGoogleSignIn()}
-              className="border border-border bg-card font-semibold text-foreground shadow-xs hover:bg-muted dark:bg-neutral-900 dark:hover:bg-neutral-800"
+              className="h-10 border border-border bg-card text-sm font-medium text-foreground shadow-xs hover:bg-muted dark:bg-neutral-900 dark:hover:bg-neutral-800"
             >
               {!googleLoading && <GoogleIcon />}
               <span>{t("continueWithGoogle")}</span>
@@ -248,7 +255,7 @@ export function AuthForm({
 
             <div className="relative flex items-center py-0.5">
               <div className="flex-1 border-t border-border" />
-              <span className="px-3 text-xs font-medium text-muted-foreground">
+              <span className="px-3 text-xs font-normal text-muted-foreground">
                 {t("orPhone")}
               </span>
               <div className="flex-1 border-t border-border" />
@@ -257,7 +264,7 @@ export function AuthForm({
             <Form {...phoneForm}>
               <form
                 onSubmit={handleSendOtp}
-                className="space-y-3.5"
+                className="space-y-3"
                 noValidate
               >
                 <FormField
@@ -265,7 +272,7 @@ export function AuthForm({
                   name="phone"
                   render={({ field, fieldState }) => (
                     <FormItem>
-                      <FormLabel className="font-semibold text-foreground">
+                      <FormLabel className="text-sm font-normal text-foreground">
                         {t("phoneLabel")}
                       </FormLabel>
                       <FormControl>
@@ -293,11 +300,10 @@ export function AuthForm({
 
                 <Button
                   type="submit"
-                  size="lg"
                   fullWidth
                   loading={phoneForm.formState.isSubmitting}
                   disabled={googleLoading}
-                  className="rounded-xl bg-primary-500 font-semibold hover:bg-primary-600"
+                  className="h-10 rounded-[5px] bg-primary-500 text-sm font-medium hover:bg-primary-600"
                 >
                   <span>{t("sendCode")}</span>
                   {!phoneForm.formState.isSubmitting && (
@@ -314,7 +320,7 @@ export function AuthForm({
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="mt-6 space-y-4"
+            className="mt-5 space-y-3.5"
           >
             <div className="flex justify-center gap-2 sm:gap-2.5">
               {otpDigits.map((digit, idx) => (
@@ -352,12 +358,11 @@ export function AuthForm({
 
             <Button
               type="button"
-              size="lg"
               fullWidth
               loading={verifyLoading}
               disabled={otpDigits.join("").length < 6}
               onClick={() => void handleVerifyOtp()}
-              className="rounded-xl bg-primary-500 font-semibold hover:bg-primary-600"
+              className="h-10 rounded-[5px] bg-primary-500 text-sm font-medium hover:bg-primary-600"
             >
               <span>{t("verifyAndSignIn")}</span>
             </Button>
@@ -393,11 +398,6 @@ export function AuthForm({
           </motion.div>
         )}
       </AnimatePresence>
-
-      <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-border pt-4 text-xs text-muted-foreground">
-        <ShieldCheck size={15} weight="fill" className="text-emerald-600" />
-        <span>{t("trustNote")}</span>
-      </div>
     </div>
   );
 }

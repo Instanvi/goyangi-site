@@ -1,28 +1,60 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import {
+  CaretDown,
   Moon,
   Sun,
   Ticket,
   Question,
   MagnifyingGlass,
+  SignOut,
   UserCircle,
 } from "@phosphor-icons/react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { signOutAccount } from "@/lib/api/auth";
 import { useAuthStore } from "@/store/auth";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const t = useTranslations("nav");
+  const tAccount = useTranslations("account");
   const locale = useLocale();
   const pathname = usePathname();
+  const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
-  const { user, openAuthModal } = useAuthStore();
+  const { user, openAuthModal, clearSession } = useAuthStore();
+
+  const initials = (user?.name ?? "")
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "U";
+
+  const handleSignOut = async () => {
+    try {
+      await signOutAccount();
+    } catch {
+      // Clear local session even if the API call fails.
+    }
+    clearSession();
+    toast.success(tAccount("signedOut"));
+    router.push(`/${locale}`);
+  };
 
   const navLinks = [
     { href: `/${locale}`, label: t("search"), icon: MagnifyingGlass, exact: true },
@@ -99,23 +131,61 @@ export function SiteHeader() {
           <div className="hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
 
           {user ? (
-            <Link
-              href={`/${locale}/account`}
-              aria-label={t("account")}
-              className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-sm font-semibold text-foreground shadow-2xs transition-colors hover:border-primary-300 hover:bg-muted"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-[11px] font-bold text-white">
-                {user.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </span>
-              <span className="hidden max-w-[100px] truncate sm:inline">
-                {user.name.split(" ")[0]}
-              </span>
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t("account")}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card pl-1.5 pr-2 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary-300 hover:bg-muted"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-[11px] font-bold uppercase text-white">
+                    {initials}
+                  </span>
+                  <span className="hidden max-w-[100px] truncate capitalize sm:inline">
+                    {user.name.split(" ")[0]}
+                  </span>
+                  <CaretDown
+                    size={12}
+                    weight="bold"
+                    className="shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="truncate text-sm font-medium capitalize text-foreground">
+                    {user.name}
+                  </div>
+                  {user.phoneNumber || user.email ? (
+                    <div className="truncate text-xs font-normal text-muted-foreground">
+                      {user.phoneNumber || user.email}
+                    </div>
+                  ) : null}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href={`/${locale}/account`} className="cursor-pointer">
+                    <Ticket size={15} weight="regular" />
+                    <span>{t("manage")}</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/${locale}/account`} className="cursor-pointer">
+                    <UserCircle size={15} weight="regular" />
+                    <span>{t("account")}</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => void handleSignOut()}
+                  className="cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700 dark:text-red-400 dark:focus:bg-red-950/40 dark:focus:text-red-300"
+                >
+                  <SignOut size={15} weight="regular" />
+                  <span>{tAccount("signOut")}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <Button
               type="button"
