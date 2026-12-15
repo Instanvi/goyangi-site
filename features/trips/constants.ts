@@ -89,6 +89,23 @@ export function formatCatalogCode(code: string): string {
     .join(" ");
 }
 
+/** High-contrast chip classes for org bus_category codes on trip cards. */
+export function busClassBadgeClass(code: string): string {
+  const normalized = code.trim().toLowerCase();
+  switch (normalized) {
+    case "vip":
+      return "bg-primary-500 text-white";
+    case "comfort":
+      return "bg-emerald-600 text-white";
+    case "minibus":
+      return "bg-amber-600 text-white";
+    case "standard":
+      return "bg-slate-700 text-white";
+    default:
+      return "border border-slate-400 bg-slate-100 text-slate-800 dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100";
+  }
+}
+
 export const CONNECTION_LEG_NUMBERS = [1, 2] as const;
 
 export type ConnectionLegNumber = (typeof CONNECTION_LEG_NUMBERS)[number];

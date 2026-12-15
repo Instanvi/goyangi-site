@@ -20,13 +20,16 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  CaretDown,
-  CheckCircle,
-  User,
-} from "@phosphor-icons/react";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  createOnlineBooking,
+  updateOnlinePendingBooking,
+} from "@/features/bookings/api/bookings.service";
+import {
+  primaryHoldContact,
+  seatsMatchHold,
+} from "@/features/bookings/lib/seat-hold";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
 import { useBookingStore } from "@/store/booking";
@@ -44,7 +47,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -58,17 +60,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  GENDER_OPTIONS,
-  ID_DOC_OPTIONS,
-  LUGGAGE_COUNT_OPTIONS,
-} from "@/features/bookings/constants";
 import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
 import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
 import {
-  cn,
   formatXAF,
+  generateIdempotencyKey,
   hasDeparted,
   isValidPhone,
   normalizePhone,
@@ -180,6 +177,9 @@ export default function PassengersPage({
     alightingStopId,
     segmentPriceMinor,
     holdExpiresAt,
+    holdContact,
+    idempotencyKey,
+    latestBookingResponse,
     customer,
     passengersDraft,
     sameAsContact: storedSameAsContact,
@@ -187,6 +187,9 @@ export default function PassengersPage({
     restoreSelectedTrip,
     setCustomer,
     setPassengersDraft,
+    setSeatHold,
+    setHoldContact,
+    upsertSavedBooking,
     startHoldTimer,
   } = useBookingStore();
 
@@ -195,10 +198,8 @@ export default function PassengersPage({
   const [holdExpired, setHoldExpired] = useState(false);
   const holdStartedRef = useRef(false);
   const tripFetchRef = useRef<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [sameAsContact, setSameAsContact] = useState(storedSameAsContact);
-  const [expandedOptional, setExpandedOptional] = useState<
-    Record<number, boolean>
-  >({});
 
   const { data: seatMapData } = useQuery({
     queryKey: ["trip-seats-checkout", tripId],
@@ -436,7 +437,7 @@ export default function PassengersPage({
     selectedTrip && hasDeparted(selectedTrip.departureAt)
   );
 
-  const onSubmit = (data: PassengersFormValues) => {
+  const onSubmit = async (data: PassengersFormValues) => {
     if (!selectedTrip || holdExpired || tripDeparted) {
       if (tripDeparted) toast.error(t("tripDeparted"));
       return;
@@ -459,24 +460,101 @@ export default function PassengersPage({
       nationality: "CM",
       preferredLanguage: (locale === "fr" ? "fr" : "en") as "en" | "fr",
     };
+    const passengersDraftPayload = data.passengers.map((p) => ({
+      seatNumber: p.seatNumber,
+      firstName: p.firstName.trim(),
+      lastName: p.lastName.trim(),
+      phone: normalizePhone(p.phone),
+      gender: p.gender || undefined,
+      idDocType: p.idDocType || undefined,
+      idDocNumber: p.idDocNumber?.trim() || undefined,
+      luggageCount: Number.isFinite(p.luggageCount) ? p.luggageCount : 0,
+      ticketCategoryId: p.ticketCategoryId || undefined,
+    }));
+    const board = routeStopId(boardingStopId) || undefined;
+    const alight = routeStopId(alightingStopId) || undefined;
+    const passengersApiPayload = passengersDraftPayload.map((p) => ({
+      ...p,
+      boardingStopId: board,
+      alightingStopId: alight,
+    }));
+    const notes = data.notes?.trim() || "";
+    const nextContact = primaryHoldContact({
+      email: customerPayload.email,
+      phone: customerPayload.phone,
+    });
+
     setCustomer(customerPayload);
+    setPassengersDraft(passengersDraftPayload, { sameAsContact, notes });
 
-    setPassengersDraft(
-      data.passengers.map((p) => ({
-        seatNumber: p.seatNumber,
-        firstName: p.firstName.trim(),
-        lastName: p.lastName.trim(),
-        phone: normalizePhone(p.phone),
-        gender: p.gender || undefined,
-        idDocType: p.idDocType || undefined,
-        idDocNumber: p.idDocNumber?.trim() || undefined,
-        luggageCount: Number.isFinite(p.luggageCount) ? p.luggageCount : 0,
-        ticketCategoryId: p.ticketCategoryId || undefined,
-      })),
-      { sameAsContact, notes: data.notes?.trim() || "" }
-    );
+    setSubmitting(true);
+    try {
+      const pending =
+        latestBookingResponse?.booking.status === "pending"
+          ? latestBookingResponse.booking
+          : null;
+      const holdMatches =
+        pending &&
+        holdContact &&
+        seatsMatchHold(selectedSeats, pending.tickets);
 
-    router.push(`/${locale}/booking/${tripId}/checkout`);
+      if (holdMatches && pending && holdContact) {
+        const updated = await updateOnlinePendingBooking(pending.reference, {
+          contact: holdContact,
+          customer: customerPayload,
+          passengers: passengersApiPayload,
+          notes: notes || undefined,
+        });
+        upsertSavedBooking(updated);
+        if (nextContact) setHoldContact(nextContact);
+        if (updated.expiresAt) {
+          useBookingStore.setState({
+            holdExpiresAt: new Date(updated.expiresAt).getTime(),
+            latestBookingResponse: {
+              ...(latestBookingResponse ?? {
+                payment: null,
+                checkoutUrl: null,
+                instructions: null,
+              }),
+              booking: updated,
+            },
+          });
+        }
+      } else {
+        const key = idempotencyKey ?? generateIdempotencyKey();
+        useBookingStore.setState({ idempotencyKey: key });
+        const response = await createOnlineBooking({
+          tripId: selectedTrip.id,
+          organizationId: selectedTrip.organizationId,
+          channel: "online",
+          mode: "reserve",
+          holdMinutes: 15,
+          idempotencyKey: key,
+          customer: customerPayload,
+          passengers: passengersApiPayload,
+          notes: notes || undefined,
+        });
+        setSeatHold({
+          response,
+          holdContact:
+            nextContact ||
+            response.booking.customer.email ||
+            response.booking.customer.phone ||
+            holdContact ||
+            "",
+        });
+      }
+
+      router.push(`/${locale}/booking/${tripId}/checkout`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not save passenger details. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const onInvalid = (formErrors: FieldErrors<PassengersFormValues>) => {
@@ -535,19 +613,16 @@ export default function PassengersPage({
         canReachPassengers={seatsToUse.length > 0}
       />
 
-      <div className="mb-8 mt-2">
-        <h1 className="font-heading text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
-          Passenger details
+      <div className="mb-4 mt-2">
+        <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
+          Your details
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-          Tell us who is traveling. You&apos;ll choose payment on the next step.
-        </p>
       </div>
 
       {tripDeparted && (
         <div
           role="alert"
-          className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
         >
           <span>{t("tripDeparted")}</span>
           <Button
@@ -574,21 +649,12 @@ export default function PassengersPage({
       <Form {...form}>
         <form
           onSubmit={onFormSubmit}
-          className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14"
+          className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12"
           noValidate
         >
-          <div className="space-y-10">
-            <section className="space-y-5 border-b border-border pb-10">
-              <div>
-                <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground">
-                  Booking contact
-                </h2>
-                <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-                  We send your QR tickets, SMS updates, and receipts here.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="space-y-8">
+            <section className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   control={control}
                   name="contactFirstName"
@@ -599,7 +665,6 @@ export default function PassengersPage({
                         <Input
                           type="text"
                           autoComplete="given-name"
-                          placeholder="e.g. Marie"
                           className="h-12 rounded-md text-base"
                           {...field}
                         />
@@ -618,7 +683,6 @@ export default function PassengersPage({
                         <Input
                           type="text"
                           autoComplete="family-name"
-                          placeholder="e.g. Tchoupo"
                           className="h-12 rounded-md text-base"
                           {...field}
                         />
@@ -631,8 +695,8 @@ export default function PassengersPage({
                   control={control}
                   name="contactPhone"
                   render={({ field, fieldState }) => (
-                    <FormItem>
-                      <FormLabel required>{t("phone")}</FormLabel>
+                    <FormItem className="sm:col-span-2">
+                      <FormLabel required>Phone</FormLabel>
                       <FormControl>
                         <CheckoutPhoneField
                           id="contactPhone"
@@ -642,11 +706,7 @@ export default function PassengersPage({
                           error={Boolean(fieldState.error)}
                         />
                       </FormControl>
-                      {fieldState.error ? (
-                        <FormMessage />
-                      ) : (
-                        <FormDescription>{t("phoneHint")}</FormDescription>
-                      )}
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -654,14 +714,13 @@ export default function PassengersPage({
                   control={control}
                   name="contactEmail"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("email")}</FormLabel>
+                    <FormItem className="sm:col-span-2">
+                      <FormLabel>Email (optional)</FormLabel>
                       <FormControl>
                         <Input
                           type="email"
                           inputMode="email"
                           autoComplete="email"
-                          placeholder={t("emailPlaceholder")}
                           className="h-12 rounded-md text-base"
                           {...field}
                         />
@@ -673,352 +732,140 @@ export default function PassengersPage({
               </div>
             </section>
 
-            <section className="space-y-5 border-b border-border pb-10">
-              <div>
-                <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground">
-                  {t("passengerTitle")} ({fields.length}{" "}
-                  {fields.length === 1 ? "seat" : "seats"})
-                </h2>
-                <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-                  Enter each traveler&apos;s name, phone, and ticket category for
-                  their seat.
-                </p>
+            {fields.length > 1 || showTicketCategoryPicker ? (
+              <section className="space-y-5 border-t border-border pt-6">
                 {fields.length > 1 ? (
-                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-                    Each person needs their own details. Passenger 1 may match
-                    the booking contact; everyone else is entered separately.
-                  </p>
+                  <h2 className="text-sm font-medium text-foreground">
+                    Other passengers
+                  </h2>
                 ) : null}
-              </div>
 
-              <div className="space-y-8">
-                {fields.map((field, index) => {
-                  const isOptOpen = Boolean(expandedOptional[index]);
-                  return (
-                    <div
-                      key={field.id}
-                      className="space-y-4 border-t border-border pt-6 first:border-t-0 first:pt-0"
-                    >
-                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary-500 text-xs font-medium text-white">
-                            <User size={14} weight="bold" aria-hidden="true" />
-                          </span>
+                <div className="space-y-6">
+                  {fields.map((field, index) => {
+                    const hidePaxFields = index === 0 && sameAsContact;
+                    if (hidePaxFields && !showTicketCategoryPicker) {
+                      return null;
+                    }
+                    return (
+                      <div key={field.id} className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-medium text-foreground">
-                            Passenger {index + 1}
-                          </span>
-                          <span className="tabular-nums rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                             Seat {field.seatNumber}
+                            {index === 0 ? " · you" : ` · passenger ${index + 1}`}
                           </span>
+                          {index === 0 ? (
+                            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                              <Checkbox
+                                checked={sameAsContact}
+                                onCheckedChange={(checked) => {
+                                  const next = checked === true;
+                                  setSameAsContact(next);
+                                  if (next) copyContactOntoFirstPassenger();
+                                }}
+                              />
+                              <span>Same as above</span>
+                            </label>
+                          ) : null}
                         </div>
 
-                        {index === 0 && (
-                          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-                            <Checkbox
-                              checked={sameAsContact}
-                              onCheckedChange={(checked) => {
-                                const next = checked === true;
-                                setSameAsContact(next);
-                                if (next) copyContactOntoFirstPassenger();
-                              }}
+                        {showTicketCategoryPicker ? (
+                          <FormField
+                            control={control}
+                            name={`passengers.${index}.ticketCategoryId`}
+                            render={({ field: catField }) => (
+                              <FormItem>
+                                <FormLabel>Ticket</FormLabel>
+                                <Select
+                                  value={
+                                    catField.value || defaultTicketCategoryId
+                                  }
+                                  onValueChange={catField.onChange}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger className="h-11 rounded-md text-sm">
+                                      <SelectValue placeholder="Select" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {ticketCategories.map((cat) => (
+                                      <SelectItem key={cat.id} value={cat.id}>
+                                        {cat.name} ·{" "}
+                                        {formatXAF(cat.priceMinor, locale)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        ) : null}
+
+                        {!hidePaxFields ? (
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <FormField
+                              control={control}
+                              name={`passengers.${index}.firstName`}
+                              render={({ field: paxField }) => (
+                                <FormItem>
+                                  <FormLabel required>First name</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="text"
+                                      className="h-11 rounded-md text-base"
+                                      {...paxField}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
                             />
-                            <span>Same as booking contact</span>
-                          </label>
-                        )}
+                            <FormField
+                              control={control}
+                              name={`passengers.${index}.lastName`}
+                              render={({ field: paxField }) => (
+                                <FormItem>
+                                  <FormLabel required>Last name</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="text"
+                                      className="h-11 rounded-md text-base"
+                                      {...paxField}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={control}
+                              name={`passengers.${index}.phone`}
+                              render={({ field: paxField, fieldState }) => (
+                                <FormItem>
+                                  <FormLabel required>Phone</FormLabel>
+                                  <FormControl>
+                                    <CheckoutPhoneField
+                                      id={`pax-phone-${index}`}
+                                      value={paxField.value}
+                                      onChange={paxField.onChange}
+                                      onBlur={paxField.onBlur}
+                                      error={Boolean(fieldState.error)}
+                                      className="h-11"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        ) : null}
                       </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
 
-                      {showTicketCategoryPicker ? (
-                        <FormField
-                          control={control}
-                          name={`passengers.${index}.ticketCategoryId`}
-                          render={({ field: catField }) => (
-                            <FormItem>
-                              <FormLabel>Ticket category</FormLabel>
-                              <Select
-                                value={catField.value || defaultTicketCategoryId}
-                                onValueChange={catField.onChange}
-                              >
-                                <FormControl>
-                                  <SelectTrigger className="h-11 rounded-md text-sm">
-                                    <SelectValue placeholder="Select category" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {ticketCategories.map((cat) => (
-                                    <SelectItem key={cat.id} value={cat.id}>
-                                      <span className="inline-flex items-center gap-2">
-                                        <span
-                                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                          style={{ backgroundColor: cat.color }}
-                                          aria-hidden
-                                        />
-                                        {cat.name}
-                                        <span className="tabular-nums text-muted-foreground">
-                                          · {formatXAF(cat.priceMinor, locale)}
-                                        </span>
-                                      </span>
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FormDescription>
-                                Fare type from the operator — not the bus class.
-                              </FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      ) : ticketCategories.length === 1 ? (
-                        <p className="text-xs text-muted-foreground">
-                          Ticket:{" "}
-                          <span className="font-medium text-foreground">
-                            {ticketCategories[0].name}
-                          </span>{" "}
-                          · {formatXAF(ticketCategories[0].priceMinor, locale)}
-                        </p>
-                      ) : null}
-
-                      {index === 0 && sameAsContact ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                          <span className="inline-flex items-center gap-1.5 font-semibold">
-                            <CheckCircle size={15} weight="fill" />
-                            <span>Using booking contact details</span>
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.firstName`}
-                            render={({ field: paxField }) => (
-                              <FormItem>
-                                <FormLabel required>First name</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="text"
-                                    placeholder="First name"
-                                    className="h-11 rounded-md text-base"
-                                    {...paxField}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.lastName`}
-                            render={({ field: paxField }) => (
-                              <FormItem>
-                                <FormLabel required>Last name</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="text"
-                                    placeholder="Last name"
-                                    className="h-11 rounded-md text-base"
-                                    {...paxField}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.phone`}
-                            render={({ field: paxField, fieldState }) => (
-                              <FormItem>
-                                <FormLabel required>Phone number</FormLabel>
-                                <FormControl>
-                                  <CheckoutPhoneField
-                                    id={`pax-phone-${index}`}
-                                    value={paxField.value}
-                                    onChange={paxField.onChange}
-                                    onBlur={paxField.onBlur}
-                                    error={Boolean(fieldState.error)}
-                                    className="h-11"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedOptional((prev) => ({
-                            ...prev,
-                            [index]: !prev[index],
-                          }))
-                        }
-                        className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
-                      >
-                        <span>
-                          {isOptOpen
-                            ? "Hide ID & luggage details"
-                            : "+ Add ID document, gender & luggage (optional)"}
-                        </span>
-                        <CaretDown
-                          size={13}
-                          weight="bold"
-                          className={cn(
-                            "transition-transform",
-                            isOptOpen && "rotate-180"
-                          )}
-                        />
-                      </button>
-
-                      {isOptOpen && (
-                        <div className="mt-3 grid grid-cols-1 gap-3 border-t border-dashed border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.idDocType`}
-                            render={({ field: paxField }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">ID type</FormLabel>
-                                <Select
-                                  value={paxField.value || "none"}
-                                  onValueChange={(v) =>
-                                    paxField.onChange(v === "none" ? "" : v)
-                                  }
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="h-10 rounded-lg text-sm">
-                                      <SelectValue placeholder="None" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {ID_DOC_OPTIONS.map((option) => (
-                                      <SelectItem
-                                        key={option.value}
-                                        value={option.value}
-                                      >
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.idDocNumber`}
-                            render={({ field: paxField }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">
-                                  ID number
-                                </FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="text"
-                                    placeholder="e.g. CM-123456"
-                                    className="h-10 rounded-lg text-sm"
-                                    {...paxField}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.gender`}
-                            render={({ field: paxField }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">Gender</FormLabel>
-                                <Select
-                                  value={paxField.value || "unspecified"}
-                                  onValueChange={(v) =>
-                                    paxField.onChange(
-                                      v === "unspecified" ? "" : v
-                                    )
-                                  }
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="h-10 rounded-lg text-sm">
-                                      <SelectValue placeholder="Unspecified" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {GENDER_OPTIONS.map((option) => (
-                                      <SelectItem
-                                        key={option.value}
-                                        value={option.value}
-                                      >
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.luggageCount`}
-                            render={({ field: paxField }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">
-                                  Luggage bags
-                                </FormLabel>
-                                <Select
-                                  value={String(paxField.value ?? 0)}
-                                  onValueChange={(v) =>
-                                    paxField.onChange(Number(v))
-                                  }
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="h-10 rounded-lg text-sm">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {LUGGAGE_COUNT_OPTIONS.map((count) => (
-                                      <SelectItem
-                                        key={count}
-                                        value={String(count)}
-                                      >
-                                        {count}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <FormField
-                control={control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem className="mt-6">
-                    <FormLabel>Trip notes (optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="text"
-                        placeholder="Any special request for boarding"
-                        className="h-11 rounded-md text-sm"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </section>
           </div>
 
           <aside>
@@ -1035,10 +882,10 @@ export default function PassengersPage({
                     type="submit"
                     size="lg"
                     fullWidth
-                    disabled={holdExpired || tripDeparted}
+                    disabled={holdExpired || tripDeparted || submitting}
                     className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
                   >
-                    Continue to payment
+                    {submitting ? "Saving…" : "Continue to payment"}
                   </Button>
                 }
               />
@@ -1059,10 +906,10 @@ export default function PassengersPage({
               <Button
                 type="submit"
                 size="lg"
-                disabled={holdExpired || tripDeparted}
+                disabled={holdExpired || tripDeparted || submitting}
                 className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
               >
-                Continue
+                {submitting ? "Saving…" : "Continue"}
               </Button>
             </div>
           </div>

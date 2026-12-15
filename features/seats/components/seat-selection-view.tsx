@@ -1,15 +1,27 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
+import {
+  cancelOnlineBooking,
+  createOnlineBooking,
+} from "@/features/bookings/api/bookings.service";
+import {
+  guestHoldContact,
+  seatsMatchHold,
+} from "@/features/bookings/lib/seat-hold";
 import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
-import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
+import {
+  SEAT_KEYS,
+  useTripSeatsLive,
+} from "@/features/seats/hooks/use-seats";
 import { cityIdForUrl } from "@/lib/cities";
 import {
   DIRECTORY_QUERY_GC_MS,
@@ -26,7 +38,9 @@ import {
   formatDate,
   formatTime,
   formatXAF,
+  generateIdempotencyKey,
   hasDeparted,
+  routeStopId,
   toISODateString,
 } from "@/lib/utils";
 
@@ -49,6 +63,7 @@ export default function SeatSelectionPage({
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const paxParam = Number(searchParams.get("pax") || "0");
 
   const {
@@ -63,8 +78,8 @@ export default function SeatSelectionPage({
     setPassengerCount,
     setSegment,
     toggleSeat,
-    startHoldTimer,
   } = useBookingStore();
+  const [holding, setHolding] = useState(false);
 
   const targetPax = paxParam > 0 ? paxParam : passengerCount || 1;
 
@@ -131,12 +146,85 @@ export default function SeatSelectionPage({
 
   const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
   const canContinue =
-    selectedSeats.length === targetPax && Boolean(trip) && !tripDeparted;
+    selectedSeats.length === targetPax &&
+    Boolean(trip) &&
+    !tripDeparted &&
+    !holding;
 
-  const handleContinue = () => {
-    if (!canContinue || !trip || tripDeparted) return;
-    startHoldTimer(15);
-    router.push(`/${locale}/booking/${trip.id}/passengers`);
+  const handleContinue = async () => {
+    if (!canContinue || !trip || tripDeparted || holding) return;
+    setHolding(true);
+    try {
+      const store = useBookingStore.getState();
+      const existing = store.latestBookingResponse;
+      const existingContact = store.holdContact;
+      const sameHold =
+        existing?.booking.status === "pending" &&
+        Boolean(existingContact) &&
+        existing.booking.tickets.every((tk) => tk.tripId === trip.id) &&
+        seatsMatchHold(selectedSeats, existing.booking.tickets);
+
+      if (sameHold) {
+        router.push(`/${locale}/booking/${trip.id}/passengers`);
+        return;
+      }
+
+      if (existing?.booking.status === "pending" && existingContact) {
+        try {
+          await cancelOnlineBooking(existing.booking.reference, {
+            contact: existingContact,
+            reason: "Seat selection changed",
+          });
+        } catch {
+          // Hold may already be expired or cancelled — continue with a new reserve.
+        }
+        store.clearSeatHold();
+      }
+
+      const key = store.idempotencyKey ?? generateIdempotencyKey();
+      useBookingStore.setState({ idempotencyKey: key });
+      const holdEmail = guestHoldContact(key);
+      const board = routeStopId(boardingStopId);
+      const alight = routeStopId(alightingStopId);
+
+      const response = await createOnlineBooking({
+        tripId: trip.id,
+        organizationId: trip.organizationId,
+        channel: "online",
+        mode: "reserve",
+        holdMinutes: 15,
+        idempotencyKey: key,
+        customer: {
+          firstName: "Guest",
+          lastName: "Hold",
+          email: holdEmail,
+          nationality: "CM",
+          preferredLanguage: locale === "fr" ? "fr" : "en",
+        },
+        passengers: selectedSeats.map((seatNumber) => ({
+          firstName: "Seat",
+          lastName: seatNumber,
+          seatNumber,
+          boardingStopId: board || undefined,
+          alightingStopId: alight || undefined,
+        })),
+      });
+
+      store.setSeatHold({ response, holdContact: holdEmail });
+      // Local map + other `/live` clients pick up reserved seats via seat.booked.
+      void queryClient.invalidateQueries({
+        queryKey: SEAT_KEYS.map(trip.id),
+      });
+      router.push(`/${locale}/booking/${trip.id}/passengers`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not hold these seats. Please try again."
+      );
+    } finally {
+      setHolding(false);
+    }
   };
 
   const backDate = trip ? toISODateString(trip.departureAt) : "";
@@ -175,10 +263,10 @@ export default function SeatSelectionPage({
       />
 
       <div className="mb-4">
-        <h1 className="font-heading text-xl font-semibold text-foreground sm:text-2xl">
+        <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
           {t("title")}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-0.5 text-sm text-muted-foreground">
           {t("subtitle", { count: targetPax })}
         </p>
         {tripDeparted && (
@@ -226,7 +314,7 @@ export default function SeatSelectionPage({
             <div className="sticky top-24 space-y-5 rounded-md border border-border p-6">
               <div className="flex items-center gap-2.5 border-b border-border pb-5">
                 <span
-                  className="flex h-10 w-10 items-center justify-center rounded-md text-xs font-medium text-white"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white"
                   style={{
                     backgroundColor: trip.organizationAccentColor || "#A00C0C",
                   }}
@@ -291,15 +379,19 @@ export default function SeatSelectionPage({
               <Button
                 type="button"
                 disabled={!canContinue}
-                onClick={handleContinue}
+                onClick={() => void handleContinue()}
                 className="mt-5 w-full"
               >
                 <span>
-                  {canContinue
-                    ? t("continue")
-                    : t("selectMore", { remaining })}
+                  {holding
+                    ? "Holding seats…"
+                    : canContinue
+                      ? t("continue")
+                      : t("selectMore", { remaining })}
                 </span>
-                {canContinue && <ArrowRight size={16} weight="bold" />}
+                {canContinue && !holding && (
+                  <ArrowRight size={16} weight="bold" />
+                )}
               </Button>
             </div>
           )}
@@ -325,10 +417,14 @@ export default function SeatSelectionPage({
           <Button
             type="button"
             disabled={!canContinue}
-            onClick={handleContinue}
+            onClick={() => void handleContinue()}
             className="min-h-[48px] shrink-0"
           >
-            {canContinue ? t("continue") : t("selectMore", { remaining })}
+            {holding
+              ? "Holding seats…"
+              : canContinue
+                ? t("continue")
+                : t("selectMore", { remaining })}
           </Button>
         </div>
       </div>

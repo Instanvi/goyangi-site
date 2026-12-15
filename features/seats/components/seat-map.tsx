@@ -148,7 +148,9 @@ export function SeatMap({
     const isOccupied = occupiedSet.has(seat.number);
     const isReserved = reservedSet.has(seat.number);
     const isLeased = leasedSet.has(seat.number);
-    const isBlocked = isOccupied || isReserved || isLeased;
+    // Own hold appears in reservedSeats — keep selected seats clickable so the user can change them.
+    const isBlocked =
+      !isSelected && (isOccupied || isReserved || isLeased);
     const category = seatCategoryFor(seat);
     const priceMinor = seatPriceFor(seat);
     const showPrice =

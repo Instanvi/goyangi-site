@@ -314,7 +314,7 @@ export default function ConnectionPassengersPage() {
         canReachPassengers
       />
 
-      <h1 className="font-heading text-xl font-bold text-foreground">
+      <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
         {t("passengerTitle")}
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">

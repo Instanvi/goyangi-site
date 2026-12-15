@@ -53,6 +53,8 @@ interface BookingState {
   alightingStopId: string | null;
   segmentPriceMinor: number | null;
   holdExpiresAt: number | null;
+  /** Email/phone used to cancel or confirm the server-side seat hold. */
+  holdContact: string | null;
   idempotencyKey: string | null;
   checkoutMode: CheckoutMode;
   customer: OnlineCustomerInput | null;
@@ -82,6 +84,13 @@ interface BookingState {
   toggleSeat: (seatNumber: string) => void;
   clearSeats: () => void;
   startHoldTimer: (holdMinutes?: number) => void;
+  /** Persist a server pending hold (seats show as reserved for others). */
+  setSeatHold: (opts: {
+    response: CreateOnlineBookingResponse;
+    holdContact: string;
+  }) => void;
+  clearSeatHold: () => void;
+  setHoldContact: (contact: string | null) => void;
   setCheckoutMode: (mode: CheckoutMode) => void;
   setCustomer: (customer: OnlineCustomerInput) => void;
   setPassengersDraft: (
@@ -121,6 +130,7 @@ export const useBookingStore = create<BookingState>()(
       alightingStopId: null,
       segmentPriceMinor: null,
       holdExpiresAt: null,
+      holdContact: null,
       idempotencyKey: null,
       checkoutMode: "book",
       customer: null,
@@ -222,8 +232,8 @@ export const useBookingStore = create<BookingState>()(
         set({ boardingStopId, alightingStopId, segmentPriceMinor }),
 
       /**
-       * Local-only seat pick — no server soft-hold. Other browsers only see the
-       * seat taken after checkout (`POST /online/bookings`) or a POS lease.
+       * Local seat pick. Server hold + `/live` `seat.booked` (reason=hold)
+       * happen when the passenger continues from the seat map.
        */
       toggleSeat: (seatNumber) => {
         const { selectedSeats, passengerCount } = get();
@@ -243,14 +253,42 @@ export const useBookingStore = create<BookingState>()(
         set({ selectedSeats: [...selectedSeats, normalized] });
       },
 
-      clearSeats: () => set({ selectedSeats: [], holdExpiresAt: null }),
+      clearSeats: () =>
+        set({ selectedSeats: [], holdExpiresAt: null, holdContact: null }),
 
-      /** Client countdown only; does not reserve seats on the server. */
+      /** Client countdown fallback when a server hold could not be created. */
       startHoldTimer: (holdMinutes = DEFAULT_HOLD_MINUTES) =>
         set({
           holdExpiresAt: Date.now() + holdMinutes * 60 * 1000,
           idempotencyKey: get().idempotencyKey ?? generateIdempotencyKey(),
         }),
+
+      setSeatHold: ({ response, holdContact }) => {
+        const expiresAt = response.booking.expiresAt
+          ? new Date(response.booking.expiresAt).getTime()
+          : Date.now() + DEFAULT_HOLD_MINUTES * 60 * 1000;
+        set((state) => ({
+          latestBookingResponse: response,
+          holdContact,
+          holdExpiresAt: expiresAt,
+          savedBookings: [
+            response.booking,
+            ...state.savedBookings.filter(
+              (b) => b.reference !== response.booking.reference
+            ),
+          ].slice(0, 10),
+        }));
+      },
+
+      clearSeatHold: () =>
+        set({
+          latestBookingResponse: null,
+          holdContact: null,
+          holdExpiresAt: null,
+          idempotencyKey: generateIdempotencyKey(),
+        }),
+
+      setHoldContact: (holdContact) => set({ holdContact }),
 
       setCheckoutMode: (checkoutMode) => set({ checkoutMode }),
 
@@ -330,6 +368,8 @@ export const useBookingStore = create<BookingState>()(
           alightingStopId: null,
           segmentPriceMinor: null,
           holdExpiresAt: null,
+          holdContact: null,
+          latestBookingResponse: null,
           idempotencyKey: null,
           checkoutMode: "book",
         }),
@@ -357,6 +397,7 @@ export const useBookingStore = create<BookingState>()(
         alightingStopId: state.alightingStopId,
         segmentPriceMinor: state.segmentPriceMinor,
         holdExpiresAt: state.holdExpiresAt,
+        holdContact: state.holdContact,
         idempotencyKey: state.idempotencyKey,
         checkoutMode: state.checkoutMode,
         paymentMethod: state.paymentMethod,

@@ -275,9 +275,23 @@ export interface CreateOnlineBookingInput {
   customer: OnlineCustomerInput;
   passengers: OnlinePassengerInput[];
   payment?: OnlinePaymentInput;
+  /** reserve = hold seats without payment; book = pay now */
+  mode?: "reserve" | "book";
   holdMinutes?: number; // 5..30, default 15
   idempotencyKey?: string;
   notes?: string;
+}
+
+export interface UpdateOnlinePendingBookingInput {
+  contact: string;
+  customer: OnlineCustomerInput;
+  passengers: OnlinePassengerInput[];
+  notes?: string;
+}
+
+export interface ConfirmOnlineReservationInput {
+  contact: string;
+  payment: OnlinePaymentInput;
 }
 
 export interface OnlineCustomer {

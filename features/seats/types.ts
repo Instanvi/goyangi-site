@@ -43,9 +43,33 @@ export type SeatLiveEventType =
   | "lease.granted"
   | "lease.released";
 
+/** Normalized seat occupancy patch from `/live` Socket.IO events. */
 export interface SeatLiveEvent {
   eventType: SeatLiveEventType;
   tripId?: string;
   seatNumbers?: string[];
-  reason?: "book" | "release" | "lease" | string;
+  /** hold = pending reserve; book = confirmed; release / lease_* from aliases */
+  reason?: "hold" | "book" | "release" | "lease" | "lease_granted" | "lease_released" | string;
+  status?: string;
+  bookingId?: string | null;
+  reference?: string | null;
+}
+
+/** Raw envelope shape emitted by core `LiveGateway` / `PosEventsService`. */
+export interface SeatLiveEventEnvelope {
+  eventType?: SeatLiveEventType | string;
+  tripId?: string | null;
+  payload?: {
+    tripId?: string;
+    seatNumbers?: string[];
+    seats?: string[];
+    reason?: string;
+    status?: string;
+    bookingId?: string | null;
+    reference?: string | null;
+    lease?: { seatNumbers?: string[]; tripId?: string };
+  } | null;
+  seatNumbers?: string[];
+  reason?: string;
+  status?: string;
 }

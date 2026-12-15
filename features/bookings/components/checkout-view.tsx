@@ -27,7 +27,11 @@ import {
   ShieldCheck,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { createOnlineBooking } from "@/features/bookings/api/bookings.service";
+import {
+  confirmOnlineReservation,
+  createOnlineBooking,
+} from "@/features/bookings/api/bookings.service";
+import { seatsMatchHold } from "@/features/bookings/lib/seat-hold";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
 import { useBookingStore } from "@/store/booking";
@@ -92,7 +96,9 @@ export default function CheckoutPage({
     alightingStopId,
     segmentPriceMinor,
     holdExpiresAt,
+    holdContact,
     idempotencyKey,
+    latestBookingResponse,
     customer,
     passengersDraft,
     bookingNotes,
@@ -289,26 +295,54 @@ export default function CheckoutPage({
         ? normalizePhone(data.paymentPhone || customer.phone || "")
         : undefined;
 
-      const response = await createOnlineBooking({
-        tripId: selectedTrip.id,
-        organizationId: selectedTrip.organizationId,
-        channel: "online",
-        customer,
-        passengers: passengersPayload,
-        ...(checkoutMode === "book"
-          ? {
-              payment: {
-                method: paymentMethod,
-                provider: paymentProvider,
-                phoneNumber: paymentPhone,
-                returnUrl,
-              },
-            }
-          : {}),
-        holdMinutes: 15,
-        idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
-        notes: bookingNotes?.trim() || undefined,
-      });
+      const payment = {
+        method: paymentMethod,
+        provider: paymentProvider,
+        phoneNumber: paymentPhone,
+        returnUrl,
+      };
+
+      const pending =
+        latestBookingResponse?.booking.status === "pending"
+          ? latestBookingResponse.booking
+          : null;
+      const canConfirmHold =
+        Boolean(pending) &&
+        Boolean(holdContact) &&
+        seatsMatchHold(selectedSeats, pending?.tickets);
+
+      let response;
+      if (canConfirmHold && pending && holdContact) {
+        if (checkoutMode === "reserve") {
+          // Seats are already held from earlier steps.
+          setLatestBookingResponse({
+            booking: pending,
+            payment: null,
+            checkoutUrl: null,
+            instructions:
+              "Seats held. Complete payment before the hold expires.",
+          });
+          toast.success("Seats held. Complete payment before the hold expires.");
+          router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
+          return;
+        }
+        response = await confirmOnlineReservation(pending.reference, {
+          contact: holdContact,
+          payment,
+        });
+      } else {
+        response = await createOnlineBooking({
+          tripId: selectedTrip.id,
+          organizationId: selectedTrip.organizationId,
+          channel: "online",
+          customer,
+          passengers: passengersPayload,
+          ...(checkoutMode === "book" ? { payment } : { mode: "reserve" }),
+          holdMinutes: 15,
+          idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
+          notes: bookingNotes?.trim() || undefined,
+        });
+      }
 
       if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
         toast.error(
@@ -423,11 +457,11 @@ export default function CheckoutPage({
         }
       />
 
-      <div className="mb-8 mt-2">
-        <h1 className="font-heading text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
+      <div className="mb-6 mt-2">
+        <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
           Checkout
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+        <p className="mt-0.5 max-w-xl text-sm text-muted-foreground">
           Review your trip and travelers, then choose how to pay.
         </p>
       </div>
@@ -469,10 +503,10 @@ export default function CheckoutPage({
             <section className="space-y-5 border-b border-border pb-10">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground">
+                  <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">
                     Travelers
                   </h2>
-                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {customer
                       ? `Contact: ${customer.firstName} ${customer.lastName}${
                           customer.phone ? ` · ${customer.phone}` : ""
@@ -506,10 +540,10 @@ export default function CheckoutPage({
 
             <section className="space-y-5">
               <div>
-                <h2 className="font-heading text-2xl font-medium tracking-tight text-foreground">
+                <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">
                   {t("paymentTitle")}
                 </h2>
-                <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Choose MTN MoMo, Orange Money, or card. Enter your MoMo number
                   when paying with mobile money.
                 </p>

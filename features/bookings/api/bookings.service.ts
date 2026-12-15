@@ -2,13 +2,15 @@ import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
 import type {
   ApiSuccessResponse,
   CancelOnlineBookingInput,
+  ConfirmOnlineReservationInput,
   CreateOnlineBookingInput,
   CreateOnlineBookingResponse,
   OnlineBookingDetail,
+  UpdateOnlinePendingBookingInput,
 } from "@/lib/types";
 
 /**
- * POST /api/v1/online/bookings — direct booking or hold (omit payment).
+ * POST /api/v1/online/bookings — direct booking or hold (omit payment / mode=reserve).
  */
 export async function createOnlineBooking(
   input: CreateOnlineBookingInput
@@ -21,6 +23,47 @@ export async function createOnlineBooking(
   } catch (error) {
     throw new Error(
       extractApiErrorMessage(error, "Could not complete your booking.")
+    );
+  }
+}
+
+/**
+ * PATCH /api/v1/online/bookings/:reference — update details on a pending hold.
+ */
+export async function updateOnlinePendingBooking(
+  reference: string,
+  input: UpdateOnlinePendingBookingInput
+): Promise<OnlineBookingDetail> {
+  const ref = reference.trim().toUpperCase();
+  try {
+    const res = await coreApi.patch<ApiSuccessResponse<OnlineBookingDetail>>(
+      `/online/bookings/${encodeURIComponent(ref)}`,
+      input
+    );
+    return res.data.data;
+  } catch (error) {
+    throw new Error(
+      extractApiErrorMessage(error, "Could not update your reservation.")
+    );
+  }
+}
+
+/**
+ * POST /api/v1/online/bookings/:reference/confirm — pay a pending hold.
+ */
+export async function confirmOnlineReservation(
+  reference: string,
+  input: ConfirmOnlineReservationInput
+): Promise<CreateOnlineBookingResponse> {
+  const ref = reference.trim().toUpperCase();
+  try {
+    const res = await coreApi.post<
+      ApiSuccessResponse<CreateOnlineBookingResponse>
+    >(`/online/bookings/${encodeURIComponent(ref)}/confirm`, input);
+    return res.data.data;
+  } catch (error) {
+    throw new Error(
+      extractApiErrorMessage(error, "Could not confirm your reservation.")
     );
   }
 }
@@ -75,6 +118,8 @@ export async function cancelOnlineBooking(
 
 export const bookingsService = {
   create: createOnlineBooking,
+  updatePending: updateOnlinePendingBooking,
+  confirm: confirmOnlineReservation,
   lookup: lookupOnlineBooking,
   cancel: cancelOnlineBooking,
 };
