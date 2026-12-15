@@ -1,4 +1,4 @@
-import type { BusClass, DeparturePeriod, SortOption } from "@/lib/types";
+import type { DeparturePeriod, SortOption } from "@/lib/types";
 
 export const SORT_OPTIONS: readonly SortOption[] = [
   "best",
@@ -24,10 +24,44 @@ export const DEPARTURE_PERIODS: readonly DeparturePeriod[] = [
   "evening",
 ] as const;
 
-export const BUS_CLASS_OPTIONS: readonly { value: BusClass; label: string }[] = [
-  { value: "standard", label: "Standard" },
-  { value: "vip", label: "VIP" },
-] as const;
+/** Local hour (0–23) of a departure in Africa/Douala. */
+export function getDepartureHour(departureAt: string): number | null {
+  const date = new Date(departureAt);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "numeric",
+    hourCycle: "h23",
+    timeZone: "Africa/Douala",
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value);
+  return Number.isFinite(hour) ? hour : null;
+}
+
+/**
+ * Bucket a real departure into Morning (05–11), Afternoon (12–17), or
+ * Evening (18–04). Matches the search filter labels.
+ */
+export function getDeparturePeriod(
+  departureAt: string,
+): DeparturePeriod | null {
+  const hour = getDepartureHour(departureAt);
+  if (hour === null) return null;
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 18) return "afternoon";
+  return "evening";
+}
+
+/** Title-case a bus_category / amenity code for display (vip → VIP, reading_light → Reading light). */
+export function formatCatalogCode(code: string): string {
+  const normalized = code.trim().toLowerCase();
+  if (!normalized) return code;
+  if (normalized === "vip") return "VIP";
+  return normalized
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
 
 export const CONNECTION_LEG_NUMBERS = [1, 2] as const;
 

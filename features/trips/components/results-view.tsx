@@ -30,10 +30,11 @@ import {
   useTripConnections,
 } from "@/features/trips/hooks/use-trips";
 import {
-  BUS_CLASS_OPTIONS,
   DEPARTURE_PERIODS,
   SORT_LABEL_KEYS,
   SORT_OPTIONS,
+  formatCatalogCode,
+  getDeparturePeriod,
   isSortOption,
 } from "@/features/trips/constants";
 import type { TripConnection } from "@/features/trips/types";
@@ -49,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import type {
   Amenity,
+  AmenityCatalogItem,
   BusClass,
   City,
   DeparturePeriod,
@@ -61,7 +63,6 @@ import {
   cn,
   formatDate,
   formatDuration,
-  formatTime,
   formatXAF,
   getTodayISO,
 } from "@/lib/utils";
@@ -69,11 +70,13 @@ import {
 interface ResultsClientProps {
   cities: City[];
   operators: Operator[];
+  amenities?: AmenityCatalogItem[];
 }
 
 export function ResultsClient({
   cities,
   operators: initialOperators,
+  amenities: initialAmenities = [],
 }: ResultsClientProps) {
   const t = useTranslations("search");
   const locale = useLocale();
@@ -83,7 +86,7 @@ export function ResultsClient({
   const { data: operators = initialOperators } = useOrganizations({
     initialData: initialOperators,
   });
-  const { data: amenityCatalog = [] } = useAmenities();
+  const { data: amenityCatalog = [] } = useAmenities(initialAmenities);
 
   const defaultFromId = cities[0]?.id ?? "";
   const defaultToId =
@@ -138,6 +141,47 @@ export function ResultsClient({
 
   const trips = tripsResponse ?? [];
 
+  /** Departure periods present on the current search results (real departureAt). */
+  const departurePeriodOptions = useMemo(() => {
+    const counts = new Map<DeparturePeriod, number>();
+    for (const trip of trips) {
+      const period = getDeparturePeriod(trip.departureAt);
+      if (!period) continue;
+      counts.set(period, (counts.get(period) ?? 0) + 1);
+    }
+    return DEPARTURE_PERIODS.map((value) => ({
+      value,
+      count: counts.get(value) ?? 0,
+    }));
+  }, [trips]);
+
+  /** Bus classes present on the current search results (org category codes). */
+  const busClassOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const trip of trips) {
+      const code = trip.busClass?.trim().toLowerCase();
+      if (!code) continue;
+      counts.set(code, (counts.get(code) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([value, count]) => ({ value, count, label: formatCatalogCode(value) }));
+  }, [trips]);
+
+  /**
+   * Amenity chips: catalog rows that appear on at least one trip in results.
+   * Falls back to full catalog while results are empty/loading so chips still show.
+   */
+  const amenityFilterOptions = useMemo(() => {
+    if (amenityCatalog.length === 0) return [];
+    const present = new Set<string>();
+    for (const trip of trips) {
+      for (const code of trip.amenities) present.add(code);
+    }
+    if (present.size === 0) return amenityCatalog;
+    return amenityCatalog.filter((item) => present.has(item.code));
+  }, [amenityCatalog, trips]);
+
   const { data: datePrices = [] } = useDatePrices(fromCity.id, toCity.id);
 
   const { data: connectionSearch } = useTripConnections(
@@ -186,14 +230,14 @@ export function ResultsClient({
 
   const filteredTrips = useMemo(() => {
     return trips.filter((trip) => {
-      const depTimeStr = formatTime(trip.departureAt, "en");
-      const hour = Number(depTimeStr.split(":")[0]);
       if (selectedPeriods.length > 0) {
-        const period: DeparturePeriod =
-          hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-        if (!selectedPeriods.includes(period)) return false;
+        const period = getDeparturePeriod(trip.departureAt);
+        if (!period || !selectedPeriods.includes(period)) return false;
       }
-      if (selectedClasses.length > 0 && !selectedClasses.includes(trip.busClass)) {
+      if (
+        selectedClasses.length > 0 &&
+        !selectedClasses.includes(trip.busClass?.trim().toLowerCase())
+      ) {
         return false;
       }
       if (
@@ -321,16 +365,18 @@ export function ResultsClient({
         </div>
       </div>
 
-      {/* Departure Time */}
+      {/* Departure time — buckets from real trip departureAt (Africa/Douala) */}
       <div className="border-t border-border pt-4">
         <h3 className="text-xs font-bold text-foreground">{t("departureTime")}</h3>
         <div className="mt-2 space-y-1.5">
-          {DEPARTURE_PERIODS.map((period) => {
+          {departurePeriodOptions.map(({ value: period, count }) => {
             const active = selectedPeriods.includes(period);
+            const disabled = trips.length > 0 && count === 0;
             return (
               <button
                 key={period}
                 type="button"
+                disabled={disabled}
                 onClick={() =>
                   toggleItem(selectedPeriods, period, setSelectedPeriods)
                 }
@@ -338,34 +384,49 @@ export function ResultsClient({
                   "flex min-h-[36px] w-full items-center justify-between rounded-lg border px-3 text-left text-xs font-medium transition-colors",
                   active
                     ? "border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground",
+                  disabled && "cursor-not-allowed opacity-40 hover:text-muted-foreground"
                 )}
               >
                 <span>{t(period)}</span>
+                {trips.length > 0 ? (
+                  <span className="tabular-nums text-[11px] text-muted-foreground">
+                    ({count})
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Seat / Bus Class */}
+      {/* Bus class — from org bus_category codes on search results */}
       <div className="border-t border-border pt-4">
         <h3 className="text-xs font-bold text-foreground">{t("busClass")}</h3>
         <div className="mt-2 space-y-1.5">
-          {BUS_CLASS_OPTIONS.map((cls) => (
-            <Label
-              key={cls.value}
-              className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
-            >
-              <Checkbox
-                checked={selectedClasses.includes(cls.value)}
-                onCheckedChange={() =>
-                  toggleItem(selectedClasses, cls.value, setSelectedClasses)
-                }
-              />
-              <span>{cls.label}</span>
-            </Label>
-          ))}
+          {busClassOptions.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t("noBusClasses")}</p>
+          ) : (
+            busClassOptions.map((cls) => (
+              <Label
+                key={cls.value}
+                className="flex min-h-[32px] cursor-pointer items-center gap-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
+              >
+                <Checkbox
+                  checked={selectedClasses.includes(cls.value)}
+                  onCheckedChange={() =>
+                    toggleItem(selectedClasses, cls.value, setSelectedClasses)
+                  }
+                />
+                <span>
+                  {cls.label}
+                  <span className="ml-1 tabular-nums text-[11px] text-muted-foreground">
+                    ({cls.count})
+                  </span>
+                </span>
+              </Label>
+            ))
+          )}
         </div>
       </div>
 
@@ -388,14 +449,14 @@ export function ResultsClient({
         />
       </div>
 
-      {/* Amenities — from GET /online/amenities */}
+      {/* Amenities — catalog codes present on trips in this search */}
       <div className="border-t border-border pt-4">
         <h3 className="text-xs font-bold text-foreground">{t("amenities")}</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {amenityCatalog.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No amenities available</p>
+          {amenityFilterOptions.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t("noAmenities")}</p>
           ) : (
-            amenityCatalog.map((item) => (
+            amenityFilterOptions.map((item) => (
               <button
                 key={item.code}
                 type="button"

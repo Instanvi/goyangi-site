@@ -18,6 +18,7 @@ import {
   amenityIcon,
   amenityLabel,
 } from "@/features/amenities/lib/amenity-icons";
+import { formatCatalogCode } from "@/features/trips/constants";
 import type { OnlineTrip } from "@/lib/types";
 import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
@@ -239,7 +240,7 @@ export function TripCard({
                 : "bg-muted text-foreground"
             )}
           >
-            {trip.busClass === "vip" ? t("vip") : t("standard")}
+            {formatCatalogCode(trip.busClass)}
           </span>
 
           <button

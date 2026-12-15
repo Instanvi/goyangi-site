@@ -3,7 +3,8 @@
 // Matches /api/v1/online/* OpenAPI specification 1:1
 // ============================================================
 
-export type BusClass = "vip" | "standard";
+/** Org bus_category.code from search results (e.g. standard, comfort, vip, minibus). */
+export type BusClass = string;
 
 /** Amenity code from GET /api/v1/online/amenities (e.g. ac, wifi). */
 export type Amenity = string;

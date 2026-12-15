@@ -1,15 +1,17 @@
 import { Suspense } from "react";
 import {
+  getCachedAmenities,
   getCachedCities,
   getCachedOrganizations,
 } from "@/lib/cache/directory";
 import { ResultsClient } from "@/components/results/ResultsClient";
-import type { City, Operator } from "@/lib/types";
+import type { AmenityCatalogItem, City, Operator } from "@/lib/types";
 
 export default async function SearchPage() {
-  const [cities, operators] = await Promise.all([
+  const [cities, operators, amenities] = await Promise.all([
     getCachedCities().catch(() => [] as City[]),
     getCachedOrganizations().catch(() => [] as Operator[]),
+    getCachedAmenities().catch(() => [] as AmenityCatalogItem[]),
   ]);
 
   return (
@@ -24,7 +26,11 @@ export default async function SearchPage() {
         </div>
       }
     >
-      <ResultsClient cities={cities} operators={operators} />
+      <ResultsClient
+        cities={cities}
+        operators={operators}
+        amenities={amenities}
+      />
     </Suspense>
   );
 }

@@ -396,7 +396,10 @@ function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
   if (!item.tripId || !boarding || !alighting) return null;
   if (hasDeparted(item.departureAt)) return null;
 
-  const busClass: BusClass = item.busClass === "vip" ? "vip" : "standard";
+  const busClass: BusClass =
+    String(item.busClass ?? "standard")
+      .trim()
+      .toLowerCase() || "standard";
   const status: TripStatus =
     item.status === "boarding" ? "boarding" : "scheduled";
   const amenities = (item.amenities ?? [])
