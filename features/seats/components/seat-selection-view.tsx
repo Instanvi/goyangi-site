@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
-import { getCities } from "@/features/trips/api/trips.service";
+import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
 import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
 import { StationStatusBadge } from "@/features/trips/components/station-status-badge";
@@ -97,7 +97,7 @@ export default function SeatSelectionPage({
 
   const { data: cities = [] } = useQuery({
     queryKey: ["towns"],
-    queryFn: getCities,
+    queryFn: fetchCities,
     staleTime: DIRECTORY_QUERY_STALE_MS,
     gcTime: DIRECTORY_QUERY_GC_MS,
   });

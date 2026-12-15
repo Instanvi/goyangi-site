@@ -8,7 +8,7 @@ import type { City, Operator } from "@/lib/types";
 
 export default async function SearchPage() {
   const [cities, operators] = await Promise.all([
-    getCachedCities() as Promise<City[]>,
+    getCachedCities().catch(() => [] as City[]),
     getCachedOrganizations() as Promise<Operator[]>,
   ]);
 

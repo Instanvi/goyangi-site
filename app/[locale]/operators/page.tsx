@@ -16,7 +16,7 @@ export default async function OperatorsPage({
   const { locale } = await params;
   const [operators, cities] = await Promise.all([
     getCachedOrganizations() as Promise<Operator[]>,
-    getCachedCities() as Promise<City[]>,
+    getCachedCities().catch(() => [] as City[]),
   ]);
   const today = getTodayISO();
   const defaultFrom = cities[0]?.id ?? "douala";

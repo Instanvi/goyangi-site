@@ -6,14 +6,14 @@ import type { City } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface StickyHomeSearchProps {
-  cities: City[];
+  cities?: City[];
 }
 
 /**
- * Sticky search under the site header. When stuck, only the outer strip goes
- * edge-to-edge; the SearchCard design stays unchanged inside max-w-6xl.
+ * Sticky search under the site header.
+ * Card chrome is full viewport width; form fields stay in max-w-6xl.
  */
-export function StickyHomeSearch({ cities }: StickyHomeSearchProps) {
+export function StickyHomeSearch({ cities = [] }: StickyHomeSearchProps) {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
 
@@ -45,14 +45,9 @@ export function StickyHomeSearch({ cities }: StickyHomeSearchProps) {
             "border-b border-border bg-background/95 shadow-sm backdrop-blur-md"
         )}
       >
-        <div
-          className={cn(
-            "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8",
-            stuck ? "pb-10 pt-3 sm:pb-11" : "pb-14 sm:pb-16"
-          )}
-        >
-          <div className="min-h-[168px] sm:min-h-[152px]">
-            <SearchCard cities={cities} />
+        <div className={cn(stuck ? "pb-3 pt-3" : "pb-10 sm:pb-12")}>
+          <div className="min-h-[168px] w-full sm:min-h-[152px]">
+            <SearchCard cities={cities} fullBleed />
           </div>
         </div>
       </div>

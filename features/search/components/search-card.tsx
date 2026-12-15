@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm, type FieldErrors } from "react-hook-form";
@@ -30,18 +30,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import {
   TRIP_TYPES,
   isTripType,
   type TripType,
 } from "@/features/search/constants";
+import { useCities } from "@/features/trips/hooks/use-cities";
 import { useBookingStore } from "@/store/booking";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
@@ -74,13 +70,14 @@ const searchSchema = z
     {
       message: "Return must be on or after departure",
       path: ["returnDate"],
-    }
+    },
   );
 
 type SearchValues = z.infer<typeof searchSchema>;
 
 interface SearchCardProps {
-  cities: City[];
+  /** Optional SSR seed; client always loads towns via TanStack + axios. */
+  cities?: City[];
   initialFrom?: string;
   initialTo?: string;
   initialDate?: string;
@@ -88,6 +85,8 @@ interface SearchCardProps {
   initialTripType?: TripType;
   initialPax?: number;
   variant?: "hero" | "compact";
+  /** Full-bleed card chrome; form fields stay in max-w-6xl. */
+  fullBleed?: boolean;
   onSearchSubmit?: (params: {
     from: string;
     to: string;
@@ -99,7 +98,7 @@ interface SearchCardProps {
 }
 
 export function SearchCard({
-  cities,
+  cities: initialCities = [],
   initialFrom,
   initialTo,
   initialDate,
@@ -107,6 +106,7 @@ export function SearchCard({
   initialTripType = "one-way",
   initialPax = 1,
   variant = "hero",
+  fullBleed = false,
   onSearchSubmit,
 }: SearchCardProps) {
   const t = useTranslations("home");
@@ -115,6 +115,8 @@ export function SearchCard({
   const prefersReducedMotion = useReducedMotion();
   const { recentSearches, addRecentSearch } = useBookingStore();
   const storeHydrated = useBookingStoreHydrated();
+
+  const { data: cities = initialCities } = useCities(initialCities);
 
   const fallbackFrom = cities[0]?.id ?? "";
   const fallbackTo =
@@ -134,8 +136,7 @@ export function SearchCard({
       from: resolvedInitialFrom,
       to: resolvedInitialTo,
       date: initialDate || todayIso,
-      returnDate:
-        initialReturnDate || addDaysISO(initialDate || todayIso, 2),
+      returnDate: initialReturnDate || addDaysISO(initialDate || todayIso, 2),
       tripType: initialTripType,
       pax: initialPax,
       flexible: false,
@@ -143,6 +144,23 @@ export function SearchCard({
   });
 
   const { control, handleSubmit, getValues, setValue, watch } = form;
+
+  // When towns arrive from axios (after empty SSR), seed from/to if still blank.
+  useEffect(() => {
+    if (cities.length === 0) return;
+    const currentFrom = getValues("from");
+    const currentTo = getValues("to");
+    if (!currentFrom && cities[0]?.id) {
+      setValue("from", cities[0].id);
+    }
+    if (!currentTo) {
+      const nextTo =
+        cities.find((c) => c.id !== (currentFrom || cities[0]?.id))?.id ??
+        cities[1]?.id ??
+        "";
+      if (nextTo) setValue("to", nextTo);
+    }
+  }, [cities, getValues, setValue]);
   const tripType = watch("tripType");
   const from = watch("from");
   const to = watch("to");
@@ -166,7 +184,9 @@ export function SearchCard({
       errors.returnDate?.message ||
       errors.tripType?.message ||
       errors.pax?.message;
-    toast.error(typeof first === "string" ? first : "Check your search details");
+    toast.error(
+      typeof first === "string" ? first : "Check your search details",
+    );
   };
 
   const toIsoDay = (day: Date) => {
@@ -230,9 +250,7 @@ export function SearchCard({
         <div className="text-sm font-semibold text-foreground">
           {t("passengers")}
         </div>
-        <div className="text-xs text-muted-foreground">
-          Max 6 per booking
-        </div>
+        <div className="text-xs text-muted-foreground">Max 6 per booking</div>
       </div>
       <div className="flex items-center gap-2.5">
         <Button
@@ -275,11 +293,24 @@ export function SearchCard({
       <form
         onSubmit={handleSubmit(onValid, onInvalid)}
         className={cn(
-          "relative w-full rounded-md bg-card text-card-foreground",
-          isCompact ? "p-2.5 shadow-xs" : "p-4 pb-4 shadow-lg md:px-6 md:pt-4"
+          "relative w-full bg-card text-card-foreground",
+          fullBleed
+            ? cn(
+                "rounded-none shadow-sm",
+                isCompact ? "py-2.5" : "py-4"
+              )
+            : isCompact
+              ? "rounded-md p-2.5 shadow-xs"
+              : "rounded-md p-4 pb-4 shadow-lg md:px-6 md:pt-4"
         )}
         noValidate
       >
+        <div
+          className={cn(
+            fullBleed &&
+              "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8"
+          )}
+        >
         {/* Google Flights-Style Top Utility Row: Trip Type, Passengers, Flexible Dates */}
         <div className="mb-3 flex min-h-9 items-center justify-between gap-x-2 gap-y-1">
           <div className="flex min-w-0 shrink-0 items-center gap-2">
@@ -323,7 +354,7 @@ export function SearchCard({
                               ) {
                                 setValue(
                                   "returnDate",
-                                  addDaysISO(currentDate, 2)
+                                  addDaysISO(currentDate, 2),
                                 );
                               }
                             }
@@ -331,7 +362,7 @@ export function SearchCard({
                           className={cn(
                             "text-xs font-semibold",
                             field.value === type &&
-                              "bg-primary-50 text-primary-700 focus:bg-primary-50 focus:text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
+                              "bg-primary-50 text-primary-700 focus:bg-primary-50 focus:text-primary-700 dark:bg-primary-950/60 dark:text-primary-300",
                           )}
                         >
                           {t(TRIP_TYPE_LABEL_KEYS[type])}
@@ -344,7 +375,11 @@ export function SearchCard({
             />
 
             {isDesktop ? (
-              <DropdownMenu modal={false} open={paxOpen} onOpenChange={setPaxOpen}>
+              <DropdownMenu
+                modal={false}
+                open={paxOpen}
+                onOpenChange={setPaxOpen}
+              >
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
@@ -432,7 +467,9 @@ export function SearchCard({
                         }
                       />
                     </FormControl>
-                    <span className="whitespace-nowrap">{t("flexibleDates")}</span>
+                    <span className="whitespace-nowrap">
+                      {t("flexibleDates")}
+                    </span>
                   </Label>
                 </FormItem>
               )}
@@ -446,7 +483,7 @@ export function SearchCard({
             "grid grid-cols-1 gap-2.5",
             isCompact
               ? "lg:grid-cols-[1.2fr_1fr_auto] lg:items-end"
-              : "lg:grid-cols-[1.15fr_1fr] lg:items-end"
+              : "lg:grid-cols-[1.15fr_1fr] lg:items-end",
           )}
         >
           <div className="relative grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2">
@@ -529,7 +566,9 @@ export function SearchCard({
               )}
             />
 
-            <div className={cn("min-w-0", isCompact ? "h-11" : "h-[52px] md:h-12")}>
+            <div
+              className={cn("min-w-0", isCompact ? "h-11" : "h-[52px] md:h-12")}
+            >
               {tripType === "round-trip" ? (
                 <FormField
                   control={control}
@@ -610,7 +649,7 @@ export function SearchCard({
                       type="button"
                       onClick={() =>
                         router.push(
-                          `/${locale}/search?from=${s.from}&to=${s.to}&date=${s.date}&pax=${s.pax}`
+                          `/${locale}/search?from=${s.from}&to=${s.to}&date=${s.date}&pax=${s.pax}`,
                         )
                       }
                       className="shrink-0 rounded-md border border-border bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
@@ -625,7 +664,12 @@ export function SearchCard({
         )}
 
         {!isCompact && (
-          <div className="-mb-8 mt-4 flex justify-center md:-mb-9">
+          <div
+            className={cn(
+              "mt-4 flex justify-center",
+              fullBleed ? "mb-0" : "-mb-8 md:-mb-9"
+            )}
+          >
             <Button
               type="submit"
               className="min-h-[44px] rounded-full px-7 shadow-md"
@@ -635,6 +679,7 @@ export function SearchCard({
             </Button>
           </div>
         )}
+        </div>
       </form>
     </Form>
   );

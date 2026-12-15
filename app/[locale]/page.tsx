@@ -32,7 +32,7 @@ export default async function HomePage({
   const [t, tBrand, cities, popularRoutes, operators] = await Promise.all([
     getTranslations("home"),
     getTranslations("brand"),
-    getCachedCities() as Promise<City[]>,
+    getCachedCities().catch(() => [] as City[]),
     getCachedPopularRoutes() as Promise<PopularRoute[]>,
     getCachedOrganizations() as Promise<Operator[]>,
   ]);

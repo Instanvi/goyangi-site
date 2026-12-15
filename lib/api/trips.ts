@@ -4,6 +4,7 @@
  * `@/features/seats/api/seats.service`.
  */
 export {
+  fetchCities,
   getCities,
   getOperators,
   getPopularRoutes,

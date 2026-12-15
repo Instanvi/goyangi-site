@@ -10,9 +10,18 @@ const TOWNS_REVALIDATE_SECONDS = 30 * 60;
 const ORGS_REVALIDATE_SECONDS = 30 * 60;
 const ROUTES_REVALIDATE_SECONDS = 10 * 60;
 
-/** Long-lived SSR cache for Cameroon towns (`GET /towns`). */
+/**
+ * Long-lived SSR cache for Cameroon towns (`GET /towns`).
+ * Empty results are not cached so a cold/missed Core does not poison the catalog.
+ */
 export const getCachedCities: () => Promise<City[]> = unstable_cache(
-  async () => getCities(),
+  async () => {
+    const cities = await getCities();
+    if (cities.length === 0) {
+      throw new Error("Town directory unavailable");
+    }
+    return cities;
+  },
   ["directory-cities"],
   { revalidate: TOWNS_REVALIDATE_SECONDS }
 );

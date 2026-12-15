@@ -29,7 +29,11 @@ import {
   toISODateString,
 } from "@/lib/utils";
 
-async function fetchCitiesUncached(): Promise<City[]> {
+/**
+ * Live town directory via axios `coreApi` (`GET /api/v1/towns`).
+ * Use this from TanStack Query on the client — never wrap in React `cache()`.
+ */
+export async function fetchCities(): Promise<City[]> {
   try {
     const res = await coreApi.get<{
       data?: Array<Record<string, unknown>> | { data?: unknown };
@@ -75,10 +79,10 @@ async function fetchCitiesUncached(): Promise<City[]> {
 }
 
 /**
- * Fetches canonical Cameroon towns from GET /api/v1/towns
- * (UI_LOCATION_SEARCH_BOOKING.md §1). Deduped per React request via cache().
+ * SSR / RSC helper: same as `fetchCities`, deduped per React request via `cache()`.
+ * Client hooks must call `fetchCities` so empty failures are not memoized forever.
  */
-export const getCities = cache(fetchCitiesUncached);
+export const getCities = cache(fetchCities);
 
 async function resolveTripCities(
   originCity?: string,

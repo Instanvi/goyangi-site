@@ -401,9 +401,9 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
 
   return (
     <div className="min-h-dvh bg-neutral-50/70 dark:bg-neutral-950">
-      {/* Sticky strip: full-width chrome, max-w-6xl search design */}
+      {/* Sticky strip: full-bleed card chrome; fields stay max-w-6xl */}
       <div className="sticky top-14 z-30 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md lg:top-[3.75rem]">
-        <div className="mx-auto w-full max-w-6xl px-4 pb-3 pt-3 sm:px-6 lg:px-8">
+        <div className="w-full pb-3 pt-3">
           <SearchCard
             key={`${from}-${to}-${date}-${returnDate}-${tripType}-${pax}`}
             cities={cities}
@@ -414,6 +414,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
             initialTripType={tripType === "round-trip" ? "round-trip" : "one-way"}
             initialPax={pax}
             variant="compact"
+            fullBleed
             onSearchSubmit={(params) => {
               setFrom(params.from);
               setTo(params.to);
@@ -425,7 +426,7 @@ export function ResultsClient({ cities, operators }: ResultsClientProps) {
           />
 
           {/* Real Payment Logos Trust Strip */}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
+          <div className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-xs text-muted-foreground sm:px-6 lg:px-8">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <LockSimple size={13} weight="fill" className="text-emerald-600" />
               Pay securely with
