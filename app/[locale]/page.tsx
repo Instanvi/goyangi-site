@@ -171,7 +171,7 @@ export default async function HomePage({
               return (
                 <article
                   key={item.title}
-                  className="flex gap-4 rounded-md border border-border bg-card p-5 shadow-lg"
+                  className="flex gap-4 rounded-md border border-border bg-card p-5 shadow-sm"
                 >
                   <Icon
                     size={26}
