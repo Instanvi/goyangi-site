@@ -12,7 +12,7 @@ const buttonVariants = cva(
         default:
           "bg-primary-600 text-white shadow hover:bg-primary-700 active:bg-primary-800",
         destructive:
-          "bg-error-500 text-white shadow-sm hover:bg-error-600 active:bg-error-700",
+          "bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800",
         outline:
           "border-2 border-primary-600 text-primary-600 bg-transparent hover:bg-primary-50 dark:hover:bg-primary-950",
         secondary:
@@ -22,7 +22,7 @@ const buttonVariants = cva(
         link:
           "text-primary-600 underline-offset-4 hover:underline dark:text-primary-400",
         success:
-          "bg-success-500 text-white shadow-sm hover:bg-success-600 active:bg-success-700",
+          "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800",
       },
       size: {
         default: "h-11 px-6 py-2.5",

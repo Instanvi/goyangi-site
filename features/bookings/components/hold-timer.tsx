@@ -67,7 +67,12 @@ export function HoldTimer({ holdExpiresAt, onExpired, onReselect }: HoldTimerPro
       </span>
 
       {isExpired && (
-        <Button type="button" variant="destructive" size="sm" onClick={onReselect}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={onReselect}
+          className="bg-red-600 text-white shadow-sm hover:bg-red-700 hover:text-white"
+        >
           {t("holdExpiredCta")}
         </Button>
       )}
