@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,6 +39,7 @@ import {
   type TripType,
 } from "@/features/search/constants";
 import { useCities } from "@/features/trips/hooks/use-cities";
+import { prefetchSegmentSearch } from "@/features/trips/hooks/use-trips";
 import { useBookingStore } from "@/store/booking";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
@@ -119,6 +121,7 @@ export function SearchCard({
   const t = useTranslations("home");
   const locale = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
   const { recentSearches, addRecentSearch } = useBookingStore();
   const storeHydrated = useBookingStoreHydrated();
@@ -183,6 +186,16 @@ export function SearchCard({
   const date = watch("date");
   const returnDate = watch("returnDate") || addDaysISO(date, 2);
   const pax = watch("pax");
+
+  // Warm trip search while the passenger finishes the form.
+  useEffect(() => {
+    if (!from || !to || !date || from === to) return;
+    const handle = window.setTimeout(() => {
+      void prefetchSegmentSearch(queryClient, from, to, date);
+      void prefetchSegmentSearch(queryClient, from, to, addDaysISO(date, 1));
+    }, 350);
+    return () => window.clearTimeout(handle);
+  }, [queryClient, from, to, date]);
 
   const handleSwap = () => {
     const currentFrom = getValues("from");

@@ -40,7 +40,7 @@ export function getDepartureHour(departureAt: string): number | null {
 
 /**
  * Bucket a real departure into Morning (05–11), Afternoon (12–17), or
- * Evening (18–04). Matches the search filter labels.
+ * Evening (18–04). Kept for legacy callers; search UI uses time pickers.
  */
 export function getDeparturePeriod(
   departureAt: string,
@@ -50,6 +50,32 @@ export function getDeparturePeriod(
   if (hour >= 5 && hour < 12) return "morning";
   if (hour >= 12 && hour < 18) return "afternoon";
   return "evening";
+}
+
+/** Minutes since midnight (Africa/Douala) for a departure ISO timestamp. */
+export function getDepartureMinutes(departureAt: string): number | null {
+  const date = new Date(departureAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+    timeZone: "Africa/Douala",
+  }).formatToParts(date);
+  const hour = Number(parts.find((p) => p.type === "hour")?.value);
+  const minute = Number(parts.find((p) => p.type === "minute")?.value);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+  return hour * 60 + minute;
+}
+
+/** Parse `HH:mm` into minutes since midnight. */
+export function parseTimeToMinutes(hhmm: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h > 23 || m > 59) return null;
+  return h * 60 + m;
 }
 
 /** Title-case a bus_category / amenity code for display (vip → VIP, reading_light → Reading light). */

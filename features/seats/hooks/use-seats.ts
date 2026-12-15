@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { CORE_URL } from "@/lib/client-api";
 import { getTripSeats, isSeatBlocked } from "../api/seats.service";
 import type { LiveSeatMap, SeatLiveEvent } from "../types";
@@ -9,6 +13,15 @@ import type { LiveSeatMap, SeatLiveEvent } from "../types";
 export const SEAT_KEYS = {
   map: (tripId: string) => ["seats", "map", tripId] as const,
 };
+
+export function prefetchTripSeatMap(queryClient: QueryClient, tripId: string) {
+  if (!tripId) return;
+  return queryClient.prefetchQuery({
+    queryKey: SEAT_KEYS.map(tripId),
+    queryFn: () => getTripSeats(tripId),
+    staleTime: 15_000,
+  });
+}
 
 type LiveSocket = {
   on: (event: string, cb: (...args: unknown[]) => void) => void;

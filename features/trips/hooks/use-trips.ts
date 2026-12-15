@@ -1,7 +1,14 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useEffect } from "react";
 import { TRIPS_QUERY_STALE_MS } from "@/lib/cache/query-defaults";
+import { addDaysISO } from "@/lib/utils";
 import {
   getDatePrices,
   getExploreDestinations,
@@ -21,6 +28,46 @@ export const TRIP_KEYS = {
   detail: (tripId: string) => ["trips", "detail", tripId] as const,
   explore: (fromCityId: string) => ["trips", "explore", fromCityId] as const,
 };
+
+export function prefetchSegmentSearch(
+  queryClient: QueryClient,
+  fromTownId: string,
+  toTownId: string,
+  date: string,
+) {
+  if (!fromTownId || !toTownId || !date) return;
+  return queryClient.prefetchQuery({
+    queryKey: TRIP_KEYS.segments(fromTownId, toTownId, date),
+    queryFn: () => searchOnlineSegments({ fromTownId, toTownId, date }),
+    staleTime: TRIPS_QUERY_STALE_MS,
+  });
+}
+
+export function prefetchTripDetail(queryClient: QueryClient, tripId: string) {
+  if (!tripId) return;
+  return queryClient.prefetchQuery({
+    queryKey: TRIP_KEYS.detail(tripId),
+    queryFn: () => getTripById(tripId),
+    staleTime: TRIPS_QUERY_STALE_MS,
+  });
+}
+
+/** Warm ±1 day segment searches after the current day loads. */
+export function usePrefetchAdjacentSearchDays(
+  fromTownId: string,
+  toTownId: string,
+  date: string,
+  enabled = true,
+) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled || !fromTownId || !toTownId || !date) return;
+    const prev = addDaysISO(date, -1);
+    const next = addDaysISO(date, 1);
+    void prefetchSegmentSearch(queryClient, fromTownId, toTownId, next);
+    void prefetchSegmentSearch(queryClient, fromTownId, toTownId, prev);
+  }, [queryClient, fromTownId, toTownId, date, enabled]);
+}
 
 export function useSegmentSearch(
   fromTownId: string,

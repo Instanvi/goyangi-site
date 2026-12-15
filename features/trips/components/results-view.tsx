@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { Drawer } from "vaul";
@@ -25,22 +26,26 @@ import {
 } from "@/features/amenities/lib/amenity-icons";
 import { useOrganizations } from "@/features/organizations/hooks/use-organizations";
 import {
+  prefetchSegmentSearch,
   useDatePrices,
+  usePrefetchAdjacentSearchDays,
   useSegmentSearch,
   useTripConnections,
 } from "@/features/trips/hooks/use-trips";
 import {
-  DEPARTURE_PERIODS,
   SORT_LABEL_KEYS,
   SORT_OPTIONS,
   formatCatalogCode,
-  getDeparturePeriod,
+  getDepartureMinutes,
   isSortOption,
+  parseTimeToMinutes,
 } from "@/features/trips/constants";
 import type { TripConnection } from "@/features/trips/types";
 import { useBookingStore } from "@/store/booking";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import { TimeInput } from "@/components/ui/time-input";
 import {
   Select,
   SelectContent,
@@ -53,7 +58,6 @@ import type {
   AmenityCatalogItem,
   BusClass,
   City,
-  DeparturePeriod,
   OnlineTrip,
   Operator,
   SortOption,
@@ -81,6 +85,7 @@ export function ResultsClient({
   const t = useTranslations("search");
   const locale = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const setSelectedTrip = useBookingStore((s) => s.setSelectedTrip);
   const setSelectedConnection = useBookingStore((s) => s.setSelectedConnection);
   const { data: operators = initialOperators } = useOrganizations({
@@ -116,7 +121,8 @@ export function ResultsClient({
   const [sort, setSort] = useQueryState("sort", parseAsString.withDefault("best"));
   const [operatorParam] = useQueryState("operator", parseAsString.withDefault(""));
 
-  const [selectedPeriods, setSelectedPeriods] = useState<DeparturePeriod[]>([]);
+  const [departAfter, setDepartAfter] = useState("");
+  const [departBefore, setDepartBefore] = useState("");
   const [selectedClasses, setSelectedClasses] = useState<BusClass[]>([]);
   const [selectedOperators, setSelectedOperators] = useState<string[]>(
     operatorParam ? [operatorParam] : []
@@ -143,21 +149,14 @@ export function ResultsClient({
     refetch,
   } = useSegmentSearch(fromCity.id, toCity.id, date);
 
-  const trips = tripsResponse ?? [];
+  usePrefetchAdjacentSearchDays(
+    fromCity.id,
+    toCity.id,
+    date,
+    Boolean(fromCity.id && toCity.id && date && !isLoading)
+  );
 
-  /** Departure periods present on the current search results (real departureAt). */
-  const departurePeriodOptions = useMemo(() => {
-    const counts = new Map<DeparturePeriod, number>();
-    for (const trip of trips) {
-      const period = getDeparturePeriod(trip.departureAt);
-      if (!period) continue;
-      counts.set(period, (counts.get(period) ?? 0) + 1);
-    }
-    return DEPARTURE_PERIODS.map((value) => ({
-      value,
-      count: counts.get(value) ?? 0,
-    }));
-  }, [trips]);
+  const trips = tripsResponse ?? [];
 
   /** Bus classes present on the current search results (org category codes). */
   const busClassOptions = useMemo(() => {
@@ -218,15 +217,21 @@ export function ResultsClient({
   };
 
   const resetFilters = () => {
-    setSelectedPeriods([]);
+    setDepartAfter("");
+    setDepartBefore("");
     setSelectedClasses([]);
     setSelectedOperators([]);
     setSelectedAmenities([]);
     setMaxPrice(25000);
   };
 
+  const afterMinutes = parseTimeToMinutes(departAfter);
+  const beforeMinutes = parseTimeToMinutes(departBefore);
+  const hasDepartureTimeFilter =
+    afterMinutes !== null || beforeMinutes !== null;
+
   const activeFilterCount =
-    selectedPeriods.length +
+    (hasDepartureTimeFilter ? 1 : 0) +
     selectedClasses.length +
     selectedOperators.length +
     selectedAmenities.length +
@@ -234,9 +239,11 @@ export function ResultsClient({
 
   const filteredTrips = useMemo(() => {
     return trips.filter((trip) => {
-      if (selectedPeriods.length > 0) {
-        const period = getDeparturePeriod(trip.departureAt);
-        if (!period || !selectedPeriods.includes(period)) return false;
+      if (hasDepartureTimeFilter) {
+        const mins = getDepartureMinutes(trip.departureAt);
+        if (mins === null) return false;
+        if (afterMinutes !== null && mins < afterMinutes) return false;
+        if (beforeMinutes !== null && mins > beforeMinutes) return false;
       }
       if (
         selectedClasses.length > 0 &&
@@ -262,7 +269,9 @@ export function ResultsClient({
     });
   }, [
     trips,
-    selectedPeriods,
+    hasDepartureTimeFilter,
+    afterMinutes,
+    beforeMinutes,
     selectedClasses,
     selectedOperators,
     selectedAmenities,
@@ -369,38 +378,36 @@ export function ResultsClient({
         </div>
       </div>
 
-      {/* Departure time — buckets from real trip departureAt (Africa/Douala) */}
+      {/* Departure time — from/to pickers (Africa/Douala wall clock) */}
       <div className="border-t border-border pt-4">
-        <h3 className="text-xs font-bold text-foreground">{t("departureTime")}</h3>
-        <div className="mt-2 space-y-1.5">
-          {departurePeriodOptions.map(({ value: period, count }) => {
-            const active = selectedPeriods.includes(period);
-            const disabled = trips.length > 0 && count === 0;
-            return (
-              <button
-                key={period}
-                type="button"
-                disabled={disabled}
-                onClick={() =>
-                  toggleItem(selectedPeriods, period, setSelectedPeriods)
-                }
-                className={cn(
-                  "flex min-h-[36px] w-full items-center justify-between rounded-lg border px-3 text-left text-xs font-medium transition-colors",
-                  active
-                    ? "border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground",
-                  disabled && "cursor-not-allowed opacity-40 hover:text-muted-foreground"
-                )}
-              >
-                <span>{t(period)}</span>
-                {trips.length > 0 ? (
-                  <span className="tabular-nums text-[11px] text-muted-foreground">
-                    ({count})
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-bold text-foreground">{t("departureTime")}</h3>
+          {hasDepartureTimeFilter ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDepartAfter("");
+                setDepartBefore("");
+              }}
+              className="text-[11px] font-semibold text-primary-600 hover:underline dark:text-primary-400"
+            >
+              {t("clearDepartureTime")}
+            </button>
+          ) : null}
+        </div>
+        <div className="mt-2 flex gap-2">
+          <TimeInput
+            id="depart-after"
+            label={t("departAfter")}
+            value={departAfter}
+            onChange={setDepartAfter}
+          />
+          <TimeInput
+            id="depart-before"
+            label={t("departBefore")}
+            value={departBefore}
+            onChange={setDepartBefore}
+          />
         </div>
       </div>
 
@@ -578,10 +585,13 @@ export function ResultsClient({
 
           <span
             aria-live="polite"
-            className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-xs"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-xs"
           >
+            {isLoading || isFetching ? (
+              <Spinner size="sm" label={isLoading ? t("searching") : t("updating")} />
+            ) : null}
             {isLoading
-              ? "Searching..."
+              ? t("searching")
               : isFetching
                 ? t("updating")
                 : t("resultsCount", { count: sortedTrips.length })}
@@ -621,6 +631,24 @@ export function ResultsClient({
                       key={day}
                       type="button"
                       onClick={() => selectDay(day)}
+                      onMouseEnter={() => {
+                        if (day === date) return;
+                        void prefetchSegmentSearch(
+                          queryClient,
+                          fromCity.id,
+                          toCity.id,
+                          day
+                        );
+                      }}
+                      onFocus={() => {
+                        if (day === date) return;
+                        void prefetchSegmentSearch(
+                          queryClient,
+                          fromCity.id,
+                          toCity.id,
+                          day
+                        );
+                      }}
                       className={cn(
                         "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center transition-all",
                         isSelected
@@ -750,15 +778,16 @@ export function ResultsClient({
               </div>
             </div>
 
-            {/* Loading Skeletons */}
+            {/* Search loading */}
             {isLoading && (
-              <div className="space-y-3.5">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-36 animate-pulse rounded-xl border border-border bg-card"
-                  />
-                ))}
+              <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-12 text-center">
+                <Spinner size="lg" label={t("searching")} />
+                <p className="mt-4 text-sm font-semibold text-foreground">
+                  {t("searching")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {fromCity.name} → {toCity.name}
+                </p>
               </div>
             )}
 

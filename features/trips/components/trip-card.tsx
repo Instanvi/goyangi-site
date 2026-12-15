@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
@@ -18,7 +19,9 @@ import {
   amenityIcon,
   amenityLabel,
 } from "@/features/amenities/lib/amenity-icons";
+import { prefetchTripSeatMap } from "@/features/seats/hooks/use-seats";
 import { formatCatalogCode } from "@/features/trips/constants";
+import { prefetchTripDetail } from "@/features/trips/hooks/use-trips";
 import type { OnlineTrip } from "@/lib/types";
 import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
@@ -37,12 +40,18 @@ export function TripCard({
 }: TripCardProps) {
   const t = useTranslations("search");
   const locale = useLocale();
+  const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const { data: amenityCatalog = [] } = useAmenities();
   const amenityByCode = Object.fromEntries(
     amenityCatalog.map((a) => [a.code, a])
   );
+
+  const prefetchTrip = useCallback(() => {
+    void prefetchTripDetail(queryClient, trip.id);
+    void prefetchTripSeatMap(queryClient, trip.id);
+  }, [queryClient, trip.id]);
 
   const isLowSeats = trip.seatsAvailable > 0 && trip.seatsAvailable <= 5;
   const isSoldOut = trip.seatsAvailable === 0;
@@ -60,6 +69,8 @@ export function TripCard({
     <motion.article
       layout={!prefersReducedMotion}
       transition={{ duration: 0.2 }}
+      onMouseEnter={prefetchTrip}
+      onFocus={prefetchTrip}
       className="overflow-hidden rounded-xl border border-border bg-card shadow-xs transition-shadow hover:shadow-md"
     >
       {/* Main Horizontal Row */}
