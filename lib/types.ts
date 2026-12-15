@@ -279,6 +279,8 @@ export interface CreateOnlineBookingInput {
   mode?: "reserve" | "book";
   holdMinutes?: number; // 5..30, default 15
   idempotencyKey?: string;
+  /** Browser session id from `/live` seat soft-holds */
+  softHoldHolderId?: string;
   notes?: string;
 }
 

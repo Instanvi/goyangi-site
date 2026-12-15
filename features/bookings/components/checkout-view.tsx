@@ -27,11 +27,7 @@ import {
   ShieldCheck,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  confirmOnlineReservation,
-  createOnlineBooking,
-} from "@/features/bookings/api/bookings.service";
-import { seatsMatchHold } from "@/features/bookings/lib/seat-hold";
+import { createOnlineBooking } from "@/features/bookings/api/bookings.service";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
 import { useBookingStore } from "@/store/booking";
@@ -96,9 +92,8 @@ export default function CheckoutPage({
     alightingStopId,
     segmentPriceMinor,
     holdExpiresAt,
-    holdContact,
+    softHoldHolderId,
     idempotencyKey,
-    latestBookingResponse,
     customer,
     passengersDraft,
     bookingNotes,
@@ -109,6 +104,7 @@ export default function CheckoutPage({
     setCheckoutMode,
     setPaymentSelection,
     setLatestBookingResponse,
+    ensureSoftHoldHolderId,
     startHoldTimer,
   } = useBookingStore();
 
@@ -302,47 +298,19 @@ export default function CheckoutPage({
         returnUrl,
       };
 
-      const pending =
-        latestBookingResponse?.booking.status === "pending"
-          ? latestBookingResponse.booking
-          : null;
-      const canConfirmHold =
-        Boolean(pending) &&
-        Boolean(holdContact) &&
-        seatsMatchHold(selectedSeats, pending?.tickets);
-
-      let response;
-      if (canConfirmHold && pending && holdContact) {
-        if (checkoutMode === "reserve") {
-          // Seats are already held from earlier steps.
-          setLatestBookingResponse({
-            booking: pending,
-            payment: null,
-            checkoutUrl: null,
-            instructions:
-              "Seats held. Complete payment before the hold expires.",
-          });
-          toast.success("Seats held. Complete payment before the hold expires.");
-          router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
-          return;
-        }
-        response = await confirmOnlineReservation(pending.reference, {
-          contact: holdContact,
-          payment,
-        });
-      } else {
-        response = await createOnlineBooking({
-          tripId: selectedTrip.id,
-          organizationId: selectedTrip.organizationId,
-          channel: "online",
-          customer,
-          passengers: passengersPayload,
-          ...(checkoutMode === "book" ? { payment } : { mode: "reserve" }),
-          holdMinutes: 15,
-          idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
-          notes: bookingNotes?.trim() || undefined,
-        });
-      }
+      const response = await createOnlineBooking({
+        tripId: selectedTrip.id,
+        organizationId: selectedTrip.organizationId,
+        channel: "online",
+        customer,
+        passengers: passengersPayload,
+        ...(checkoutMode === "book" ? { payment } : { mode: "reserve" }),
+        holdMinutes: 15,
+        idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
+        softHoldHolderId:
+          softHoldHolderId ?? ensureSoftHoldHolderId(),
+        notes: bookingNotes?.trim() || undefined,
+      });
 
       if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
         toast.error(
@@ -540,13 +508,9 @@ export default function CheckoutPage({
 
             <section className="space-y-5">
               <div>
-                <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">
+                <h2 className="font-heading text-base font-semibold text-foreground sm:text-xl">
                   {t("paymentTitle")}
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Choose MTN MoMo, Orange Money, or card. Enter your MoMo number
-                  when paying with mobile money.
-                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-1 rounded-md border border-border p-1">
@@ -596,41 +560,32 @@ export default function CheckoutPage({
                             setPaymentPhoneError(null);
                           }}
                           aria-pressed={active}
+                          aria-label={opt.title}
                           className={cn(
-                            "relative flex min-h-[108px] flex-col items-start justify-between rounded-md border p-4 text-left transition-colors",
+                            "relative flex min-h-[88px] flex-col items-center justify-center gap-3 rounded-md border px-4 py-5 transition-colors",
                             active
-                              ? "border-primary-500 bg-primary-50/60 dark:bg-primary-950/40"
+                              ? "border-primary-600 bg-primary-50/70 dark:bg-primary-950/40"
                               : "border-border bg-background hover:border-primary-300"
                           )}
                         >
-                          <div className="flex w-full items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                              {opt.logos.map((logo) => (
-                                <Image
-                                  key={logo.src}
-                                  src={logo.src}
-                                  alt={logo.alt}
-                                  width={48}
-                                  height={22}
-                                  className="h-5 w-auto object-contain"
-                                />
-                              ))}
-                            </div>
-                            {active && (
-                              <CheckCircle
-                                size={18}
-                                weight="fill"
-                                className="shrink-0 text-primary-600 dark:text-primary-400"
+                          {active && (
+                            <CheckCircle
+                              size={18}
+                              weight="fill"
+                              className="absolute right-2.5 top-2.5 text-primary-600 dark:text-primary-400"
+                            />
+                          )}
+                          <div className="flex items-center justify-center gap-2">
+                            {opt.logos.map((logo) => (
+                              <Image
+                                key={logo.src}
+                                src={logo.src}
+                                alt={logo.alt}
+                                width={64}
+                                height={28}
+                                className="h-7 w-auto object-contain"
                               />
-                            )}
-                          </div>
-                          <div className="mt-3">
-                            <div className="text-sm font-medium text-foreground">
-                              {opt.title}
-                            </div>
-                            <div className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
-                              {opt.desc}
-                            </div>
+                            ))}
                           </div>
                         </button>
                       );

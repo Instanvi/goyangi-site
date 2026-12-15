@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   useQuery,
   useQueryClient,
@@ -29,9 +29,17 @@ export function prefetchTripSeatMap(queryClient: QueryClient, tripId: string) {
 }
 
 type LiveSocket = {
+  connected?: boolean;
   on: (event: string, cb: (...args: unknown[]) => void) => void;
-  emit: (event: string, payload?: unknown) => void;
+  emit: (event: string, payload?: unknown, ack?: (res: unknown) => void) => void;
   disconnect: () => void;
+};
+
+export type SoftHoldResult = {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  released?: boolean;
 };
 
 export function useTripSeatMap(tripId: string | null, enabled = true) {
@@ -108,15 +116,48 @@ export function normalizeSeatLiveEvent(
   };
 }
 
+function emitAck(
+  socket: LiveSocket,
+  event: string,
+  payload: unknown,
+  timeoutMs = 8000
+): Promise<SoftHoldResult> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ ok: false, code: "timeout", message: "Seat hold timed out" });
+    }, timeoutMs);
+
+    socket.emit(event, payload, (res: unknown) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (res && typeof res === "object") {
+        resolve(res as SoftHoldResult);
+        return;
+      }
+      resolve({ ok: false, code: "error", message: "No response from server" });
+    });
+  });
+}
+
 /**
- * Polls the seat map and patches instantly from Socket.IO `/live`
- * (`seat.booked` with reason=hold for pending reserves, `seat.released`, leases).
+ * Live seat map + soft-hold over Socket.IO `/live`.
+ * Hold/release on seat click; other clients patch via `seat.booked` reason=hold.
  */
-export function useTripSeatsLive(tripId: string | null, enabled = true) {
+export function useTripSeatsLive(
+  tripId: string | null,
+  enabled = true,
+  holderId?: string | null
+) {
   const query = useTripSeatMap(tripId, enabled);
   const queryClient = useQueryClient();
   const [liveConnected, setLiveConnected] = useState(false);
   const socketRef = useRef<LiveSocket | null>(null);
+  const holderIdRef = useRef(holderId ?? null);
+  holderIdRef.current = holderId ?? null;
 
   useEffect(() => {
     if (!enabled || !tripId) return;
@@ -141,7 +182,10 @@ export function useTripSeatsLive(tripId: string | null, enabled = true) {
 
         socket.on("connect", () => {
           setLiveConnected(true);
-          socket.emit("live:join_trip", { tripId });
+          socket.emit("live:join_trip", {
+            tripId,
+            holderId: holderIdRef.current ?? undefined,
+          });
         });
 
         socket.on("disconnect", () => setLiveConnected(false));
@@ -159,7 +203,6 @@ export function useTripSeatsLive(tripId: string | null, enabled = true) {
               current ? mergeSeatMapPatch(current, event) : current
           );
 
-          // Reconcile with REST shortly after — WS patch is optimistic.
           void queryClient.invalidateQueries({
             queryKey: SEAT_KEYS.map(tripId!),
           });
@@ -185,9 +228,53 @@ export function useTripSeatsLive(tripId: string | null, enabled = true) {
     };
   }, [enabled, tripId, queryClient]);
 
+  const holdSeat = useCallback(
+    async (seatNumber: string): Promise<SoftHoldResult> => {
+      const socket = socketRef.current;
+      const holder = holderIdRef.current;
+      if (!tripId || !holder) {
+        return { ok: false, code: "invalid", message: "Missing trip or holder" };
+      }
+      if (!socket?.connected) {
+        return {
+          ok: false,
+          code: "offline",
+          message: "Live connection unavailable",
+        };
+      }
+      return emitAck(socket, "live:seat.hold", {
+        tripId,
+        seatNumber,
+        holderId: holder,
+      });
+    },
+    [tripId]
+  );
+
+  const releaseSeat = useCallback(
+    async (seatNumber: string): Promise<SoftHoldResult> => {
+      const socket = socketRef.current;
+      const holder = holderIdRef.current;
+      if (!tripId || !holder) {
+        return { ok: false, code: "invalid", message: "Missing trip or holder" };
+      }
+      if (!socket?.connected) {
+        return { ok: true, released: false };
+      }
+      return emitAck(socket, "live:seat.release", {
+        tripId,
+        seatNumber,
+        holderId: holder,
+      });
+    },
+    [tripId]
+  );
+
   return {
     ...query,
     liveConnected,
+    holdSeat,
+    releaseSeat,
     isSeatBlocked: (seatNumber: string) =>
       query.data ? isSeatBlocked(query.data, seatNumber) : true,
   };
@@ -246,7 +333,6 @@ export function mergeSeatMapPatch(
       leased.delete(s);
     }
   } else {
-    // Confirmed sale / generic seat.booked
     for (const s of seats) {
       occupied.add(s);
       reserved.delete(s);

@@ -53,7 +53,9 @@ interface BookingState {
   alightingStopId: string | null;
   segmentPriceMinor: number | null;
   holdExpiresAt: number | null;
-  /** Email/phone used to cancel or confirm the server-side seat hold. */
+  /** Stable browser id for `/live` soft-holds on seat click. */
+  softHoldHolderId: string | null;
+  /** Email/phone used to cancel or confirm a pending booking hold. */
   holdContact: string | null;
   idempotencyKey: string | null;
   checkoutMode: CheckoutMode;
@@ -82,6 +84,9 @@ interface BookingState {
     segmentPriceMinor: number | null
   ) => void;
   toggleSeat: (seatNumber: string) => void;
+  /** Seat that will be dropped if selecting while already at pax capacity. */
+  peekSeatToDisplace: () => string | null;
+  ensureSoftHoldHolderId: () => string;
   clearSeats: () => void;
   startHoldTimer: (holdMinutes?: number) => void;
   /** Persist a server pending hold (seats show as reserved for others). */
@@ -130,6 +135,7 @@ export const useBookingStore = create<BookingState>()(
       alightingStopId: null,
       segmentPriceMinor: null,
       holdExpiresAt: null,
+      softHoldHolderId: null,
       holdContact: null,
       idempotencyKey: null,
       checkoutMode: "book",
@@ -232,8 +238,8 @@ export const useBookingStore = create<BookingState>()(
         set({ boardingStopId, alightingStopId, segmentPriceMinor }),
 
       /**
-       * Local seat pick. Server hold + `/live` `seat.booked` (reason=hold)
-       * happen when the passenger continues from the seat map.
+       * Local seat pick. Soft-hold over `/live` is requested by the seat map
+       * before/around this toggle.
        */
       toggleSeat: (seatNumber) => {
         const { selectedSeats, passengerCount } = get();
@@ -251,6 +257,23 @@ export const useBookingStore = create<BookingState>()(
           return;
         }
         set({ selectedSeats: [...selectedSeats, normalized] });
+      },
+
+      peekSeatToDisplace: () => {
+        const { selectedSeats, passengerCount } = get();
+        if (selectedSeats.length < passengerCount) return null;
+        return selectedSeats[0] ?? null;
+      },
+
+      ensureSoftHoldHolderId: () => {
+        const existing = get().softHoldHolderId;
+        if (existing) return existing;
+        const id =
+          typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `hold-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        set({ softHoldHolderId: id });
+        return id;
       },
 
       clearSeats: () =>
@@ -397,6 +420,7 @@ export const useBookingStore = create<BookingState>()(
         alightingStopId: state.alightingStopId,
         segmentPriceMinor: state.segmentPriceMinor,
         holdExpiresAt: state.holdExpiresAt,
+        softHoldHolderId: state.softHoldHolderId,
         holdContact: state.holdContact,
         idempotencyKey: state.idempotencyKey,
         checkoutMode: state.checkoutMode,

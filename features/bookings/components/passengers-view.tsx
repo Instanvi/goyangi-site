@@ -22,14 +22,6 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  createOnlineBooking,
-  updateOnlinePendingBooking,
-} from "@/features/bookings/api/bookings.service";
-import {
-  primaryHoldContact,
-  seatsMatchHold,
-} from "@/features/bookings/lib/seat-hold";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
 import { useBookingStore } from "@/store/booking";
@@ -43,7 +35,6 @@ import {
 import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
 import type { TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
   FormControl,
@@ -64,8 +55,8 @@ import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
 import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
 import {
+  cn,
   formatXAF,
-  generateIdempotencyKey,
   hasDeparted,
   isValidPhone,
   normalizePhone,
@@ -177,9 +168,6 @@ export default function PassengersPage({
     alightingStopId,
     segmentPriceMinor,
     holdExpiresAt,
-    holdContact,
-    idempotencyKey,
-    latestBookingResponse,
     customer,
     passengersDraft,
     sameAsContact: storedSameAsContact,
@@ -187,9 +175,6 @@ export default function PassengersPage({
     restoreSelectedTrip,
     setCustomer,
     setPassengersDraft,
-    setSeatHold,
-    setHoldContact,
-    upsertSavedBooking,
     startHoldTimer,
   } = useBookingStore();
 
@@ -198,7 +183,6 @@ export default function PassengersPage({
   const [holdExpired, setHoldExpired] = useState(false);
   const holdStartedRef = useRef(false);
   const tripFetchRef = useRef<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [sameAsContact, setSameAsContact] = useState(storedSameAsContact);
 
   const { data: seatMapData } = useQuery({
@@ -437,7 +421,7 @@ export default function PassengersPage({
     selectedTrip && hasDeparted(selectedTrip.departureAt)
   );
 
-  const onSubmit = async (data: PassengersFormValues) => {
+  const onSubmit = (data: PassengersFormValues) => {
     if (!selectedTrip || holdExpired || tripDeparted) {
       if (tripDeparted) toast.error(t("tripDeparted"));
       return;
@@ -452,109 +436,30 @@ export default function PassengersPage({
       };
     }
 
-    const customerPayload = {
+    setCustomer({
       firstName: data.contactFirstName.trim(),
       lastName: data.contactLastName.trim(),
       phone: normalizePhone(data.contactPhone),
       email: data.contactEmail?.trim() || undefined,
       nationality: "CM",
       preferredLanguage: (locale === "fr" ? "fr" : "en") as "en" | "fr",
-    };
-    const passengersDraftPayload = data.passengers.map((p) => ({
-      seatNumber: p.seatNumber,
-      firstName: p.firstName.trim(),
-      lastName: p.lastName.trim(),
-      phone: normalizePhone(p.phone),
-      gender: p.gender || undefined,
-      idDocType: p.idDocType || undefined,
-      idDocNumber: p.idDocNumber?.trim() || undefined,
-      luggageCount: Number.isFinite(p.luggageCount) ? p.luggageCount : 0,
-      ticketCategoryId: p.ticketCategoryId || undefined,
-    }));
-    const board = routeStopId(boardingStopId) || undefined;
-    const alight = routeStopId(alightingStopId) || undefined;
-    const passengersApiPayload = passengersDraftPayload.map((p) => ({
-      ...p,
-      boardingStopId: board,
-      alightingStopId: alight,
-    }));
-    const notes = data.notes?.trim() || "";
-    const nextContact = primaryHoldContact({
-      email: customerPayload.email,
-      phone: customerPayload.phone,
     });
+    setPassengersDraft(
+      data.passengers.map((p) => ({
+        seatNumber: p.seatNumber,
+        firstName: p.firstName.trim(),
+        lastName: p.lastName.trim(),
+        phone: normalizePhone(p.phone),
+        gender: p.gender || undefined,
+        idDocType: p.idDocType || undefined,
+        idDocNumber: p.idDocNumber?.trim() || undefined,
+        luggageCount: Number.isFinite(p.luggageCount) ? p.luggageCount : 0,
+        ticketCategoryId: p.ticketCategoryId || undefined,
+      })),
+      { sameAsContact, notes: data.notes?.trim() || "" }
+    );
 
-    setCustomer(customerPayload);
-    setPassengersDraft(passengersDraftPayload, { sameAsContact, notes });
-
-    setSubmitting(true);
-    try {
-      const pending =
-        latestBookingResponse?.booking.status === "pending"
-          ? latestBookingResponse.booking
-          : null;
-      const holdMatches =
-        pending &&
-        holdContact &&
-        seatsMatchHold(selectedSeats, pending.tickets);
-
-      if (holdMatches && pending && holdContact) {
-        const updated = await updateOnlinePendingBooking(pending.reference, {
-          contact: holdContact,
-          customer: customerPayload,
-          passengers: passengersApiPayload,
-          notes: notes || undefined,
-        });
-        upsertSavedBooking(updated);
-        if (nextContact) setHoldContact(nextContact);
-        if (updated.expiresAt) {
-          useBookingStore.setState({
-            holdExpiresAt: new Date(updated.expiresAt).getTime(),
-            latestBookingResponse: {
-              ...(latestBookingResponse ?? {
-                payment: null,
-                checkoutUrl: null,
-                instructions: null,
-              }),
-              booking: updated,
-            },
-          });
-        }
-      } else {
-        const key = idempotencyKey ?? generateIdempotencyKey();
-        useBookingStore.setState({ idempotencyKey: key });
-        const response = await createOnlineBooking({
-          tripId: selectedTrip.id,
-          organizationId: selectedTrip.organizationId,
-          channel: "online",
-          mode: "reserve",
-          holdMinutes: 15,
-          idempotencyKey: key,
-          customer: customerPayload,
-          passengers: passengersApiPayload,
-          notes: notes || undefined,
-        });
-        setSeatHold({
-          response,
-          holdContact:
-            nextContact ||
-            response.booking.customer.email ||
-            response.booking.customer.phone ||
-            holdContact ||
-            "",
-        });
-      }
-
-      router.push(`/${locale}/booking/${tripId}/checkout`);
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Could not save passenger details. Please try again."
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    router.push(`/${locale}/booking/${tripId}/checkout`);
   };
 
   const onInvalid = (formErrors: FieldErrors<PassengersFormValues>) => {
@@ -618,6 +523,44 @@ export default function PassengersPage({
           Your details
         </h1>
       </div>
+
+      {fields.length > 1 ? (
+        <div className="mb-6 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSameAsContact(true);
+              copyContactOntoFirstPassenger();
+            }}
+            className={cn(
+              "rounded-md border px-3 py-3 text-left text-sm transition-colors",
+              sameAsContact
+                ? "border-primary-600 bg-primary-50/70 font-medium text-foreground dark:bg-primary-950/40"
+                : "border-border text-muted-foreground hover:border-primary-300 hover:text-foreground"
+            )}
+          >
+            For myself
+            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+              I am passenger 1
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSameAsContact(false)}
+            className={cn(
+              "rounded-md border px-3 py-3 text-left text-sm transition-colors",
+              !sameAsContact
+                ? "border-primary-600 bg-primary-50/70 font-medium text-foreground dark:bg-primary-950/40"
+                : "border-border text-muted-foreground hover:border-primary-300 hover:text-foreground"
+            )}
+          >
+            For others
+            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+              Enter each traveler
+            </span>
+          </button>
+        </div>
+      ) : null}
 
       {tripDeparted && (
         <div
@@ -736,7 +679,7 @@ export default function PassengersPage({
               <section className="space-y-5 border-t border-border pt-6">
                 {fields.length > 1 ? (
                   <h2 className="text-sm font-medium text-foreground">
-                    Other passengers
+                    {sameAsContact ? "Other passengers" : "Passengers"}
                   </h2>
                 ) : null}
 
@@ -748,24 +691,13 @@ export default function PassengersPage({
                     }
                     return (
                       <div key={field.id} className="space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium text-foreground">
                             Seat {field.seatNumber}
-                            {index === 0 ? " · you" : ` · passenger ${index + 1}`}
+                            {sameAsContact && index === 0
+                              ? " · you"
+                              : ` · passenger ${index + 1}`}
                           </span>
-                          {index === 0 ? (
-                            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                              <Checkbox
-                                checked={sameAsContact}
-                                onCheckedChange={(checked) => {
-                                  const next = checked === true;
-                                  setSameAsContact(next);
-                                  if (next) copyContactOntoFirstPassenger();
-                                }}
-                              />
-                              <span>Same as above</span>
-                            </label>
-                          ) : null}
                         </div>
 
                         {showTicketCategoryPicker ? (
@@ -882,10 +814,10 @@ export default function PassengersPage({
                     type="submit"
                     size="lg"
                     fullWidth
-                    disabled={holdExpired || tripDeparted || submitting}
+                    disabled={holdExpired || tripDeparted}
                     className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
                   >
-                    {submitting ? "Saving…" : "Continue to payment"}
+                    Continue to payment
                   </Button>
                 }
               />
@@ -906,10 +838,10 @@ export default function PassengersPage({
               <Button
                 type="submit"
                 size="lg"
-                disabled={holdExpired || tripDeparted || submitting}
+                disabled={holdExpired || tripDeparted}
                 className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
               >
-                {submitting ? "Saving…" : "Continue"}
+                Continue
               </Button>
             </div>
           </div>

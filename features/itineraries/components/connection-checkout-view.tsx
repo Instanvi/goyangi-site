@@ -409,41 +409,32 @@ export default function ConnectionCheckoutPage() {
                           setPaymentPhoneError(null);
                         }}
                         aria-pressed={active}
+                        aria-label={opt.title}
                         className={cn(
-                          "relative flex min-h-[96px] flex-col items-start justify-between rounded-md border p-3 text-left transition-colors",
+                          "relative flex min-h-[80px] flex-col items-center justify-center gap-2 rounded-md border px-3 py-4 transition-colors",
                           active
-                            ? "border-primary-500 bg-primary-50/60 dark:bg-primary-950/40"
+                            ? "border-primary-600 bg-primary-50/70 dark:bg-primary-950/40"
                             : "border-border bg-background hover:border-primary-300"
                         )}
                       >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            {opt.logos.map((logo) => (
-                              <Image
-                                key={logo.src}
-                                src={logo.src}
-                                alt={logo.alt}
-                                width={40}
-                                height={18}
-                                className="h-4 w-auto object-contain"
-                              />
-                            ))}
-                          </div>
-                          {active ? (
-                            <CheckCircle
-                              size={16}
-                              weight="fill"
-                              className="shrink-0 text-primary-600"
+                        {active ? (
+                          <CheckCircle
+                            size={16}
+                            weight="fill"
+                            className="absolute right-2 top-2 text-primary-600"
+                          />
+                        ) : null}
+                        <div className="flex items-center justify-center gap-2">
+                          {opt.logos.map((logo) => (
+                            <Image
+                              key={logo.src}
+                              src={logo.src}
+                              alt={logo.alt}
+                              width={56}
+                              height={24}
+                              className="h-6 w-auto object-contain"
                             />
-                          ) : null}
-                        </div>
-                        <div className="mt-2">
-                          <div className="text-xs font-medium text-foreground">
-                            {opt.title}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-muted-foreground">
-                            {opt.desc}
-                          </div>
+                          ))}
                         </div>
                       </button>
                     );
