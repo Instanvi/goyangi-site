@@ -3,17 +3,39 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   MagnifyingGlass,
   Ticket,
   Question,
 } from "@phosphor-icons/react";
+import {
+  getAccountBookings,
+  getAccountTickets,
+} from "@/lib/api/auth";
+import { useAuthStore } from "@/store/auth";
 import { cn } from "@/lib/utils";
 
 export function BottomTabBar() {
   const t = useTranslations("nav");
   const locale = useLocale();
   const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const userId = useAuthStore((s) => s.user?.id);
+
+  const prefetchAccount = () => {
+    if (!userId) return;
+    void queryClient.prefetchQuery({
+      queryKey: ["account-bookings", userId],
+      queryFn: getAccountBookings,
+      staleTime: 60_000,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ["account-tickets", userId],
+      queryFn: getAccountTickets,
+      staleTime: 60_000,
+    });
+  };
 
   const tabs = [
     {
@@ -39,6 +61,7 @@ export function BottomTabBar() {
         pathname.startsWith(`/${locale}/account`) ||
         pathname.startsWith(`/${locale}/login`) ||
         pathname.startsWith(`/${locale}/manage`),
+      onPrefetch: prefetchAccount,
     },
   ];
 
@@ -54,6 +77,8 @@ export function BottomTabBar() {
             <Link
               key={tab.label}
               href={tab.href}
+              onMouseEnter={tab.onPrefetch}
+              onFocus={tab.onPrefetch}
               className={cn(
                 "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors",
                 tab.isActive

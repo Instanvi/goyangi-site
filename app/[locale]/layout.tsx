@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
+import { getMessages } from "next-intl/server";
 import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
@@ -7,8 +7,7 @@ import "../globals.css";
 import { Providers } from "@/components/layout/Providers";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
-import { Footer } from "@/components/layout/Footer";
-import { getCachedPopularRoutes } from "@/lib/cache/directory";
+import { LocaleFooter } from "@/components/layout/LocaleFooter";
 import { AuthModal } from "@/components/auth/AuthModal";
 
 const inter = Inter({
@@ -31,11 +30,8 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, tFooter, popularRoutes] = await Promise.all([
-    getMessages(),
-    getTranslations("footer"),
-    getCachedPopularRoutes(),
-  ]);
+  // Only messages block the shell — popular routes stream in the footer.
+  const messages = await getMessages();
 
   return (
     <html lang={locale} className={inter.variable} suppressHydrationWarning>
@@ -47,21 +43,7 @@ export default async function LocaleLayout({
           <Providers>
             <SiteHeader />
             <div className="flex-1">{children}</div>
-            <Footer
-              locale={locale}
-              description={tFooter("description")}
-              popularRoutesLabel={tFooter("popularRoutes")}
-              popularRoutes={popularRoutes}
-              companyLabel={tFooter("company")}
-              supportLabel={tFooter("support")}
-              contactLabel={tFooter("contact")}
-              followLabel={tFooter("follow")}
-              whatsappLabel={tFooter("whatsapp")}
-              phoneLabel={tFooter("phone")}
-              emailLabel={tFooter("email")}
-              copyright={tFooter("copyright", { year: new Date().getFullYear() })}
-              paySecurelyLabel={tFooter("paySecurely")}
-            />
+            <LocaleFooter locale={locale} />
             <BottomTabBar />
             <AuthModal />
           </Providers>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   CaretDown,
@@ -25,7 +26,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { signOutAccount } from "@/lib/api/auth";
+import {
+  getAccountBookings,
+  getAccountTickets,
+  signOutAccount,
+} from "@/lib/api/auth";
 import { useAuthStore } from "@/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +42,21 @@ export function SiteHeader() {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { user, openAuthModal, clearSession } = useAuthStore();
+  const queryClient = useQueryClient();
+
+  const prefetchAccount = () => {
+    if (!user?.id) return;
+    void queryClient.prefetchQuery({
+      queryKey: ["account-bookings", user.id],
+      queryFn: getAccountBookings,
+      staleTime: 60_000,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ["account-tickets", user.id],
+      queryFn: getAccountTickets,
+      staleTime: 60_000,
+    });
+  };
 
   const initials = (user?.name ?? "")
     .split(" ")
@@ -99,6 +119,12 @@ export function SiteHeader() {
               <Link
                 key={`${item.href}-${item.label}`}
                 href={item.href}
+                onMouseEnter={
+                  item.href.includes("/account") ? prefetchAccount : undefined
+                }
+                onFocus={
+                  item.href.includes("/account") ? prefetchAccount : undefined
+                }
                 className={cn(
                   "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                   isActive
@@ -165,13 +191,23 @@ export function SiteHeader() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href={`/${locale}/account`} className="cursor-pointer">
+                  <Link
+                    href={`/${locale}/account`}
+                    className="cursor-pointer"
+                    onMouseEnter={prefetchAccount}
+                    onFocus={prefetchAccount}
+                  >
                     <Ticket size={15} weight="regular" />
                     <span>{t("manage")}</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href={`/${locale}/account`} className="cursor-pointer">
+                  <Link
+                    href={`/${locale}/account`}
+                    className="cursor-pointer"
+                    onMouseEnter={prefetchAccount}
+                    onFocus={prefetchAccount}
+                  >
                     <UserCircle size={15} weight="regular" />
                     <span>{t("account")}</span>
                   </Link>

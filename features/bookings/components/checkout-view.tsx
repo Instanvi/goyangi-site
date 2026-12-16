@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
   type FormEvent,
 } from "react";
 import Image from "next/image";
@@ -25,7 +26,7 @@ import {
   QrCode,
   ShieldCheck,
 } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createOnlineBooking } from "@/features/bookings/api/bookings.service";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
@@ -39,7 +40,7 @@ import {
   resolveQuotedFare,
 } from "@/features/bookings/lib/fare";
 import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
-import type { TripTicketCategory } from "@/lib/types";
+import type { AccountBookingItem, TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -93,6 +94,8 @@ export default function CheckoutPage({
   const t = useTranslations("checkout");
   const locale = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [, startTicketTransition] = useTransition();
 
   const {
     selectedTrip,
@@ -110,8 +113,6 @@ export default function CheckoutPage({
     paymentMethod,
     paymentProvider,
     restoreSelectedTrip,
-    checkoutMode,
-    setCheckoutMode,
     setPaymentSelection,
     setLatestBookingResponse,
     ensureSoftHoldHolderId,
@@ -278,7 +279,7 @@ export default function CheckoutPage({
 
     setPaymentPhoneError(null);
 
-    if (checkoutMode === "book" && isMobileMoney) {
+    if (isMobileMoney) {
       const payerPhone = (data.paymentPhone || "").trim();
       if (!isValidCameroonPhone(payerPhone)) {
         const message = `Enter a valid ${
@@ -301,7 +302,7 @@ export default function CheckoutPage({
           cvv: string;
         }
       | undefined;
-    if (checkoutMode === "book" && isCard) {
+    if (isCard) {
       const number = digitsOnly(data.cardNumber ?? "");
       const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
         2,
@@ -365,7 +366,7 @@ export default function CheckoutPage({
         channel: "online",
         customer,
         passengers: passengersPayload,
-        ...(checkoutMode === "book" ? { payment } : { mode: "reserve" }),
+        payment,
         holdMinutes: 15,
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
         softHoldHolderId:
@@ -374,7 +375,7 @@ export default function CheckoutPage({
         ...(selectedPromoCode ? { promoCode: selectedPromoCode } : {}),
       });
 
-      if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
+      if (!response.payment && !response.checkoutUrl) {
         toast.error(
           response.instructions ||
             "Payment could not be started. Please try again."
@@ -383,17 +384,37 @@ export default function CheckoutPage({
       }
 
       setLatestBookingResponse(response);
+      if (authUser?.id) {
+        const accountBooking: AccountBookingItem = {
+          id: response.booking.id,
+          reference: response.booking.reference,
+          status: response.booking.status,
+          channel: response.booking.channel,
+          totalMinor: response.booking.totalMinor,
+          currency: response.booking.currency,
+          createdAt: response.booking.createdAt,
+        };
+        queryClient.setQueryData<AccountBookingItem[]>(
+          ["account-bookings", authUser.id],
+          (prev) => {
+            if (!prev) return [accountBooking];
+            return [
+              accountBooking,
+              ...prev.filter((b) => b.id !== accountBooking.id),
+            ];
+          }
+        );
+      }
       if (response.checkoutUrl) {
         window.location.assign(response.checkoutUrl);
         return;
       }
       toast.success(
-        response.instructions ||
-          (checkoutMode === "reserve"
-            ? "Seats held. Complete payment before the hold expires."
-            : "Booking created! Check your ticket status.")
+        response.instructions || "Booking created! Check your ticket status."
       );
-      router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
+      startTicketTransition(() => {
+        router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
+      });
     } catch (err) {
       toast.error(
         err instanceof Error
@@ -648,77 +669,46 @@ export default function CheckoutPage({
                 </h2>
               </div>
 
-              <div className="grid grid-cols-2 gap-1 rounded-md border border-border p-1">
-                <button
-                  type="button"
-                  onClick={() => setCheckoutMode("book")}
-                  className={cn(
-                    "rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                    checkoutMode === "book"
-                      ? "bg-primary-500 text-white"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {t("modePayNow")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCheckoutMode("reserve")}
-                  className={cn(
-                    "rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                    checkoutMode === "reserve"
-                      ? "bg-primary-500 text-white"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {t("modeHold")}
-                </button>
+              <p className="text-sm text-muted-foreground">{t("payToConfirm")}</p>
+
+              <div className="flex flex-wrap items-center gap-4">
+                {paymentOptions.map((opt) => {
+                  const active =
+                    paymentMethod === opt.method &&
+                    paymentProvider === opt.provider;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        setPaymentSelection(opt.method, opt.provider);
+                        setPaymentPhoneError(null);
+                      }}
+                      aria-pressed={active}
+                      aria-label={opt.title}
+                      className={cn(
+                        "flex items-center gap-2 rounded-sm p-1 transition-opacity",
+                        active
+                          ? "opacity-100"
+                          : "opacity-45 hover:opacity-80"
+                      )}
+                    >
+                      {opt.logos.map((logo) => (
+                        <Image
+                          key={logo.src}
+                          src={logo.src}
+                          alt={logo.alt}
+                          width={64}
+                          height={28}
+                          className="h-7 w-auto object-contain"
+                        />
+                      ))}
+                    </button>
+                  );
+                })}
               </div>
 
-              {checkoutMode === "reserve" ? (
-                <div className="rounded-md border border-border bg-muted/30 p-4 text-sm text-neutral-700 dark:text-neutral-300">
-                  {t("reserveNotice")}
-                </div>
-              ) : (
-                <>
-                  <div className="flex flex-wrap items-center gap-4">
-                    {paymentOptions.map((opt) => {
-                      const active =
-                        paymentMethod === opt.method &&
-                        paymentProvider === opt.provider;
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          onClick={() => {
-                            setPaymentSelection(opt.method, opt.provider);
-                            setPaymentPhoneError(null);
-                          }}
-                          aria-pressed={active}
-                          aria-label={opt.title}
-                          className={cn(
-                            "flex items-center gap-2 rounded-sm p-1 transition-opacity",
-                            active
-                              ? "opacity-100"
-                              : "opacity-45 hover:opacity-80"
-                          )}
-                        >
-                          {opt.logos.map((logo) => (
-                            <Image
-                              key={logo.src}
-                              src={logo.src}
-                              alt={logo.alt}
-                              width={64}
-                              height={28}
-                              className="h-7 w-auto object-contain"
-                            />
-                          ))}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {isMobileMoney ? (
+              {isMobileMoney ? (
                     <div className="rounded-md border border-border bg-muted/20 p-5">
                       <FormField
                         control={control}
@@ -875,8 +865,6 @@ export default function CheckoutPage({
                       </div>
                     </div>
                   ) : null}
-                </>
-              )}
             </section>
           </div>
 
@@ -909,13 +897,9 @@ export default function CheckoutPage({
                       <span>
                         {submitting
                           ? t("processing")
-                          : checkoutMode === "book"
-                            ? t("payNow", {
-                                amount: formatXAF(payableMinor, locale),
-                              })
-                            : t("holdNow", {
-                                amount: formatXAF(payableMinor, locale),
-                              })}
+                          : t("payNow", {
+                              amount: formatXAF(payableMinor, locale),
+                            })}
                       </span>
                     </Button>
                     <div className="flex items-center justify-center gap-3 pt-1">
@@ -992,11 +976,7 @@ export default function CheckoutPage({
                 <span>
                   {submitting
                     ? t("processing")
-                    : checkoutMode === "book"
-                      ? t("payNow", { amount: formatXAF(payableMinor, locale) })
-                      : t("holdNow", {
-                          amount: formatXAF(payableMinor, locale),
-                        })}
+                    : t("payNow", { amount: formatXAF(payableMinor, locale) })}
                 </span>
               </Button>
             </div>

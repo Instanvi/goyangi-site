@@ -92,8 +92,6 @@ export default function ConnectionCheckoutPage() {
     leg1Seats,
     leg2Seats,
     passengerCount,
-    checkoutMode,
-    setCheckoutMode,
     paymentMethod,
     paymentProvider,
     setPaymentSelection,
@@ -213,7 +211,7 @@ export default function ConnectionCheckoutPage() {
     const contactPhone = normalizePhone(customer.phone || "");
     setPaymentPhoneError(null);
 
-    if (checkoutMode === "book" && isMobileMoney) {
+    if (isMobileMoney) {
       const payerPhone = (data.paymentPhone || "").trim();
       if (!isValidCameroonPhone(payerPhone)) {
         const message = `Enter a valid ${
@@ -233,7 +231,7 @@ export default function ConnectionCheckoutPage() {
           cvv: string;
         }
       | undefined;
-    if (checkoutMode === "book" && isCard) {
+    if (isCard) {
       const number = digitsOnly(data.cardNumber ?? "");
       const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
         2,
@@ -264,15 +262,14 @@ export default function ConnectionCheckoutPage() {
         : undefined;
 
     // MoMo payer field only — never silently substitute booking contact.
-    const paymentPhone =
-      checkoutMode === "book" && isMobileMoney
-        ? normalizePhone((data.paymentPhone || "").trim())
-        : contactPhone;
+    const paymentPhone = isMobileMoney
+      ? normalizePhone((data.paymentPhone || "").trim())
+      : contactPhone;
 
     try {
       const response = await createItinerary.mutateAsync({
         channel: "online",
-        mode: checkoutMode,
+        mode: "book",
         holdMinutes: 20,
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
         customer: {
@@ -294,24 +291,19 @@ export default function ConnectionCheckoutPage() {
             passengers: buildPassengers(leg2Seats),
           },
         ],
-        ...(checkoutMode === "book"
-          ? {
-              payment: {
-                method: paymentMethod,
-                provider: paymentProvider,
-                phoneNumber: paymentPhone,
-                email: customer.email || undefined,
-                customerName:
-                  `${customer.firstName} ${customer.lastName}`.trim(),
-                ...(cardPayload ? { card: cardPayload } : {}),
-                returnUrl,
-              },
-            }
-          : {}),
+        payment: {
+          method: paymentMethod,
+          provider: paymentProvider,
+          phoneNumber: paymentPhone,
+          email: customer.email || undefined,
+          customerName: `${customer.firstName} ${customer.lastName}`.trim(),
+          ...(cardPayload ? { card: cardPayload } : {}),
+          returnUrl,
+        },
         ...(selectedPromoCode ? { promoCode: selectedPromoCode } : {}),
       });
 
-      if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
+      if (!response.payment && !response.checkoutUrl) {
         toast.error(
           response.instructions ||
             "Payment could not be started. Please try again."
@@ -489,44 +481,16 @@ export default function ConnectionCheckoutPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-border p-1">
-            <button
-              type="button"
-              onClick={() => setCheckoutMode("book")}
-              className={cn(
-                "rounded-lg px-3 py-2 text-sm font-semibold",
-                checkoutMode === "book"
-                  ? "bg-primary-500 text-white"
-                  : "text-muted-foreground"
-              )}
-            >
-              {t("modePayNow")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCheckoutMode("reserve")}
-              className={cn(
-                "rounded-lg px-3 py-2 text-sm font-semibold",
-                checkoutMode === "reserve"
-                  ? "bg-primary-500 text-white"
-                  : "text-muted-foreground"
-              )}
-            >
-              {t("modeHold")}
-            </button>
-          </div>
-
-          {checkoutMode === "reserve" ? (
-            <p className="text-sm text-muted-foreground">{t("reserveNotice")}</p>
-          ) : (
-            <>
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">
-                  {t("paymentTitle")}
-                </h2>
-                <div className="mt-3 flex flex-wrap items-center gap-4">
-                  {paymentOptions.map((opt) => {
-                    const active =
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">
+              {t("paymentTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("payToConfirm")}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              {paymentOptions.map((opt) => {
+                const active =
                       paymentMethod === opt.method &&
                       paymentProvider === opt.provider;
                     return (
@@ -703,19 +667,16 @@ export default function ConnectionCheckoutPage() {
                   </div>
                 </div>
               ) : null}
-            </>
-          )}
 
           <Button
             type="submit"
             className="w-full"
             loading={createItinerary.isPending}
+            disabled={createItinerary.isPending}
           >
-            {checkoutMode === "book"
-              ? t("payNow", {
-                  amount: formatXAF(payableMinor, locale),
-                })
-              : t("holdNow", {
+            {createItinerary.isPending
+              ? t("processing")
+              : t("payNow", {
                   amount: formatXAF(payableMinor, locale),
                 })}
           </Button>

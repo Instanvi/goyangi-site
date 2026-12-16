@@ -289,6 +289,21 @@ export function useTripSeatsLive(
   };
 }
 
+/** Optimistic local patch before soft-hold ack (same merge rules as live events). */
+export function applyOptimisticSeatPatch(
+  current: LiveSeatMap,
+  seatNumber: string,
+  action: "hold" | "release"
+): LiveSeatMap {
+  return mergeSeatMapPatch(current, {
+    eventType: action === "hold" ? "seat.updated" : "seat.released",
+    tripId: current.tripId,
+    seatNumbers: [seatNumber.trim().toUpperCase()],
+    reason: action === "hold" ? "hold" : "release",
+    status: action === "hold" ? "pending" : undefined,
+  });
+}
+
 export function mergeSeatMapPatch(
   current: LiveSeatMap,
   event: SeatLiveEvent

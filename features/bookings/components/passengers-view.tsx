@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
   type FormEvent,
 } from "react";
 import Link from "next/link";
@@ -21,7 +22,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
 import { useBookingStore } from "@/store/booking";
@@ -32,7 +33,10 @@ import {
   computeBookingFare,
   resolveQuotedFare,
 } from "@/features/bookings/lib/fare";
-import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
+import {
+  prefetchSeatQuote,
+  useSeatQuote,
+} from "@/features/pricing/hooks/use-pricing";
 import type { TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -158,6 +162,8 @@ export default function PassengersPage({
   const t = useTranslations("checkout");
   const locale = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [isCheckoutPending, startCheckoutTransition] = useTransition();
 
   const authUser = useAuthStore((s) => s.user);
   const {
@@ -459,7 +465,12 @@ export default function PassengersPage({
       { sameAsContact, notes: data.notes?.trim() || "" }
     );
 
-    router.push(`/${locale}/booking/${tripId}/checkout`);
+    if (quoteSeatsInput) {
+      void prefetchSeatQuote(queryClient, quoteSeatsInput);
+    }
+    startCheckoutTransition(() => {
+      router.push(`/${locale}/booking/${tripId}/checkout`);
+    });
   };
 
   const onInvalid = (formErrors: FieldErrors<PassengersFormValues>) => {
@@ -814,6 +825,8 @@ export default function PassengersPage({
                     type="submit"
                     size="lg"
                     fullWidth
+                    loading={isCheckoutPending}
+                    aria-busy={isCheckoutPending}
                     disabled={holdExpired || tripDeparted}
                     className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
                   >
@@ -838,6 +851,8 @@ export default function PassengersPage({
               <Button
                 type="submit"
                 size="lg"
+                loading={isCheckoutPending}
+                aria-busy={isCheckoutPending}
                 disabled={holdExpired || tripDeparted}
                 className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
               >

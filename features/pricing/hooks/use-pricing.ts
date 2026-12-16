@@ -1,19 +1,41 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { quoteSeats } from "../api/pricing.service";
 import type { PricingQuoteInput, PricingQuoteResult } from "../types";
 
-export function useSeatQuote(input: PricingQuoteInput | null) {
-  const seatsKey = (input?.seats ?? [])
+function seatQuoteKey(input: PricingQuoteInput) {
+  const seatsKey = (input.seats ?? [])
     .map(
       (s) =>
         `${s.seatNumber}:${s.ticketCategoryId ?? ""}:${s.boardingStopId ?? ""}:${s.alightingStopId ?? ""}`
     )
     .join("|");
+  return [
+    "pricing-quote",
+    input.tripId,
+    input.channel ?? "online",
+    seatsKey,
+  ] as const;
+}
 
+export function prefetchSeatQuote(
+  queryClient: QueryClient,
+  input: PricingQuoteInput
+) {
+  if (!input.tripId || !(input.seats?.length > 0)) return;
+  return queryClient.prefetchQuery({
+    queryKey: seatQuoteKey(input),
+    queryFn: () => quoteSeats(input),
+    staleTime: 15_000,
+  });
+}
+
+export function useSeatQuote(input: PricingQuoteInput | null) {
   return useQuery<PricingQuoteResult>({
-    queryKey: ["pricing-quote", input?.tripId, input?.channel ?? "online", seatsKey],
+    queryKey: input
+      ? seatQuoteKey(input)
+      : ["pricing-quote", "idle"],
     queryFn: () => quoteSeats(input!),
     enabled: Boolean(input?.tripId && (input.seats?.length ?? 0) > 0),
     staleTime: 15_000,

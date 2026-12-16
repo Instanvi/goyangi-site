@@ -1,16 +1,22 @@
 "use client";
 
-import { use, useCallback, useMemo, useState } from "react";
+import { use, useCallback, useMemo, useRef, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
 import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
-import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
+import {
+  applyOptimisticSeatPatch,
+  SEAT_KEYS,
+  useTripSeatsLive,
+} from "@/features/seats/hooks/use-seats";
+import type { LiveSeatMap } from "@/features/seats/types";
+import { prefetchSeatQuote } from "@/features/pricing/hooks/use-pricing";
 import { cityIdForUrl } from "@/lib/cities";
 import {
   DIRECTORY_QUERY_GC_MS,
@@ -28,6 +34,7 @@ import {
   formatTime,
   formatXAF,
   hasDeparted,
+  routeStopId,
   toISODateString,
 } from "@/lib/utils";
 
@@ -69,7 +76,10 @@ export default function SeatSelectionPage({
     ensureSoftHoldHolderId,
     startHoldTimer,
   } = useBookingStore();
-  const [togglingSeat, setTogglingSeat] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const [isContinuing, startContinueTransition] = useTransition();
+  /** Per-seat op generation so stale soft-hold acks cannot roll back newer taps. */
+  const seatOpGenRef = useRef(new Map<string, number>());
 
   const targetPax = paxParam > 0 ? paxParam : passengerCount || 1;
   const holderId = softHoldHolderId || ensureSoftHoldHolderId();
@@ -101,6 +111,22 @@ export default function SeatSelectionPage({
     holdSeat,
     releaseSeat,
   } = useTripSeatsLive(trip?.id ?? null, Boolean(trip), holderId);
+
+  const patchSeatOptimistic = useCallback(
+    (seat: string, action: "hold" | "release") => {
+      if (!trip?.id) return;
+      queryClient.setQueryData<LiveSeatMap>(SEAT_KEYS.map(trip.id), (current) =>
+        current ? applyOptimisticSeatPatch(current, seat, action) : current
+      );
+    },
+    [queryClient, trip?.id]
+  );
+
+  const bumpSeatGen = useCallback((seat: string) => {
+    const next = (seatOpGenRef.current.get(seat) ?? 0) + 1;
+    seatOpGenRef.current.set(seat, next);
+    return next;
+  }, []);
 
   const { data: cities = [] } = useQuery({
     queryKey: ["towns"],
@@ -139,58 +165,85 @@ export default function SeatSelectionPage({
 
   const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
   const canContinue =
-    selectedSeats.length === targetPax &&
-    Boolean(trip) &&
-    !tripDeparted &&
-    !togglingSeat;
+    selectedSeats.length === targetPax && Boolean(trip) && !tripDeparted;
 
   const handleToggleSeat = useCallback(
-    async (seatNumber: string) => {
-      if (!trip || tripDeparted || togglingSeat) return;
+    (seatNumber: string) => {
+      if (!trip || tripDeparted) return;
       const normalized = seatNumber.trim().toUpperCase();
       const selected = useBookingStore.getState().selectedSeats;
       const isSelected = selected.includes(normalized);
+      const gen = bumpSeatGen(normalized);
 
-      setTogglingSeat(normalized);
-      try {
-        if (isSelected) {
-          await releaseSeat(normalized);
-          toggleSeat(normalized);
-          return;
-        }
-
-        const displace = peekSeatToDisplace();
-        if (displace) {
-          await releaseSeat(displace);
-        }
-
-        const result = await holdSeat(normalized);
-        if (!result.ok) {
-          toast.error(result.message ?? "Seat is no longer available");
-          return;
-        }
+      if (isSelected) {
         toggleSeat(normalized);
-        startHoldTimer(15);
-      } finally {
-        setTogglingSeat(null);
+        patchSeatOptimistic(normalized, "release");
+        void releaseSeat(normalized).then((result) => {
+          if (seatOpGenRef.current.get(normalized) !== gen) return;
+          if (!result.ok) {
+            toggleSeat(normalized);
+            patchSeatOptimistic(normalized, "hold");
+            toast.error(result.message ?? "Could not release seat");
+          }
+        });
+        return;
       }
+
+      const displace = peekSeatToDisplace();
+      if (displace) {
+        const displaceGen = bumpSeatGen(displace);
+        patchSeatOptimistic(displace, "release");
+        void releaseSeat(displace).then((result) => {
+          if (seatOpGenRef.current.get(displace) !== displaceGen) return;
+          if (!result.ok) {
+            patchSeatOptimistic(displace, "hold");
+          }
+        });
+      }
+
+      toggleSeat(normalized);
+      patchSeatOptimistic(normalized, "hold");
+      startHoldTimer(15);
+
+      void holdSeat(normalized).then((result) => {
+        if (seatOpGenRef.current.get(normalized) !== gen) return;
+        if (!result.ok) {
+          toggleSeat(normalized);
+          patchSeatOptimistic(normalized, "release");
+          toast.error(result.message ?? "Seat is no longer available");
+        }
+      });
     },
     [
       trip,
       tripDeparted,
-      togglingSeat,
+      bumpSeatGen,
       holdSeat,
       releaseSeat,
       toggleSeat,
       peekSeatToDisplace,
+      patchSeatOptimistic,
       startHoldTimer,
     ]
   );
 
   const handleContinue = () => {
-    if (!canContinue || !trip || tripDeparted) return;
+    if (!canContinue || !trip || tripDeparted || isContinuing) return;
     startHoldTimer(15);
-    router.push(`/${locale}/booking/${trip.id}/passengers`);
+    const board = routeStopId(boardingStopId);
+    const alight = routeStopId(alightingStopId);
+    void prefetchSeatQuote(queryClient, {
+      tripId: trip.id,
+      channel: "online",
+      seats: selectedSeats.map((seatNumber) => ({
+        seatNumber,
+        boardingStopId: board || undefined,
+        alightingStopId: alight || undefined,
+      })),
+    });
+    startContinueTransition(() => {
+      router.push(`/${locale}/booking/${trip.id}/passengers`);
+    });
   };
 
   const backDate = trip ? toISODateString(trip.departureAt) : "";
@@ -344,7 +397,8 @@ export default function SeatSelectionPage({
 
               <Button
                 type="button"
-                disabled={!canContinue}
+                disabled={!canContinue || isContinuing}
+                aria-busy={isContinuing}
                 onClick={handleContinue}
                 className="mt-5 w-full"
               >
@@ -378,7 +432,8 @@ export default function SeatSelectionPage({
           </div>
           <Button
             type="button"
-            disabled={!canContinue}
+            disabled={!canContinue || isContinuing}
+            aria-busy={isContinuing}
             onClick={handleContinue}
             className="min-h-[48px] shrink-0"
           >

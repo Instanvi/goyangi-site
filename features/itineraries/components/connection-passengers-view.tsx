@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -142,6 +142,7 @@ export default function ConnectionPassengersPage() {
   const t = useTranslations("checkout");
   const locale = useLocale();
   const router = useRouter();
+  const [isCheckoutPending, startCheckoutTransition] = useTransition();
   const authUser = useAuthStore((s) => s.user);
 
   const {
@@ -271,7 +272,9 @@ export default function ConnectionPassengersPage() {
       { sameAsContact, notes: "" }
     );
 
-    router.push(`/${locale}/booking/connection/checkout`);
+    startCheckoutTransition(() => {
+      router.push(`/${locale}/booking/connection/checkout`);
+    });
   };
 
   const onInvalid = (formErrors: FieldErrors<FormValues>) => {
@@ -656,7 +659,12 @@ export default function ConnectionPassengersPage() {
             })}
           </section>
 
-          <Button type="submit" className="w-full">
+          <Button
+            type="submit"
+            className="w-full"
+            loading={isCheckoutPending}
+            aria-busy={isCheckoutPending}
+          >
             Continue to payment
           </Button>
         </form>

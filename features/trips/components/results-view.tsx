@@ -32,11 +32,13 @@ import {
 import { useOrganizations } from "@/features/organizations/hooks/use-organizations";
 import {
   prefetchSegmentSearch,
+  prefetchTripDetail,
   useDatePrices,
   usePrefetchAdjacentSearchDays,
   useSegmentSearch,
   useTripConnections,
 } from "@/features/trips/hooks/use-trips";
+import { prefetchTripSeatMap } from "@/features/seats/hooks/use-seats";
 import {
   SORT_LABEL_KEYS,
   SORT_OPTIONS,
@@ -342,6 +344,8 @@ export function ResultsClient({
   }, [filteredTrips, sortedTrips]);
 
   const handleSelectTrip = (trip: OnlineTrip) => {
+    void prefetchTripDetail(queryClient, trip.id);
+    void prefetchTripSeatMap(queryClient, trip.id);
     setSelectedTrip(trip, pax);
     router.push(`/${locale}/booking/${trip.id}/seats?pax=${pax}`);
   };

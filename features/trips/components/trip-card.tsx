@@ -218,7 +218,10 @@ export function TripCard({
             type="button"
             disabled={isSoldOut}
             loading={isSelecting}
-            onClick={() => startSelect(() => onSelect(trip))}
+            onClick={() => {
+              prefetchTrip();
+              startSelect(() => onSelect(trip));
+            }}
             className="min-h-[48px] w-full rounded-[5px] bg-primary-500 px-4 text-sm font-semibold shadow-xs hover:bg-primary-600 sm:w-auto lg:w-full"
           >
             <span>{t("selectTrip")}</span>

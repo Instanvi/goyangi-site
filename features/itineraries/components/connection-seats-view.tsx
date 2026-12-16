@@ -1,12 +1,18 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
+import {
+  applyOptimisticSeatPatch,
+  SEAT_KEYS,
+  useTripSeatsLive,
+} from "@/features/seats/hooks/use-seats";
+import type { LiveSeatMap } from "@/features/seats/types";
 import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { SeatMapSkeleton } from "@/features/seats/components/seat-map-skeleton";
@@ -30,7 +36,9 @@ export default function ConnectionSeatsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paxParam = Number(searchParams.get("pax") || "0");
-  const [togglingSeat, setTogglingSeat] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const [isContinuing, startContinueTransition] = useTransition();
+  const seatOpGenRef = useRef(new Map<string, number>());
 
   const {
     selectedConnection,
@@ -73,50 +81,83 @@ export default function ConnectionSeatsPage() {
 
   const leg1Ready = leg1Seats.length === targetPax;
   const leg2Ready = leg2Seats.length === targetPax;
-  const canContinue = leg1Ready && leg2Ready && !togglingSeat;
+  const canContinue = leg1Ready && leg2Ready;
+
+  const patchSeatOptimistic = useCallback(
+    (seat: string, action: "hold" | "release") => {
+      if (!tripId) return;
+      queryClient.setQueryData<LiveSeatMap>(SEAT_KEYS.map(tripId), (current) =>
+        current ? applyOptimisticSeatPatch(current, seat, action) : current
+      );
+    },
+    [queryClient, tripId]
+  );
+
+  const bumpSeatGen = useCallback((seat: string) => {
+    const next = (seatOpGenRef.current.get(seat) ?? 0) + 1;
+    seatOpGenRef.current.set(seat, next);
+    return next;
+  }, []);
 
   const handleToggleSeat = useCallback(
-    async (seatNumber: string) => {
-      if (!tripId || togglingSeat) return;
+    (seatNumber: string) => {
+      if (!tripId) return;
       const normalized = seatNumber.trim().toUpperCase();
       const current =
         activeConnectionLeg === 1
           ? useBookingStore.getState().leg1Seats
           : useBookingStore.getState().leg2Seats;
       const isSelected = current.includes(normalized);
+      const gen = bumpSeatGen(normalized);
 
-      setTogglingSeat(normalized);
-      try {
-        if (isSelected) {
-          await releaseSeat(normalized);
-          toggleConnectionSeat(activeConnectionLeg, normalized);
-          return;
-        }
-
-        // Displace oldest seat when at capacity (same FIFO as store).
-        if (current.length >= targetPax && current[0]) {
-          await releaseSeat(current[0]);
-        }
-
-        const result = await holdSeat(normalized);
-        if (!result.ok) {
-          toast.error(result.message ?? "Seat is no longer available");
-          return;
-        }
+      if (isSelected) {
         toggleConnectionSeat(activeConnectionLeg, normalized);
-        startHoldTimer(15);
-      } finally {
-        setTogglingSeat(null);
+        patchSeatOptimistic(normalized, "release");
+        void releaseSeat(normalized).then((result) => {
+          if (seatOpGenRef.current.get(normalized) !== gen) return;
+          if (!result.ok) {
+            toggleConnectionSeat(activeConnectionLeg, normalized);
+            patchSeatOptimistic(normalized, "hold");
+            toast.error(result.message ?? "Could not release seat");
+          }
+        });
+        return;
       }
+
+      if (current.length >= targetPax && current[0]) {
+        const displace = current[0];
+        const displaceGen = bumpSeatGen(displace);
+        patchSeatOptimistic(displace, "release");
+        void releaseSeat(displace).then((result) => {
+          if (seatOpGenRef.current.get(displace) !== displaceGen) return;
+          if (!result.ok) {
+            patchSeatOptimistic(displace, "hold");
+          }
+        });
+      }
+
+      toggleConnectionSeat(activeConnectionLeg, normalized);
+      patchSeatOptimistic(normalized, "hold");
+      startHoldTimer(15);
+
+      void holdSeat(normalized).then((result) => {
+        if (seatOpGenRef.current.get(normalized) !== gen) return;
+        if (!result.ok) {
+          toggleConnectionSeat(activeConnectionLeg, normalized);
+          patchSeatOptimistic(normalized, "release");
+          toast.error(result.message ?? "Seat is no longer available");
+        }
+      });
     },
     [
       tripId,
-      togglingSeat,
       activeConnectionLeg,
       targetPax,
+      bumpSeatGen,
       holdSeat,
       releaseSeat,
       toggleConnectionSeat,
+      patchSeatOptimistic,
       startHoldTimer,
     ]
   );
@@ -210,11 +251,14 @@ export default function ConnectionSeatsPage() {
         </div>
         <Button
           type="button"
-          disabled={!canContinue}
+          disabled={!canContinue || isContinuing}
+          aria-busy={isContinuing}
           onClick={() => {
-            if (!canContinue) return;
+            if (!canContinue || isContinuing) return;
             startHoldTimer(15);
-            router.push(`/${locale}/booking/connection/passengers`);
+            startContinueTransition(() => {
+              router.push(`/${locale}/booking/connection/passengers`);
+            });
           }}
         >
           {t("continue")}
