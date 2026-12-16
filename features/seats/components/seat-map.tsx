@@ -4,6 +4,12 @@ import { useMemo, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { SteeringWheel, Check } from "@phosphor-icons/react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { LayoutSeat, OnlineSeatMapResponse } from "@/lib/types";
 import { cn, formatXAF } from "@/lib/utils";
 import type { LiveSeatMap } from "../types";
@@ -168,52 +174,60 @@ export function SeatMap({
             ? t("taken")
             : t("available");
 
+    const tip = showPrice
+      ? `${seat.number} · ${categoryLabel(category)} · ${formatXAF(priceMinor, locale)}`
+      : `${seat.number} · ${categoryLabel(category)}`;
+
     return (
-      <motion.button
-        key={seat.number}
-        type="button"
-        disabled={isBlocked}
-        onClick={() => onToggleSeat(seat.number)}
-        whileTap={
-          prefersReducedMotion || isBlocked ? undefined : { scale: 0.92 }
-        }
-        animate={
-          prefersReducedMotion ? undefined : { scale: isSelected ? 1.05 : 1 }
-        }
-        transition={{ duration: 0.16 }}
-        title={
-          showPrice
-            ? `${seat.number} · ${categoryLabel(category)} · ${formatXAF(priceMinor, locale)}`
-            : `${seat.number} · ${categoryLabel(category)}`
-        }
-        aria-label={t("seatLabel", {
-          number: seat.number,
-          status: statusLabel,
-        })}
-        aria-pressed={isSelected}
-        className="shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
-      >
-        <SeatGlyph
-          className={cn(
-            "transition-colors",
-            isSelected
-              ? "bg-primary-500 text-white shadow-sm [&_span:last-child]:bg-black/25"
-              : isReserved
-                ? "cursor-not-allowed bg-amber-200 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
-                : isLeased
-                  ? "cursor-not-allowed bg-sky-200 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200"
-                  : isOccupied
-                    ? "cursor-not-allowed bg-neutral-300 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-500"
-                    : "bg-sky-500 text-white hover:bg-sky-600 [&_span:last-child]:bg-sky-800/40"
-          )}
-        >
-          {isSelected ? (
-            <Check size={14} weight="bold" aria-hidden="true" />
-          ) : (
-            seat.number
-          )}
-        </SeatGlyph>
-      </motion.button>
+      <Tooltip key={seat.number}>
+        <TooltipTrigger asChild>
+          {/* Wrapper so disabled seats still receive hover for the tooltip */}
+          <span className="inline-flex shrink-0">
+            <motion.button
+              type="button"
+              disabled={isBlocked}
+              onClick={() => onToggleSeat(seat.number)}
+              whileTap={
+                prefersReducedMotion || isBlocked ? undefined : { scale: 0.92 }
+              }
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { scale: isSelected ? 1.05 : 1 }
+              }
+              transition={{ duration: 0.16 }}
+              aria-label={t("seatLabel", {
+                number: seat.number,
+                status: statusLabel,
+              })}
+              aria-pressed={isSelected}
+              className="shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            >
+              <SeatGlyph
+                className={cn(
+                  "transition-colors",
+                  isSelected
+                    ? "bg-primary-500 text-white shadow-sm [&_span:last-child]:bg-black/25"
+                    : isReserved
+                      ? "cursor-not-allowed bg-amber-200 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
+                      : isLeased
+                        ? "cursor-not-allowed bg-sky-200 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200"
+                        : isOccupied
+                          ? "cursor-not-allowed bg-neutral-300 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-500"
+                          : "bg-sky-500 text-white hover:bg-sky-600 [&_span:last-child]:bg-sky-800/40"
+                )}
+              >
+                {isSelected ? (
+                  <Check size={14} weight="bold" aria-hidden="true" />
+                ) : (
+                  seat.number
+                )}
+              </SeatGlyph>
+            </motion.button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top">{tip}</TooltipContent>
+      </Tooltip>
     );
   };
 
@@ -262,6 +276,7 @@ export function SeatMap({
   };
 
   return (
+    <TooltipProvider delayDuration={200}>
     <div>
       {/* Legend — seat categories first, then occupancy status */}
       <div className="mb-5 space-y-3 text-xs">
@@ -405,5 +420,6 @@ export function SeatMap({
         </div>
       </div>
     </div>
+    </TooltipProvider>
   );
 }

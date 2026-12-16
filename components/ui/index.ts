@@ -72,3 +72,9 @@ export {
   CommandShortcut,
   CommandSeparator,
 } from "./command";
+export {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "./tooltip";
