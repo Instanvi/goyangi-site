@@ -12,7 +12,7 @@ import type {
 } from "@/lib/types";
 import { addDaysISO, getTodayISO } from "@/lib/utils";
 
-export const DEFAULT_ONLINE_TICKET_FEE_MINOR = 300;
+export const DEFAULT_ONLINE_TICKET_FEE_MINOR = 0;
 
 export const CITIES: City[] = [
   {
@@ -551,8 +551,8 @@ export function getInitialDemoBookings(): OnlineBookingDetail[] {
   const tomorrow = addDaysISO(getTodayISO(), 1);
   const sampleTrip = generateTripsForRoute("douala", "yaounde", tomorrow)[0];
   const now = new Date().toISOString();
-  const serviceFeeMinor = DEFAULT_ONLINE_TICKET_FEE_MINOR * 2;
-  const totalMinor = sampleTrip.priceMinor * 2 + serviceFeeMinor;
+  const serviceFeeMinor = 0;
+  const totalMinor = sampleTrip.priceMinor * 2;
 
   return [
     {

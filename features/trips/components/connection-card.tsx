@@ -78,11 +78,13 @@ export function ConnectionCard({ connection, onSelect }: ConnectionCardProps) {
             <div className="text-lg font-bold tabular-nums text-foreground">
               {formatXAF(connection.grandTotalMinor)}
             </div>
-            <div className="text-[11px] text-muted-foreground">
-              {t("connectionFeeNote", {
-                fee: formatXAF(connection.serviceFeeMinor),
-              })}
-            </div>
+            {connection.serviceFeeMinor > 0 ? (
+              <div className="text-[11px] text-muted-foreground">
+                {t("connectionFeeNote", {
+                  fee: formatXAF(connection.serviceFeeMinor),
+                })}
+              </div>
+            ) : null}
           </div>
           <Button
             type="button"

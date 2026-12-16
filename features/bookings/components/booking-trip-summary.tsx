@@ -113,14 +113,16 @@ export function BookingTripSummary({
             </span>
           </div>
         ))}
-        <div className="flex justify-between">
-          <span className="text-neutral-600 dark:text-neutral-400">
-            {t("serviceFee")}
-          </span>
-          <span className="tabular-nums font-medium text-foreground">
-            {formatXAF(serviceFeeMinor, locale)}
-          </span>
-        </div>
+        {serviceFeeMinor > 0 ? (
+          <div className="flex justify-between">
+            <span className="text-neutral-600 dark:text-neutral-400">
+              {t("serviceFee")}
+            </span>
+            <span className="tabular-nums font-medium text-foreground">
+              {formatXAF(serviceFeeMinor, locale)}
+            </span>
+          </div>
+        ) : null}
         {discountMinor > 0 ? (
           <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
             <span>

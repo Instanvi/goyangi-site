@@ -258,9 +258,11 @@ export default function TicketPage() {
                 <div className="tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                   {formatXAF(booking.totalMinor, locale)}
                 </div>
-                <div className="tabular-nums text-[11px] text-muted-foreground">
-                  Incl. {formatXAF(booking.serviceFeeMinor, locale)} service fee
-                </div>
+                {booking.serviceFeeMinor > 0 ? (
+                  <div className="tabular-nums text-[11px] text-muted-foreground">
+                    Incl. {formatXAF(booking.serviceFeeMinor, locale)} service fee
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

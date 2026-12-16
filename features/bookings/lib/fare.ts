@@ -2,7 +2,8 @@ import type { TripTicketCategory } from "@/lib/types";
 import type { PassengerDraft } from "@/features/bookings/store";
 import type { PricingAppliedRule, PricingQuoteResult } from "@/features/pricing/types";
 
-export const SERVICE_FEE_PER_PAX_MINOR = 300;
+/** Platform is billed by operators — do not add a passenger booking fee. */
+export const SERVICE_FEE_PER_PAX_MINOR = 0;
 
 /** Local estimate when the quote API is unavailable (ticket category only). */
 export function computeBookingFare(opts: {
