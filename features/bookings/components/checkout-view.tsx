@@ -279,7 +279,7 @@ export default function CheckoutPage({
     setPaymentPhoneError(null);
 
     if (checkoutMode === "book" && isMobileMoney) {
-      const payerPhone = (data.paymentPhone || customer.phone || "").trim();
+      const payerPhone = (data.paymentPhone || "").trim();
       if (!isValidCameroonPhone(payerPhone)) {
         const message = `Enter a valid ${
           paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"
@@ -344,8 +344,9 @@ export default function CheckoutPage({
           ? `${window.location.origin}/${locale}/booking/${selectedTrip.id}/ticket`
           : undefined;
 
+      // MoMo must use the payer field only — never silently substitute contact.
       const paymentPhone = isMobileMoney
-        ? normalizePhone(data.paymentPhone || customer.phone || "")
+        ? normalizePhone((data.paymentPhone || "").trim())
         : undefined;
 
       const payment = {
