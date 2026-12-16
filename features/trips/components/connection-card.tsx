@@ -66,7 +66,7 @@ export function ConnectionCard({ connection, onSelect }: ConnectionCardProps) {
               {formatDuration(connection.totalDurationMinutes)}
             </span>
             {connection.crossOperator ? (
-              <span className="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
+              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800">
                 {t("connectionCrossOperator")}
               </span>
             ) : null}
