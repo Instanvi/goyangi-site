@@ -1,5 +1,16 @@
 import { getTranslations } from "next-intl/server";
-import { WhatsappLogo, Phone, EnvelopeSimple } from "@phosphor-icons/react/dist/ssr";
+import {
+  WhatsappLogo,
+  Phone,
+  EnvelopeSimple,
+  Headset,
+  MagnifyingGlass,
+  CreditCard,
+  Ticket,
+  ArrowsClockwise,
+  Question,
+  ChatCircleDots,
+} from "@phosphor-icons/react/dist/ssr";
 import { Accordion } from "@/components/ui/faq-accordion";
 
 export default async function HelpPage() {
@@ -81,100 +92,124 @@ export default async function HelpPage() {
     },
   ];
 
+  const faqSections = [
+    {
+      title: "Booking & Search",
+      icon: MagnifyingGlass,
+      items: bookingFaqs,
+    },
+    {
+      title: "Payment & Fees",
+      icon: CreditCard,
+      items: paymentFaqs,
+    },
+    {
+      title: "Tickets & Boarding",
+      icon: Ticket,
+      items: ticketFaqs,
+    },
+    {
+      title: "Changes & Cancellations",
+      icon: ArrowsClockwise,
+      items: changesFaqs,
+    },
+  ] as const;
+
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-5xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="text-center">
-        <h1 className="font-heading text-3xl font-extrabold text-foreground sm:text-4xl">
+        <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">
+          <Headset size={22} weight="duotone" aria-hidden="true" />
+        </div>
+        <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
           {t("title")}
         </h1>
-        <p className="mt-2 text-base text-muted-foreground sm:text-lg">
+        <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted-foreground">
           {t("subtitle")}
         </p>
       </div>
 
       {/* Quick Contact Banner */}
-      <section className="mt-8 rounded-2xl border border-primary-200 bg-primary-50/70 p-6 dark:border-primary-900/30 dark:bg-primary-950/40">
-        <div className="text-center">
-          <h2 className="font-heading text-xl font-bold text-foreground">
-            {t("contactTitle")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t("contactSubtitle")}</p>
-
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <a
-              href="https://wa.me/237670000111"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] items-center gap-2.5 rounded-xl bg-[#16A34A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#15803D] hover:shadow-md"
-            >
-              <WhatsappLogo size={20} weight="fill" />
-              <span>WhatsApp Support</span>
-            </a>
-            <a
-              href="tel:+237699000222"
-              className="inline-flex min-h-[48px] items-center gap-2.5 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:border-primary-300 hover:shadow-md"
-            >
-              <Phone size={20} weight="duotone" className="text-primary-500" />
-              <span>+237 699 000 222</span>
-            </a>
-            <a
-              href="mailto:support@goyanki.cm"
-              className="inline-flex min-h-[48px] items-center gap-2.5 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:border-primary-300 hover:shadow-md"
-            >
-              <EnvelopeSimple size={20} weight="duotone" className="text-primary-500" />
-              <span>support@goyanki.cm</span>
-            </a>
+      <section className="mt-6 rounded-[5px] border border-primary-200 bg-primary-50/70 p-4 sm:p-5 dark:border-primary-900/30 dark:bg-primary-950/40">
+        <div className="flex flex-col items-center gap-1 text-center sm:flex-row sm:items-start sm:gap-3 sm:text-left">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm dark:bg-card">
+            <ChatCircleDots size={18} weight="duotone" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold text-foreground sm:text-[15px]">
+              {t("contactTitle")}
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-[13px]">
+              {t("contactSubtitle")}
+            </p>
           </div>
+        </div>
+
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+          <a
+            href="https://wa.me/237670000111"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] bg-[#16A34A] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[#15803D]"
+          >
+            <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+            <span>WhatsApp Support</span>
+          </a>
+          <a
+            href="tel:+237699000222"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] border border-border bg-card px-4 py-2.5 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:border-primary-300"
+          >
+            <Phone size={18} weight="duotone" className="text-primary-500" aria-hidden="true" />
+            <span>+237 699 000 222</span>
+          </a>
+          <a
+            href="mailto:support@goyanki.cm"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] border border-border bg-card px-4 py-2.5 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:border-primary-300"
+          >
+            <EnvelopeSimple size={18} weight="duotone" className="text-primary-500" aria-hidden="true" />
+            <span>support@goyanki.cm</span>
+          </a>
         </div>
       </section>
 
       {/* FAQ Sections */}
-      <div className="mt-12 space-y-12">
-        <section>
-          <h2 className="mb-4 font-heading text-2xl font-bold text-foreground">
-            Booking & Search
-          </h2>
-          <Accordion items={bookingFaqs} />
-        </section>
-
-        <section>
-          <h2 className="mb-4 font-heading text-2xl font-bold text-foreground">
-            Payment & Fees
-          </h2>
-          <Accordion items={paymentFaqs} />
-        </section>
-
-        <section>
-          <h2 className="mb-4 font-heading text-2xl font-bold text-foreground">
-            Tickets & Boarding
-          </h2>
-          <Accordion items={ticketFaqs} />
-        </section>
-
-        <section>
-          <h2 className="mb-4 font-heading text-2xl font-bold text-foreground">
-            Changes & Cancellations
-          </h2>
-          <Accordion items={changesFaqs} />
-        </section>
+      <div className="mt-8 space-y-8">
+        {faqSections.map((section) => {
+          const Icon = section.icon;
+          return (
+            <section key={section.title}>
+              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                <span className="flex size-7 items-center justify-center rounded-md bg-muted text-primary-600 dark:text-primary-400">
+                  <Icon size={15} weight="duotone" aria-hidden="true" />
+                </span>
+                {section.title}
+              </h2>
+              <Accordion items={section.items} />
+            </section>
+          );
+        })}
       </div>
 
       {/* Bottom CTA */}
-      <div className="mt-12 rounded-2xl border border-border bg-muted/30 p-8 text-center">
-        <h3 className="font-heading text-xl font-bold text-foreground">
+      <div className="mt-10 rounded-[5px] border border-border bg-muted/30 p-5 text-center sm:p-6">
+        <div className="mx-auto mb-2 flex size-9 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">
+          <Question size={18} weight="duotone" aria-hidden="true" />
+        </div>
+        <h3 className="text-sm font-semibold text-foreground sm:text-[15px]">
           Still have questions?
         </h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Our customer support team is available 7 days a week to help you with any booking or travel questions.
+        <p className="mx-auto mt-1.5 max-w-md text-xs text-muted-foreground sm:text-[13px]">
+          Our customer support team is available 7 days a week to help you with
+          any booking or travel questions.
         </p>
         <a
           href="https://wa.me/237670000111"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-500 px-6 py-3 font-semibold text-white shadow-sm transition-all hover:bg-primary-600 hover:shadow-md"
+          className="mt-4 inline-flex items-center gap-2 rounded-[5px] bg-primary-500 px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-primary-600"
         >
-          <WhatsappLogo size={20} weight="fill" />
+          <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
           <span>Chat with us on WhatsApp</span>
         </a>
       </div>
