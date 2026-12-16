@@ -14,6 +14,8 @@ interface BookingTripSummaryProps {
   subtotalMinor: number;
   serviceFeeMinor: number;
   totalMinor: number;
+  discountMinor?: number;
+  promoCode?: string | null;
   appliedRules?: PricingAppliedRule[];
   passengers?: PassengerDraft[];
   editPassengersHref?: string;
@@ -26,6 +28,8 @@ export function BookingTripSummary({
   subtotalMinor,
   serviceFeeMinor,
   totalMinor,
+  discountMinor = 0,
+  promoCode,
   appliedRules = [],
   passengers,
   editPassengersHref,
@@ -117,6 +121,17 @@ export function BookingTripSummary({
             {formatXAF(serviceFeeMinor, locale)}
           </span>
         </div>
+        {discountMinor > 0 ? (
+          <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+            <span>
+              {t("promoDiscount")}
+              {promoCode ? ` (${promoCode})` : ""}
+            </span>
+            <span className="tabular-nums font-medium">
+              −{formatXAF(discountMinor, locale)}
+            </span>
+          </div>
+        ) : null}
         <div className="flex justify-between border-t border-border pt-4 text-base font-medium">
           <span>{t("totalToPay")}</span>
           <span className="tabular-nums text-primary-600 dark:text-primary-400">

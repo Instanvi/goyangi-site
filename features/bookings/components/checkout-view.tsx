@@ -29,7 +29,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createOnlineBooking } from "@/features/bookings/api/bookings.service";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
+import { getAccountPromocodes } from "@/lib/api/auth";
 import { useBookingStore } from "@/store/booking";
+import { useAuthStore } from "@/store/auth";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { BookingTripSummary } from "@/features/bookings/components/booking-trip-summary";
 import {
@@ -118,6 +120,8 @@ export default function CheckoutPage({
 
   const seatsToUse = selectedSeats;
   const hydrated = useBookingStoreHydrated();
+  const authUser = useAuthStore((s) => s.user);
+  const openAuthModal = useAuthStore((s) => s.openAuthModal);
   const [holdExpired, setHoldExpired] = useState(false);
   const holdStartedRef = useRef(false);
   const tripFetchRef = useRef<string | null>(null);
@@ -125,11 +129,19 @@ export default function CheckoutPage({
   const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(
     null
   );
+  const [selectedPromoCode, setSelectedPromoCode] = useState<string>("");
 
   const { data: seatMapData } = useQuery({
     queryKey: ["trip-seats-checkout", tripId],
     queryFn: () => getTripSeats(tripId),
     enabled: Boolean(tripId),
+    staleTime: 60_000,
+  });
+
+  const { data: accountPromos = [] } = useQuery({
+    queryKey: ["account-promocodes", authUser?.id],
+    queryFn: getAccountPromocodes,
+    enabled: Boolean(authUser?.id),
     staleTime: 60_000,
   });
 
@@ -240,6 +252,10 @@ export default function CheckoutPage({
       quote: quoteQuery.data,
       fallback: fallbackFare,
     });
+
+  const selectedPromo = accountPromos.find((p) => p.code === selectedPromoCode);
+  const discountMinor = selectedPromo?.discountMinor ?? 0;
+  const payableMinor = Math.max(0, totalMinor - discountMinor);
 
   const isMobileMoney = paymentMethod === "mobile_money";
   const isCard = paymentMethod === "card";
@@ -354,6 +370,7 @@ export default function CheckoutPage({
         softHoldHolderId:
           softHoldHolderId ?? ensureSoftHoldHolderId(),
         notes: bookingNotes?.trim() || undefined,
+        ...(selectedPromoCode ? { promoCode: selectedPromoCode } : {}),
       });
 
       if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
@@ -550,6 +567,79 @@ export default function CheckoutPage({
               </ul>
             </section>
 
+            <section className="space-y-3 border-b border-border pb-10">
+              <div>
+                <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">
+                  {t("promoTitle")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t("promoHint")}
+                </p>
+              </div>
+              {authUser?.id ? (
+                accountPromos.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <label className="flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2.5 text-sm">
+                      <input
+                        type="radio"
+                        name="promoCode"
+                        checked={!selectedPromoCode}
+                        onChange={() => setSelectedPromoCode("")}
+                        className="accent-primary-500"
+                      />
+                      <span>{t("promoNone")}</span>
+                    </label>
+                    {accountPromos.map((p) => (
+                      <label
+                        key={p.assignmentId}
+                        className={cn(
+                          "flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors",
+                          selectedPromoCode === p.code
+                            ? "border-primary-500 bg-primary-500/5"
+                            : "border-border"
+                        )}
+                      >
+                        <span className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            name="promoCode"
+                            checked={selectedPromoCode === p.code}
+                            onChange={() => setSelectedPromoCode(p.code)}
+                            className="accent-primary-500"
+                          />
+                          <span>
+                            <span className="font-medium tracking-wide">
+                              {p.code}
+                            </span>
+                            {p.label ? (
+                              <span className="ml-2 text-muted-foreground">
+                                {p.label}
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                        <span className="tabular-nums font-medium text-emerald-700 dark:text-emerald-400">
+                          −{formatXAF(p.discountMinor, locale)}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {t("promoNone")}
+                  </p>
+                )
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openAuthModal()}
+                  className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+                >
+                  {t("promoSignIn")}
+                </button>
+              )}
+            </section>
+
             <section className="space-y-5">
               <div>
                 <h2 className="font-heading text-base font-semibold text-foreground sm:text-xl">
@@ -699,7 +789,7 @@ export default function CheckoutPage({
                           Enter your Visa or Mastercard details. You may be
                           redirected to complete 3-D Secure for{" "}
                           <span className="font-medium text-foreground">
-                            {formatXAF(totalMinor, locale)}
+                            {formatXAF(payableMinor, locale)}
                           </span>
                           .
                         </span>
@@ -796,7 +886,9 @@ export default function CheckoutPage({
                 seats={seatsToUse}
                 subtotalMinor={subtotalMinor}
                 serviceFeeMinor={serviceFeeMinor}
-                totalMinor={totalMinor}
+                totalMinor={payableMinor}
+                discountMinor={discountMinor}
+                promoCode={selectedPromoCode || null}
                 appliedRules={appliedRules}
                 passengers={passengersDraft}
                 editPassengersHref={passengersHref}
@@ -818,10 +910,10 @@ export default function CheckoutPage({
                           ? t("processing")
                           : checkoutMode === "book"
                             ? t("payNow", {
-                                amount: formatXAF(totalMinor, locale),
+                                amount: formatXAF(payableMinor, locale),
                               })
                             : t("holdNow", {
-                                amount: formatXAF(totalMinor, locale),
+                                amount: formatXAF(payableMinor, locale),
                               })}
                       </span>
                     </Button>
@@ -883,7 +975,7 @@ export default function CheckoutPage({
                   {seatsToUse.length === 1 ? "seat" : "seats"} · incl. fee
                 </div>
                 <div className="tabular-nums font-heading text-lg font-medium text-foreground">
-                  {formatXAF(totalMinor, locale)}
+                  {formatXAF(payableMinor, locale)}
                 </div>
               </div>
               <Button
@@ -900,9 +992,9 @@ export default function CheckoutPage({
                   {submitting
                     ? t("processing")
                     : checkoutMode === "book"
-                      ? t("payNow", { amount: formatXAF(totalMinor, locale) })
+                      ? t("payNow", { amount: formatXAF(payableMinor, locale) })
                       : t("holdNow", {
-                          amount: formatXAF(totalMinor, locale),
+                          amount: formatXAF(payableMinor, locale),
                         })}
                 </span>
               </Button>

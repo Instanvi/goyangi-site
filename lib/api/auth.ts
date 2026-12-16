@@ -2,6 +2,7 @@ import { authApi, coreApi, extractApiErrorMessage } from "@/lib/client-api";
 import type {
   AccountBookingItem,
   AccountPaymentItem,
+  AccountPromoItem,
   AccountTicketItem,
   AccountUser,
   ApiSuccessResponse,
@@ -168,6 +169,14 @@ export async function getAccountPayments(): Promise<AccountPaymentItem[]> {
   const { data } =
     await coreApi.get<ApiSuccessResponse<AccountPaymentItem[]>>(
       "/account/payments"
+    );
+  return data.data ?? [];
+}
+
+export async function getAccountPromocodes(): Promise<AccountPromoItem[]> {
+  const { data } =
+    await coreApi.get<ApiSuccessResponse<AccountPromoItem[]>>(
+      "/account/promocodes"
     );
   return data.data ?? [];
 }

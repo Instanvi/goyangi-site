@@ -10,6 +10,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, CreditCard } from "@phosphor-icons/react";
 import Image from "next/image";
+import { useQuery } from "@tanstack/react-query";
 import { useCreateItinerary } from "@/features/itineraries/hooks/use-itineraries";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
@@ -24,8 +25,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { getAccountPromocodes } from "@/lib/api/auth";
 import type { PassengerDraft } from "@/store/booking";
 import { useBookingStore } from "@/store/booking";
+import { useAuthStore } from "@/store/auth";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
 import type {
   IdDocType,
@@ -101,9 +104,19 @@ export default function ConnectionCheckoutPage() {
   } = useBookingStore();
 
   const hydrated = useBookingStoreHydrated();
+  const authUser = useAuthStore((s) => s.user);
+  const openAuthModal = useAuthStore((s) => s.openAuthModal);
   const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(
     null
   );
+  const [selectedPromoCode, setSelectedPromoCode] = useState("");
+
+  const { data: accountPromos = [] } = useQuery({
+    queryKey: ["account-promocodes", authUser?.id],
+    queryFn: getAccountPromocodes,
+    enabled: Boolean(authUser?.id),
+    staleTime: 60_000,
+  });
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
@@ -150,6 +163,12 @@ export default function ConnectionCheckoutPage() {
   const [leg1, leg2] = selectedConnection.legs;
   const isMobileMoney = paymentMethod === "mobile_money";
   const isCard = paymentMethod === "card";
+  const selectedPromo = accountPromos.find((p) => p.code === selectedPromoCode);
+  const discountMinor = selectedPromo?.discountMinor ?? 0;
+  const payableMinor = Math.max(
+    0,
+    selectedConnection.grandTotalMinor - discountMinor
+  );
 
   const paymentOptions: {
     key: string;
@@ -288,6 +307,7 @@ export default function ConnectionCheckoutPage() {
               },
             }
           : {}),
+        ...(selectedPromoCode ? { promoCode: selectedPromoCode } : {}),
       });
 
       if (checkoutMode === "book" && !response.payment && !response.checkoutUrl) {
@@ -345,8 +365,12 @@ export default function ConnectionCheckoutPage() {
         Checkout
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        {leg1?.origin} → {leg2?.destination} ·{" "}
-        {formatXAF(selectedConnection.grandTotalMinor)}
+        {leg1?.origin} → {leg2?.destination} · {formatXAF(payableMinor, locale)}
+        {discountMinor > 0 ? (
+          <span className="ml-1 text-emerald-700 dark:text-emerald-400">
+            (−{formatXAF(discountMinor, locale)})
+          </span>
+        ) : null}
       </p>
 
       <Form {...form}>
@@ -402,6 +426,66 @@ export default function ConnectionCheckoutPage() {
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div className="space-y-2 border-t border-border pt-4">
+            <h2 className="text-sm font-semibold text-foreground">
+              {t("promoTitle")}
+            </h2>
+            <p className="text-xs text-muted-foreground">{t("promoHint")}</p>
+            {authUser?.id ? (
+              accountPromos.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                    <input
+                      type="radio"
+                      name="promoCode"
+                      checked={!selectedPromoCode}
+                      onChange={() => setSelectedPromoCode("")}
+                      className="accent-primary-500"
+                    />
+                    {t("promoNone")}
+                  </label>
+                  {accountPromos.map((p) => (
+                    <label
+                      key={p.assignmentId}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm",
+                        selectedPromoCode === p.code
+                          ? "border-primary-500 bg-primary-500/5"
+                          : "border-border"
+                      )}
+                    >
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="promoCode"
+                          checked={selectedPromoCode === p.code}
+                          onChange={() => setSelectedPromoCode(p.code)}
+                          className="accent-primary-500"
+                        />
+                        <span className="font-medium tracking-wide">
+                          {p.code}
+                        </span>
+                      </span>
+                      <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
+                        −{formatXAF(p.discountMinor, locale)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("promoNone")}</p>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal()}
+                className="text-sm font-medium text-primary-600 hover:underline"
+              >
+                {t("promoSignIn")}
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 rounded-xl border border-border p-1">
@@ -628,10 +712,10 @@ export default function ConnectionCheckoutPage() {
           >
             {checkoutMode === "book"
               ? t("payNow", {
-                  amount: formatXAF(selectedConnection.grandTotalMinor),
+                  amount: formatXAF(payableMinor, locale),
                 })
               : t("holdNow", {
-                  amount: formatXAF(selectedConnection.grandTotalMinor),
+                  amount: formatXAF(payableMinor, locale),
                 })}
           </Button>
         </form>

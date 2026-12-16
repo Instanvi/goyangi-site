@@ -291,7 +291,19 @@ export interface CreateOnlineBookingInput {
   idempotencyKey?: string;
   /** Browser session id from `/live` seat soft-holds */
   softHoldHolderId?: string;
+  /** Admin-assigned promocode for the signed-in account */
+  promoCode?: string;
   notes?: string;
+}
+
+export interface AccountPromoItem {
+  assignmentId: string;
+  code: string;
+  label: string | null;
+  discountMinor: number;
+  currency: string;
+  expiresAt: string | null;
+  redeemedAt: string | null;
 }
 
 export interface UpdateOnlinePendingBookingInput {

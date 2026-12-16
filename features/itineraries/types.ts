@@ -30,6 +30,8 @@ export interface CreateItineraryInput {
   customer: OnlineCustomerInput;
   legs: CreateItineraryLegInput[];
   payment?: OnlinePaymentInput;
+  /** Admin-assigned promocode for the signed-in account */
+  promoCode?: string;
 }
 
 export interface ItineraryTicket {

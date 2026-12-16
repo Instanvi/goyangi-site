@@ -166,17 +166,25 @@ export function useTripSeatsLive(
 
     async function connect() {
       try {
-        const mod = (await Function(
-          'return import("socket.io-client")'
-        )()) as { io?: (url: string, opts?: object) => LiveSocket };
-        if (cancelled || typeof mod.io !== "function") return;
+        // Real dynamic import so the bundler includes socket.io-client.
+        // (A Function("return import(...)") trampoline often fails in prod.)
+        const mod = await import("socket.io-client");
+        const io = mod.io;
+        if (cancelled || typeof io !== "function") return;
 
         const base = CORE_URL.replace(/\/+$/, "");
-        const socket = mod.io(`${base}/live`, {
-          transports: ["websocket"],
+        const socket = io(`${base}/live`, {
+          transports: ["websocket", "polling"],
           autoConnect: true,
           reconnection: true,
-        });
+          reconnectionAttempts: 8,
+          path: "/socket.io",
+        }) as unknown as LiveSocket;
+
+        if (cancelled) {
+          socket.disconnect();
+          return;
+        }
 
         socketRef.current = socket;
 
@@ -213,7 +221,8 @@ export function useTripSeatsLive(
         socket.on("seat.updated", onSeatEvent);
         socket.on("lease.granted", onSeatEvent);
         socket.on("lease.released", onSeatEvent);
-      } catch {
+      } catch (err) {
+        console.error("[live] failed to connect socket.io", err);
         setLiveConnected(false);
       }
     }

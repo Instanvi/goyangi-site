@@ -1,9 +1,11 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import { useTripSeatsLive } from "@/features/seats/hooks/use-seats";
 import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
@@ -28,6 +30,7 @@ export default function ConnectionSeatsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paxParam = Number(searchParams.get("pax") || "0");
+  const [togglingSeat, setTogglingSeat] = useState<string | null>(null);
 
   const {
     selectedConnection,
@@ -35,15 +38,19 @@ export default function ConnectionSeatsPage() {
     leg1Seats,
     leg2Seats,
     passengerCount,
+    softHoldHolderId,
     setActiveConnectionLeg,
     toggleConnectionSeat,
     setPassengerCount,
+    ensureSoftHoldHolderId,
     startHoldTimer,
   } = useBookingStore();
 
   if (paxParam > 0 && paxParam !== passengerCount) {
     setPassengerCount(paxParam);
   }
+
+  const holderId = softHoldHolderId || ensureSoftHoldHolderId();
 
   const leg =
     selectedConnection?.legs.find((l) => l.legSequence === activeConnectionLeg) ??
@@ -52,10 +59,13 @@ export default function ConnectionSeatsPage() {
   const selectedSeats = activeConnectionLeg === 1 ? leg1Seats : leg2Seats;
   const targetPax = paxParam > 0 ? paxParam : passengerCount || 1;
 
-  const { data: seatMap, isLoading, liveConnected } = useTripSeatsLive(
-    tripId,
-    Boolean(tripId)
-  );
+  const {
+    data: seatMap,
+    isLoading,
+    liveConnected,
+    holdSeat,
+    releaseSeat,
+  } = useTripSeatsLive(tripId, Boolean(tripId), holderId);
 
   if (!selectedConnection || !leg) {
     redirect(`/${locale}/search`);
@@ -63,7 +73,53 @@ export default function ConnectionSeatsPage() {
 
   const leg1Ready = leg1Seats.length === targetPax;
   const leg2Ready = leg2Seats.length === targetPax;
-  const canContinue = leg1Ready && leg2Ready;
+  const canContinue = leg1Ready && leg2Ready && !togglingSeat;
+
+  const handleToggleSeat = useCallback(
+    async (seatNumber: string) => {
+      if (!tripId || togglingSeat) return;
+      const normalized = seatNumber.trim().toUpperCase();
+      const current =
+        activeConnectionLeg === 1
+          ? useBookingStore.getState().leg1Seats
+          : useBookingStore.getState().leg2Seats;
+      const isSelected = current.includes(normalized);
+
+      setTogglingSeat(normalized);
+      try {
+        if (isSelected) {
+          await releaseSeat(normalized);
+          toggleConnectionSeat(activeConnectionLeg, normalized);
+          return;
+        }
+
+        // Displace oldest seat when at capacity (same FIFO as store).
+        if (current.length >= targetPax && current[0]) {
+          await releaseSeat(current[0]);
+        }
+
+        const result = await holdSeat(normalized);
+        if (!result.ok) {
+          toast.error(result.message ?? "Seat is no longer available");
+          return;
+        }
+        toggleConnectionSeat(activeConnectionLeg, normalized);
+        startHoldTimer(15);
+      } finally {
+        setTogglingSeat(null);
+      }
+    },
+    [
+      tripId,
+      togglingSeat,
+      activeConnectionLeg,
+      targetPax,
+      holdSeat,
+      releaseSeat,
+      toggleConnectionSeat,
+      startHoldTimer,
+    ]
+  );
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-8">
@@ -131,9 +187,7 @@ export default function ConnectionSeatsPage() {
           <SeatMap
             seatMap={seatMap}
             selectedSeats={selectedSeats}
-            onToggleSeat={(seat: string) =>
-              toggleConnectionSeat(activeConnectionLeg, seat)
-            }
+            onToggleSeat={handleToggleSeat}
             liveConnected={liveConnected}
           />
         )}
