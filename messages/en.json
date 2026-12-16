@@ -156,7 +156,9 @@
     "stationClosed": "Closed",
     "stationInactive": "Inactive",
     "stationOnline": "Online",
-    "stationOffline": "Offline"
+    "stationOffline": "Offline",
+    "reserveOnlyBadge": "Reserve only",
+    "selectReserveTrip": "Reserve seats"
   },
   "seats": {
     "title": "Select your seats",
@@ -180,6 +182,7 @@
     "modeHold": "Hold seats",
     "modeHintPay": "Pay with MoMo, Orange Money, or card at checkout.",
     "modeHintHold": "Seats are held for 15 minutes while you complete payment.",
+    "reserveOnlyBanner": "Origin station is offline or closed. You can reserve seats now; payment happens when the station is back online.",
     "selectMore": "Select {remaining} more seat(s)",
     "seatLabel": "Seat {number}, {status}",
     "pricePerSeat": "{price} / seat",
@@ -199,6 +202,12 @@
     "holdExpiredDesc": "Your 15-minute seat hold has ended. Re-select your seats to continue.",
     "reserveNotice": "Seats are held for 15 minutes while you complete payment.",
     "payToConfirm": "Payment is required to confirm your seats. Soft-holds last 15 minutes while you pay.",
+    "checkoutSubtitlePay": "Review your trip and travelers, then choose how to pay.",
+    "checkoutSubtitleReserve": "Origin station is offline — hold seats now and pay when the station is back.",
+    "reserveOnlyNotice": "This departure’s origin station is offline or closed. You can reserve seats without paying; confirm and pay at the station or when systems are back online.",
+    "reserveSuccess": "Seats held. Pay when the origin station is back online.",
+    "processingHold": "Holding seats…",
+    "trustReserve": "Held until the station confirms payment",
     "holdExpiredCta": "Back to seat map",
     "tripDeparted": "This bus has already departed. Choose a later trip before paying.",
     "findAnotherTrip": "Find another trip",
@@ -242,6 +251,8 @@
   "ticket": {
     "successTitle": "Booking confirmed!",
     "successSubtitle": "Your seats are locked in. Show this QR code at the boarding station.",
+    "holdTitle": "Seats held",
+    "holdSubtitle": "Your reservation is pending. Pay when the origin station is back online, or confirm at the counter.",
     "bookingCode": "Booking code",
     "passenger": "Passenger",
     "seats": "Seats",

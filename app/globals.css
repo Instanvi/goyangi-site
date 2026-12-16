@@ -236,6 +236,15 @@
   }
 }
 
+@keyframes hero-bus-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(2.5%);
+  }
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;

@@ -397,6 +397,9 @@ interface OnlineSearchItem {
   status?: string;
   busClass?: string;
   amenities?: string[];
+  originLocationId?: string;
+  originOperatingStatus?: "active" | "closed" | "inactive";
+  originConnectivity?: "online" | "offline" | "unknown";
 }
 
 function mapSearchStop(
@@ -453,6 +456,9 @@ function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
     amenities,
     stops: [boarding, alighting],
     intermediateStopsCount: item.intermediateStopsCount ?? 0,
+    originLocationId: item.originLocationId,
+    originOperatingStatus: item.originOperatingStatus,
+    originConnectivity: item.originConnectivity,
   };
 }
 

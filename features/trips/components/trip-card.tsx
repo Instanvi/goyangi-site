@@ -25,6 +25,8 @@ import {
   busClassBadgeClass,
   formatCatalogCode,
 } from "@/features/trips/constants";
+import { StationStatusBadge } from "@/features/trips/components/station-status-badge";
+import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
 import { prefetchTripDetail } from "@/features/trips/hooks/use-trips";
 import type { OnlineTrip } from "@/lib/types";
 import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
@@ -60,6 +62,10 @@ export function TripCard({
 
   const isLowSeats = trip.seatsAvailable > 0 && trip.seatsAvailable <= 5;
   const isSoldOut = trip.seatsAvailable === 0;
+  const reserveOnly = isReserveOnlyOrigin({
+    operatingStatus: trip.originOperatingStatus,
+    connectivity: trip.originConnectivity,
+  });
 
   const shortName =
     trip.organizationShortName ||
@@ -121,6 +127,11 @@ export function TripCard({
                 {t("fastestBadge")}
               </span>
             )}
+            {reserveOnly ? (
+              <span className="rounded-md bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white">
+                {t("reserveOnlyBadge")}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -224,7 +235,7 @@ export function TripCard({
             }}
             className="min-h-[48px] w-full rounded-[5px] bg-primary-500 px-4 text-sm font-semibold shadow-xs hover:bg-primary-600 sm:w-auto lg:w-full"
           >
-            <span>{t("selectTrip")}</span>
+            <span>{reserveOnly ? t("selectReserveTrip") : t("selectTrip")}</span>
             {!isSelecting && (
               <ArrowRight size={15} weight="bold" aria-hidden="true" />
             )}
@@ -241,6 +252,18 @@ export function TripCard({
               {trip.originName} → {trip.destinationName}
             </span>
           </span>
+          {(trip.originOperatingStatus || trip.originConnectivity) && (
+            <StationStatusBadge
+              operatingStatus={trip.originOperatingStatus}
+              connectivity={trip.originConnectivity}
+              className="hidden sm:flex"
+            />
+          )}
+          {reserveOnly ? (
+            <span className="hidden rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 lg:inline">
+              {t("reserveOnlyBadge")}
+            </span>
+          ) : null}
 
           <div className="hidden shrink-0 items-center gap-2.5 text-muted-foreground xl:flex">
             {trip.amenities.slice(0, 3).map((code) => {

@@ -171,10 +171,13 @@ export default function TicketPage() {
           )}
         </div>
         <h1 className="mt-3 font-heading text-2xl font-medium text-foreground sm:text-3xl">
-          {t("successTitle")}
+          {booking.status === "pending" ? t("holdTitle") : t("successTitle")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {latestResponse?.instructions ?? t("successSubtitle")}
+          {latestResponse?.instructions ??
+            (booking.status === "pending"
+              ? t("holdSubtitle")
+              : t("successSubtitle"))}
         </p>
       </div>
 

@@ -40,6 +40,7 @@ import {
   resolveQuotedFare,
 } from "@/features/bookings/lib/fare";
 import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
+import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
 import type { AccountBookingItem, TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -263,6 +264,12 @@ export default function CheckoutPage({
   const tripDeparted = Boolean(
     selectedTrip && hasDeparted(selectedTrip.departureAt)
   );
+  const reserveOnly = isReserveOnlyOrigin(
+    seatMapData?.originStation ?? {
+      operatingStatus: selectedTrip?.originOperatingStatus,
+      connectivity: selectedTrip?.originConnectivity,
+    }
+  );
 
   const onSubmit = async (data: PaymentFormValues) => {
     if (!selectedTrip || !customer || holdExpired || tripDeparted) {
@@ -279,21 +286,6 @@ export default function CheckoutPage({
 
     setPaymentPhoneError(null);
 
-    if (isMobileMoney) {
-      const payerPhone = (data.paymentPhone || "").trim();
-      if (!isValidCameroonPhone(payerPhone)) {
-        const message = `Enter a valid ${
-          paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"
-        } number (+237 6XX XXX XXX)`;
-        setPaymentPhoneError(message);
-        toast.error(message);
-        document
-          .getElementById("paymentPhone")
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-    }
-
     let cardPayload:
       | {
           number: string;
@@ -302,24 +294,42 @@ export default function CheckoutPage({
           cvv: string;
         }
       | undefined;
-    if (isCard) {
-      const number = digitsOnly(data.cardNumber ?? "");
-      const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
-        2,
-        "0"
-      );
-      const expiry_year = digitsOnly(data.cardExpiryYear ?? "");
-      const cvv = digitsOnly(data.cardCvv ?? "");
-      if (
-        number.length < 13 ||
-        expiry_month.length !== 2 ||
-        expiry_year.length < 2 ||
-        cvv.length < 3
-      ) {
-        toast.error("Enter a valid card number, expiry, and CVV.");
-        return;
+
+    if (!reserveOnly) {
+      if (isMobileMoney) {
+        const payerPhone = (data.paymentPhone || "").trim();
+        if (!isValidCameroonPhone(payerPhone)) {
+          const message = `Enter a valid ${
+            paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"
+          } number (+237 6XX XXX XXX)`;
+          setPaymentPhoneError(message);
+          toast.error(message);
+          document
+            .getElementById("paymentPhone")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
       }
-      cardPayload = { number, expiry_month, expiry_year, cvv };
+
+      if (isCard) {
+        const number = digitsOnly(data.cardNumber ?? "");
+        const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
+          2,
+          "0"
+        );
+        const expiry_year = digitsOnly(data.cardExpiryYear ?? "");
+        const cvv = digitsOnly(data.cardCvv ?? "");
+        if (
+          number.length < 13 ||
+          expiry_month.length !== 2 ||
+          expiry_year.length < 2 ||
+          cvv.length < 3
+        ) {
+          toast.error("Enter a valid card number, expiry, and CVV.");
+          return;
+        }
+        cardPayload = { number, expiry_month, expiry_year, cvv };
+      }
     }
 
     setSubmitting(true);
@@ -350,15 +360,17 @@ export default function CheckoutPage({
         ? normalizePhone((data.paymentPhone || "").trim())
         : undefined;
 
-      const payment = {
-        method: paymentMethod,
-        provider: paymentProvider,
-        phoneNumber: paymentPhone,
-        email: customer.email || undefined,
-        customerName: `${customer.firstName} ${customer.lastName}`.trim(),
-        ...(cardPayload ? { card: cardPayload } : {}),
-        returnUrl,
-      };
+      const payment = reserveOnly
+        ? undefined
+        : {
+            method: paymentMethod,
+            provider: paymentProvider,
+            phoneNumber: paymentPhone,
+            email: customer.email || undefined,
+            customerName: `${customer.firstName} ${customer.lastName}`.trim(),
+            ...(cardPayload ? { card: cardPayload } : {}),
+            returnUrl,
+          };
 
       const response = await createOnlineBooking({
         tripId: selectedTrip.id,
@@ -366,7 +378,8 @@ export default function CheckoutPage({
         channel: "online",
         customer,
         passengers: passengersPayload,
-        payment,
+        ...(payment ? { payment } : {}),
+        mode: reserveOnly ? "reserve" : "book",
         holdMinutes: 15,
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
         softHoldHolderId:
@@ -375,7 +388,7 @@ export default function CheckoutPage({
         ...(selectedPromoCode ? { promoCode: selectedPromoCode } : {}),
       });
 
-      if (!response.payment && !response.checkoutUrl) {
+      if (!reserveOnly && !response.payment && !response.checkoutUrl) {
         toast.error(
           response.instructions ||
             "Payment could not be started. Please try again."
@@ -410,7 +423,10 @@ export default function CheckoutPage({
         return;
       }
       toast.success(
-        response.instructions || "Booking created! Check your ticket status."
+        response.instructions ||
+          (reserveOnly
+            ? t("reserveSuccess")
+            : "Booking created! Check your ticket status.")
       );
       startTicketTransition(() => {
         router.push(`/${locale}/booking/${selectedTrip.id}/ticket`);
@@ -513,9 +529,18 @@ export default function CheckoutPage({
           Checkout
         </h1>
         <p className="mt-0.5 max-w-xl text-sm text-muted-foreground">
-          Review your trip and travelers, then choose how to pay.
+          {reserveOnly ? t("checkoutSubtitleReserve") : t("checkoutSubtitlePay")}
         </p>
       </div>
+
+      {reserveOnly ? (
+        <div
+          role="status"
+          className="mb-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          {t("reserveOnlyNotice")}
+        </div>
+      ) : null}
 
       {tripDeparted && (
         <div
@@ -665,12 +690,19 @@ export default function CheckoutPage({
             <section className="space-y-5">
               <div>
                 <h2 className="font-heading text-base font-semibold text-foreground sm:text-xl">
-                  {t("paymentTitle")}
+                  {reserveOnly ? t("modeHold") : t("paymentTitle")}
                 </h2>
               </div>
 
-              <p className="text-sm text-muted-foreground">{t("payToConfirm")}</p>
+              {reserveOnly ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("reserveOnlyNotice")}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("payToConfirm")}</p>
+              )}
 
+              {!reserveOnly ? (
               <div className="flex flex-wrap items-center gap-4">
                 {paymentOptions.map((opt) => {
                   const active =
@@ -707,8 +739,10 @@ export default function CheckoutPage({
                   );
                 })}
               </div>
+              ) : null}
 
-              {isMobileMoney ? (
+              {!reserveOnly &&
+                (isMobileMoney ? (
                     <div className="rounded-md border border-border bg-muted/20 p-5">
                       <FormField
                         control={control}
@@ -864,7 +898,7 @@ export default function CheckoutPage({
                         />
                       </div>
                     </div>
-                  ) : null}
+                  ) : null)}
             </section>
           </div>
 
@@ -891,60 +925,77 @@ export default function CheckoutPage({
                       disabled={holdExpired || tripDeparted}
                       className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
                     >
-                      {!submitting && (
+                      {!submitting && !reserveOnly && (
                         <Lock size={18} weight="bold" aria-hidden="true" />
                       )}
                       <span>
                         {submitting
-                          ? t("processing")
-                          : t("payNow", {
-                              amount: formatXAF(payableMinor, locale),
-                            })}
+                          ? reserveOnly
+                            ? t("processingHold")
+                            : t("processing")
+                          : reserveOnly
+                            ? t("holdNow", {
+                                amount: formatXAF(payableMinor, locale),
+                              })
+                            : t("payNow", {
+                                amount: formatXAF(payableMinor, locale),
+                              })}
                       </span>
                     </Button>
-                    <div className="flex items-center justify-center gap-3 pt-1">
-                      <Image
-                        src="/images/payments/mtn.png"
-                        alt="MTN Mobile Money"
-                        width={38}
-                        height={18}
-                        className="h-4 w-auto object-contain"
-                      />
-                      <Image
-                        src="/images/payments/orange.png"
-                        alt="Orange Money"
-                        width={38}
-                        height={18}
-                        className="h-4 w-auto object-contain"
-                      />
-                      <Image
-                        src="/images/payments/visa.png"
-                        alt="Visa"
-                        width={36}
-                        height={18}
-                        className="h-3.5 w-auto object-contain"
-                      />
-                      <Image
-                        src="/images/payments/card.png"
-                        alt="Debit and credit cards"
-                        width={26}
-                        height={18}
-                        className="h-4 w-auto object-contain"
-                      />
-                    </div>
+                    {!reserveOnly ? (
+                      <div className="flex items-center justify-center gap-3 pt-1">
+                        <Image
+                          src="/images/payments/mtn.png"
+                          alt="MTN Mobile Money"
+                          width={38}
+                          height={18}
+                          className="h-4 w-auto object-contain"
+                        />
+                        <Image
+                          src="/images/payments/orange.png"
+                          alt="Orange Money"
+                          width={38}
+                          height={18}
+                          className="h-4 w-auto object-contain"
+                        />
+                        <Image
+                          src="/images/payments/visa.png"
+                          alt="Visa"
+                          width={36}
+                          height={18}
+                          className="h-3.5 w-auto object-contain"
+                        />
+                        <Image
+                          src="/images/payments/card.png"
+                          alt="Debit and credit cards"
+                          width={26}
+                          height={18}
+                          className="h-4 w-auto object-contain"
+                        />
+                      </div>
+                    ) : null}
                     <div className="space-y-2.5 border-t border-border pt-5 text-xs text-neutral-600 dark:text-neutral-400">
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck size={16} className="text-emerald-600" />
-                        <span>{t("trustSecure")}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <QrCode size={16} className="text-primary-500" />
-                        <span>{t("trustInstant")}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Headset size={16} className="text-primary-500" />
-                        <span>{t("trustSupport")}</span>
-                      </div>
+                      {reserveOnly ? (
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-amber-600" />
+                          <span>{t("trustReserve")}</span>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2">
+                            <ShieldCheck size={16} className="text-emerald-600" />
+                            <span>{t("trustSecure")}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <QrCode size={16} className="text-primary-500" />
+                            <span>{t("trustInstant")}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Headset size={16} className="text-primary-500" />
+                            <span>{t("trustSupport")}</span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </>
                 }
@@ -970,13 +1021,21 @@ export default function CheckoutPage({
                 disabled={holdExpired || tripDeparted}
                 className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
               >
-                {!submitting && (
+                {!submitting && !reserveOnly && (
                   <Lock size={16} weight="bold" aria-hidden="true" />
                 )}
                 <span>
                   {submitting
-                    ? t("processing")
-                    : t("payNow", { amount: formatXAF(payableMinor, locale) })}
+                    ? reserveOnly
+                      ? t("processingHold")
+                      : t("processing")
+                    : reserveOnly
+                      ? t("holdNow", {
+                          amount: formatXAF(payableMinor, locale),
+                        })
+                      : t("payNow", {
+                          amount: formatXAF(payableMinor, locale),
+                        })}
                 </span>
               </Button>
             </div>

@@ -161,6 +161,11 @@ export interface OnlineTrip {
   busClass: BusClass;
   amenities: Amenity[];
 
+  /** Route origin terminal — gates pay vs reserve-only. */
+  originLocationId?: string;
+  originOperatingStatus?: "active" | "closed" | "inactive";
+  originConnectivity?: "online" | "offline" | "unknown";
+
   // Optional UI enrichment fields (not required from backend)
   organizationShortName?: string;
   organizationRating?: number;
@@ -217,8 +222,10 @@ export interface OnlineSeatMapResponse {
   busClass?: string;
   layout: SeatLayout | null;
   originStation?: {
+    locationId?: string;
     operatingStatus?: "active" | "closed" | "inactive";
     connectivity?: "online" | "offline" | "unknown";
+    isSellable?: boolean;
   };
 }
 

@@ -31,8 +31,10 @@ export interface LiveSeatMap {
   ticketCategories?: import("@/lib/types").TripTicketCategory[];
   layout: import("@/lib/types").SeatLayout | null;
   originStation?: {
+    locationId?: string;
     operatingStatus?: "active" | "closed" | "inactive";
     connectivity?: "online" | "offline" | "unknown";
+    isSellable?: boolean;
   };
 }
 

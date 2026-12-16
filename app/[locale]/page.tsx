@@ -71,12 +71,12 @@ export default async function HomePage({
     <main className="flex flex-col">
       <section className="relative isolate min-h-[min(72vh,560px)] overflow-hidden bg-primary-950 text-white">
         <Image
-          src="/images/bus.png"
+          src="/images/hero-bus-right.jpg"
           alt=""
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center"
+          className="object-cover object-[70%_center] motion-safe:animate-[hero-bus-drift_28s_ease-in-out_infinite_alternate] sm:object-[75%_center]"
         />
         <div
           className="absolute inset-0 bg-gradient-to-br from-[#1a0505]/92 via-[#6E0808]/78 to-[#A00C0C]/55"

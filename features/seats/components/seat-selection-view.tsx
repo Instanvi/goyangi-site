@@ -17,6 +17,7 @@ import {
 } from "@/features/seats/hooks/use-seats";
 import type { LiveSeatMap } from "@/features/seats/types";
 import { prefetchSeatQuote } from "@/features/pricing/hooks/use-pricing";
+import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
 import { cityIdForUrl } from "@/lib/cities";
 import {
   DIRECTORY_QUERY_GC_MS,
@@ -166,6 +167,12 @@ export default function SeatSelectionPage({
   const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
   const canContinue =
     selectedSeats.length === targetPax && Boolean(trip) && !tripDeparted;
+  const reserveOnly = isReserveOnlyOrigin(
+    seatMap?.originStation ?? {
+      operatingStatus: trip?.originOperatingStatus,
+      connectivity: trip?.originConnectivity,
+    }
+  );
 
   const handleToggleSeat = useCallback(
     (seatNumber: string) => {
@@ -296,6 +303,14 @@ export default function SeatSelectionPage({
             {t("tripDeparted")}
           </p>
         )}
+        {!tripDeparted && reserveOnly ? (
+          <p
+            role="status"
+            className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            {t("reserveOnlyBanner")}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
@@ -404,7 +419,9 @@ export default function SeatSelectionPage({
               >
                 <span>
                   {canContinue
-                    ? t("continue")
+                    ? reserveOnly
+                      ? t("continueHold")
+                      : t("continue")
                     : t("selectMore", { remaining })}
                 </span>
                 {canContinue && <ArrowRight size={16} weight="bold" />}
@@ -437,7 +454,11 @@ export default function SeatSelectionPage({
             onClick={handleContinue}
             className="min-h-[48px] shrink-0"
           >
-            {canContinue ? t("continue") : t("selectMore", { remaining })}
+            {canContinue
+              ? reserveOnly
+                ? t("continueHold")
+                : t("continue")
+              : t("selectMore", { remaining })}
           </Button>
         </div>
       </div>

@@ -156,7 +156,9 @@
     "stationClosed": "Fermé",
     "stationInactive": "Inactif",
     "stationOnline": "En ligne",
-    "stationOffline": "Hors ligne"
+    "stationOffline": "Hors ligne",
+    "reserveOnlyBadge": "Réservation seule",
+    "selectReserveTrip": "Réserver les sièges"
   },
   "seats": {
     "title": "Choisissez vos sièges",
@@ -180,6 +182,7 @@
     "modeHold": "Réserver les sièges",
     "modeHintPay": "Payez avec MoMo, Orange Money ou carte au paiement.",
     "modeHintHold": "Les sièges sont retenus 15 minutes pendant que vous payez.",
+    "reserveOnlyBanner": "La gare d’origine est hors ligne ou fermée. Vous pouvez réserver les sièges maintenant ; le paiement se fait quand la gare est de nouveau en ligne.",
     "selectMore": "Sélectionnez encore {remaining} siège(s)",
     "seatLabel": "Siège {number}, {status}",
     "pricePerSeat": "{price} / siège",
@@ -196,6 +199,12 @@
     "holdExpiredDesc": "Votre réservation temporaire de 15 minutes a expiré. Veuillez resélectionner vos sièges.",
     "reserveNotice": "Les sièges sont retenus 15 minutes pendant que vous payez.",
     "payToConfirm": "Le paiement est requis pour confirmer vos sièges. La rétention soft dure 15 minutes pendant le paiement.",
+    "checkoutSubtitlePay": "Vérifiez votre trajet et vos voyageurs, puis choisissez comment payer.",
+    "checkoutSubtitleReserve": "La gare d’origine est hors ligne — réservez maintenant et payez quand elle sera de retour.",
+    "reserveOnlyNotice": "La gare d’origine de ce départ est hors ligne ou fermée. Vous pouvez réserver sans payer ; confirmez et payez à la gare ou quand les systèmes sont de nouveau en ligne.",
+    "reserveSuccess": "Sièges retenus. Payez quand la gare d’origine est de nouveau en ligne.",
+    "processingHold": "Réservation des sièges…",
+    "trustReserve": "Retenu jusqu’à confirmation du paiement à la gare",
     "holdExpiredCta": "Retour au plan des sièges",
     "tripDeparted": "Ce bus est déjà parti. Choisissez un départ plus tard avant de payer.",
     "findAnotherTrip": "Choisir un autre trajet",
@@ -242,6 +251,8 @@
   "ticket": {
     "successTitle": "Réservation confirmée !",
     "successSubtitle": "Vos sièges sont confirmés. Présentez ce QR code à la gare d'embarquement.",
+    "holdTitle": "Sièges retenus",
+    "holdSubtitle": "Votre réservation est en attente. Payez quand la gare d’origine est de nouveau en ligne, ou confirmez au guichet.",
     "bookingCode": "Code de réservation",
     "passenger": "Passager",
     "seats": "Sièges",
