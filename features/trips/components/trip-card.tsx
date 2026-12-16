@@ -141,17 +141,17 @@ export function TripCard({
             <div className="tabular-nums font-heading text-base font-semibold text-foreground sm:text-lg">
               {formatTime(trip.departureAt, locale)}
             </div>
-            <div
-              className="truncate text-sm font-medium text-foreground"
-              title={trip.originName || trip.originCity}
-            >
-              {trip.originName || trip.originCity}
+            <div className="text-sm font-medium text-foreground">
+              {trip.originCity}
             </div>
-            {trip.originName && trip.originName !== trip.originCity && (
-              <div className="truncate text-xs text-muted-foreground">
-                {trip.originCity}
+            {trip.originName && trip.originName !== trip.originCity ? (
+              <div
+                className="line-clamp-2 text-xs text-muted-foreground"
+                title={trip.originName}
+              >
+                {trip.originName}
               </div>
-            )}
+            ) : null}
           </div>
 
           <div className="flex w-max shrink-0 flex-col items-center px-0.5">
@@ -199,18 +199,18 @@ export function TripCard({
             <div className="tabular-nums font-heading text-base font-semibold text-foreground sm:text-lg">
               {formatTime(trip.estimatedArrivalAt, locale)}
             </div>
-            <div
-              className="truncate text-sm font-medium text-foreground"
-              title={trip.destinationName || trip.destinationCity}
-            >
-              {trip.destinationName || trip.destinationCity}
+            <div className="text-sm font-medium text-foreground">
+              {trip.destinationCity}
             </div>
             {trip.destinationName &&
-              trip.destinationName !== trip.destinationCity && (
-                <div className="truncate text-xs text-muted-foreground">
-                  {trip.destinationCity}
-                </div>
-              )}
+            trip.destinationName !== trip.destinationCity ? (
+              <div
+                className="line-clamp-2 text-xs text-muted-foreground"
+                title={trip.destinationName}
+              >
+                {trip.destinationName}
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -243,40 +243,20 @@ export function TripCard({
         </div>
       </div>
 
-      {/* Subtle Footer Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 px-4 py-2 dark:border-neutral-800 sm:px-5 lg:flex-nowrap">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="inline-flex min-w-0 items-center gap-1 truncate text-sm font-medium text-foreground">
-            <MapPin size={14} weight="fill" className="shrink-0 text-primary-500" />
-            <span className="truncate">
-              {trip.originName} → {trip.destinationName}
-            </span>
-          </span>
+      {/* Compact footer: status + class + details only */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 px-4 py-2 dark:border-neutral-800 sm:px-5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {(trip.originOperatingStatus || trip.originConnectivity) && (
             <StationStatusBadge
               operatingStatus={trip.originOperatingStatus}
               connectivity={trip.originConnectivity}
-              className="hidden sm:flex"
             />
           )}
           {reserveOnly ? (
-            <span className="hidden rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 lg:inline">
+            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
               {t("reserveOnlyBadge")}
             </span>
           ) : null}
-
-          <div className="hidden shrink-0 items-center gap-2.5 text-muted-foreground xl:flex">
-            {trip.amenities.slice(0, 3).map((code) => {
-              const item = amenityByCode[code];
-              const Icon = amenityIcon(item?.iconKey ?? code);
-              return (
-                <span key={code} className="inline-flex items-center gap-1 text-xs">
-                  <Icon size={13} weight="regular" />
-                  <span>{amenityLabel(item, locale, code)}</span>
-                </span>
-              );
-            })}
-          </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -315,6 +295,30 @@ export function TripCard({
             transition={{ duration: 0.16 }}
             className="border-t border-border p-4 sm:p-5"
           >
+            <div className="mb-5 rounded-[5px] bg-muted/50 px-3 py-2.5 dark:bg-muted/30">
+              <div className="flex items-start gap-2 text-sm text-foreground">
+                <MapPin
+                  size={16}
+                  weight="fill"
+                  className="mt-0.5 shrink-0 text-primary-500"
+                />
+                <div className="min-w-0">
+                  <p className="font-medium break-words">
+                    {trip.originName || trip.originCity}
+                    <span className="mx-1.5 text-muted-foreground">→</span>
+                    {trip.destinationName || trip.destinationCity}
+                  </p>
+                  {(trip.originName && trip.originName !== trip.originCity) ||
+                  (trip.destinationName &&
+                    trip.destinationName !== trip.destinationCity) ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {trip.originCity} → {trip.destinationCity}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -325,50 +329,89 @@ export function TripCard({
                   {(trip.stops ?? []).map((stop, i) => (
                     <li
                       key={stop.id ?? i}
-                      className="flex items-center gap-2.5 text-sm text-foreground"
+                      className="flex items-start gap-2.5 text-sm text-foreground"
                     >
-                      <span className="tabular-nums w-11 shrink-0 font-semibold">
+                      <span className="tabular-nums w-11 shrink-0 pt-0.5 font-semibold">
                         {formatTime(stop.time, locale)}
                       </span>
                       <MapPin
                         size={14}
                         weight={stop.type === "stop" ? "regular" : "fill"}
-                        className="shrink-0 text-primary-500"
+                        className="mt-0.5 shrink-0 text-primary-500"
                       />
-                      <span className="min-w-0 truncate">{stop.station}</span>
+                      <span className="min-w-0 break-words">{stop.station}</span>
                     </li>
                   ))}
                 </ol>
               </div>
 
-              <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("policies")}
-                </h4>
-                {trip.luggagePolicy ? (
-                  <div className="flex items-start gap-2 text-sm text-foreground">
-                    <SuitcaseRolling size={16} className="mt-0.5 shrink-0 text-primary-500" />
-                    <span>{trip.luggagePolicy}</span>
+              <div className="space-y-4">
+                {trip.amenities.length > 0 ? (
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {t("amenities")}
+                    </h4>
+                    <ul className="mt-2.5 flex flex-wrap gap-2">
+                      {trip.amenities.map((code) => {
+                        const item = amenityByCode[code];
+                        const Icon = amenityIcon(item?.iconKey ?? code);
+                        return (
+                          <li
+                            key={code}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground"
+                          >
+                            <Icon size={13} weight="regular" />
+                            <span>{amenityLabel(item, locale, code)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 ) : null}
-                {trip.cancellationPolicy ? (
-                  <div className="flex items-start gap-2 text-sm text-foreground">
-                    <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-600" />
-                    <span>{trip.cancellationPolicy}</span>
+
+                <div>
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("policies")}
+                  </h4>
+                  <div className="mt-2.5 space-y-2">
+                    {trip.luggagePolicy ? (
+                      <div className="flex items-start gap-2 text-sm text-foreground">
+                        <SuitcaseRolling
+                          size={16}
+                          className="mt-0.5 shrink-0 text-primary-500"
+                        />
+                        <span className="break-words">{trip.luggagePolicy}</span>
+                      </div>
+                    ) : null}
+                    {trip.cancellationPolicy ? (
+                      <div className="flex items-start gap-2 text-sm text-foreground">
+                        <ShieldCheck
+                          size={16}
+                          className="mt-0.5 shrink-0 text-emerald-600"
+                        />
+                        <span className="break-words">
+                          {trip.cancellationPolicy}
+                        </span>
+                      </div>
+                    ) : null}
+                    {!trip.luggagePolicy && !trip.cancellationPolicy ? (
+                      <p className="text-sm text-muted-foreground">
+                        {t("noPolicies")}
+                      </p>
+                    ) : null}
+                    {trip.busModel ? (
+                      <p className="text-sm text-muted-foreground">
+                        <span className="font-semibold text-foreground">
+                          {trip.busModel}
+                        </span>
+                        {" · "}
+                        {formatCatalogCode(trip.busClass)}
+                        {" · "}
+                        {trip.seatsTotal} seats
+                      </p>
+                    ) : null}
                   </div>
-                ) : null}
-                {!trip.luggagePolicy && !trip.cancellationPolicy ? (
-                  <p className="text-sm text-muted-foreground">{t("noPolicies")}</p>
-                ) : null}
-                {trip.busModel ? (
-                  <p className="text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">{trip.busModel}</span>
-                    {" · "}
-                    {formatCatalogCode(trip.busClass)}
-                    {" · "}
-                    {trip.seatsTotal} seats
-                  </p>
-                ) : null}
+                </div>
               </div>
             </div>
           </motion.div>
