@@ -89,9 +89,16 @@ export function formatCatalogCode(code: string): string {
     .join(" ");
 }
 
-/** Neutral chip classes for org bus_category codes on trip cards (black text only). */
-export function busClassBadgeClass(_code: string): string {
-  return "bg-neutral-100 text-black";
+/** Chip classes for org bus_category codes on trip cards. */
+export function busClassBadgeClass(code: string): string {
+  const normalized = code.trim().toLowerCase();
+  if (normalized === "vip") {
+    return "border border-primary-200 bg-primary-50 text-primary-800 dark:border-primary-900/50 dark:bg-primary-950/50 dark:text-primary-200";
+  }
+  if (normalized === "comfort" || normalized === "confort") {
+    return "border border-teal-200 bg-teal-50 text-teal-900 dark:border-teal-900/50 dark:bg-teal-950/40 dark:text-teal-200";
+  }
+  return "border border-neutral-200 bg-neutral-50 text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200";
 }
 
 export const CONNECTION_LEG_NUMBERS = [1, 2] as const;

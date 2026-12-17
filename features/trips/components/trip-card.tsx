@@ -116,19 +116,19 @@ export function TripCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1 lg:hidden">
+          <div className="flex flex-wrap gap-1.5 lg:hidden">
             {isCheapest && (
-              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium tracking-wide text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
                 {t("cheapestBadge")}
               </span>
             )}
             {isFastest && (
-              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
+              <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium tracking-wide text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-200">
                 {t("fastestBadge")}
               </span>
             )}
             {reserveOnly ? (
-              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium tracking-wide text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
                 {t("reserveOnlyBadge")}
               </span>
             ) : null}
@@ -244,7 +244,7 @@ export function TripCard({
             />
           )}
           {reserveOnly ? (
-            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-black">
+            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium tracking-wide text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
               {t("reserveOnlyBadge")}
             </span>
           ) : null}
@@ -253,7 +253,7 @@ export function TripCard({
         <div className="flex shrink-0 items-center gap-2">
           <span
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-medium",
+              "rounded-full px-2.5 py-1 text-xs font-medium tracking-wide",
               busClassBadgeClass(trip.busClass)
             )}
           >
