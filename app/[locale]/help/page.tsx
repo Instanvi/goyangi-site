@@ -165,7 +165,7 @@ export default async function HelpPage() {
         <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">
           <Headset size={22} weight="duotone" aria-hidden="true" />
         </div>
-        <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+        <h1 className="font-heading text-xl font-medium tracking-tight text-foreground">
           {t("title")}
         </h1>
         <p className="mx-auto mt-1.5 max-w-xl text-sm text-muted-foreground">

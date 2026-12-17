@@ -7,6 +7,7 @@
     "search": "Search",
     "routes": "Routes",
     "operators": "Operators",
+    "verify": "Verify ticket",
     "manage": "My trips",
     "help": "Help",
     "account": "Account",
@@ -310,6 +311,8 @@
   "manage": {
     "title": "Manage your booking",
     "subtitle": "Look up with your code and phone, or verify a BK-/TKT- code instantly.",
+    "verifyPageTitle": "Verify ticket",
+    "verifyPageSubtitle": "Enter a BK- or TKT- code to check if a reservation or ticket is still valid.",
     "modeLabel": "Manage mode",
     "modeLookup": "Find booking",
     "modeVerify": "Verify code",

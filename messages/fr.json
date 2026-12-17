@@ -7,6 +7,7 @@
     "search": "Rechercher",
     "routes": "Trajets",
     "operators": "Agences",
+    "verify": "Vérifier un billet",
     "manage": "Mes billets",
     "help": "Aide",
     "account": "Compte",
@@ -310,6 +311,8 @@
   "manage": {
     "title": "Gérer ma réservation",
     "subtitle": "Retrouvez votre billet avec code + téléphone, ou vérifiez un code BK-/TKT-.",
+    "verifyPageTitle": "Vérifier un billet",
+    "verifyPageSubtitle": "Saisissez un code BK- ou TKT- pour confirmer qu’une réservation ou un billet est encore valide.",
     "modeLabel": "Mode de gestion",
     "modeLookup": "Retrouver",
     "modeVerify": "Vérifier",

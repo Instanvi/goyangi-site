@@ -152,8 +152,8 @@ export function Footer({
               </Link>
             </li>
             <li>
-              <Link href={`/${locale}/operators`} className="hover:text-white">
-                Operators
+              <Link href={`/${locale}/verify`} className="hover:text-white">
+                Verify ticket
               </Link>
             </li>
             <li>

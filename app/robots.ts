@@ -7,7 +7,7 @@ const ALLOW_PATHS = [
   "/",
   "/search",
   "/routes",
-  "/operators",
+  "/verify",
   "/help",
   "/privacy",
   "/terms",

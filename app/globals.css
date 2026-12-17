@@ -197,13 +197,13 @@
   --text-3xl: var(--text-3xl);
   --text-4xl: var(--text-4xl);
   --text-5xl: var(--text-5xl);
-  /* Instrument Sans variable: 400–700 (aligned with Laravel site) */
+  /* No bold UI — Instrument Sans capped at medium (500) */
   --font-weight-normal: 400;
   --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 700;
-  --font-weight-black: 700;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 500;
+  --font-weight-black: 500;
   --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -272,27 +272,13 @@
     padding-right: 0 !important;
   }
 
+  /* Shared heading size across the passenger site */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     font-weight: 500;
+    font-size: var(--text-xl);
     line-height: var(--leading-tight);
     color: var(--foreground);
-  }
-
-  h1 {
-    font-size: var(--text-3xl);
-  }
-
-  h2 {
-    font-size: var(--text-xl);
-  }
-
-  h3 {
-    font-size: var(--text-lg);
-  }
-
-  h4 {
-    font-size: var(--text-base);
   }
 
   strong,

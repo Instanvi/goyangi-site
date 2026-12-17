@@ -6,6 +6,10 @@ import {
   getCachedOrganizations,
 } from "@/lib/cache/directory";
 import { ResultsClient } from "@/components/results/ResultsClient";
+import {
+  FilterPanelSkeleton,
+  ResultsListSkeleton,
+} from "@/features/trips/components/trip-results-skeleton";
 import { findCity } from "@/lib/cities";
 import { localeAlternates, searchSeoCopy, seoKeywords } from "@/lib/seo";
 import type { AmenityCatalogItem, City, Operator } from "@/lib/types";
@@ -76,12 +80,11 @@ export default async function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-8">
-          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
-          <div className="mt-6 space-y-4">
-            <div className="h-44 animate-pulse rounded-2xl bg-muted" />
-            <div className="h-44 animate-pulse rounded-2xl bg-muted" />
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 lg:grid-cols-[260px_1fr]">
+          <div className="hidden lg:block">
+            <FilterPanelSkeleton />
           </div>
+          <ResultsListSkeleton tripCount={4} showConnection />
         </div>
       }
     >

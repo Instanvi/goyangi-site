@@ -134,10 +134,16 @@ export function RoutesDirectory({
               className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-xs"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="space-y-2">
-                  <Skeleton className="h-5 w-40" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  {/* Corridor: Origin → Destination */}
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-5 w-16" />
+                    <Skeleton className="h-3 w-4" />
+                    <Skeleton className="h-5 w-20" />
+                  </div>
+                  {/* Station pin row */}
                   <div className="flex items-center gap-1.5">
-                    <Skeleton className="size-3 rounded-full" />
+                    <Skeleton className="size-3 shrink-0 rounded-full" />
                     <Skeleton className="h-3 w-28" />
                   </div>
                 </div>
@@ -145,10 +151,22 @@ export function RoutesDirectory({
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
                 <div className="flex items-center gap-3">
-                  <Skeleton className="h-3.5 w-14" />
-                  <Skeleton className="h-3.5 w-20" />
+                  {/* Duration */}
+                  <div className="flex items-center gap-1">
+                    <Skeleton className="size-3.5 rounded-full" />
+                    <Skeleton className="h-3.5 w-12" />
+                  </div>
+                  {/* Agencies */}
+                  <div className="flex items-center gap-1">
+                    <Skeleton className="size-3.5 rounded-full" />
+                    <Skeleton className="h-3.5 w-16" />
+                  </div>
                 </div>
-                <Skeleton className="h-4 w-24" />
+                {/* From price */}
+                <div className="space-y-1 text-right">
+                  <Skeleton className="ml-auto h-3 w-8" />
+                  <Skeleton className="ml-auto h-4 w-24" />
+                </div>
               </div>
             </div>
           ))}
@@ -168,7 +186,7 @@ export function RoutesDirectory({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-heading text-base font-bold text-foreground group-hover:text-primary-600 dark:group-hover:text-primary-400">
+                  <div className="font-heading text-base font-medium text-foreground group-hover:text-primary-600 dark:group-hover:text-primary-400">
                     {route.fromName} → {route.toName}
                   </div>
                   <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -194,7 +212,7 @@ export function RoutesDirectory({
                     {route.operatorsCount} agencies
                   </span>
                 </div>
-                <span className="tabular-nums text-sm font-extrabold text-primary-600 dark:text-primary-400">
+                <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
                   From {formatXAF(route.lowestPriceMinor, locale)}
                 </span>
               </div>

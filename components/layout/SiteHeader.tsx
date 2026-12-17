@@ -79,7 +79,7 @@ export function SiteHeader() {
   const navLinks = [
     { href: `/${locale}`, label: t("search"), icon: MagnifyingGlass, exact: true },
     { href: `/${locale}/routes`, label: t("routes"), exact: false },
-    { href: `/${locale}/operators`, label: t("operators"), exact: false },
+    { href: `/${locale}/verify`, label: t("verify"), exact: false },
     { href: `/${locale}/account`, label: t("manage"), icon: Ticket, exact: false },
     { href: `/${locale}/help`, label: t("help"), icon: Question, exact: false },
   ];
@@ -103,7 +103,7 @@ export function SiteHeader() {
               aria-hidden="true"
             />
           </span>
-          <span className="font-heading text-lg font-extrabold tracking-tight text-foreground">
+          <span className="font-heading text-lg font-medium tracking-tight text-foreground">
             Goyanki
           </span>
         </Link>

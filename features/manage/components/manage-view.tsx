@@ -83,7 +83,12 @@ async function lookupByRef(reference: string, contact: string) {
   return { kind: "booking" as const, found };
 }
 
-export default function ManageBookingPage() {
+export default function ManageBookingPage({
+  forcedMode,
+}: {
+  /** When set (e.g. /verify page), lock UI to that mode. */
+  forcedMode?: ManageMode;
+} = {}) {
   const t = useTranslations("manage");
   const locale = useLocale();
   const router = useRouter();
@@ -105,9 +110,10 @@ export default function ManageBookingPage() {
   ).trim();
   const urlAction = (searchParams.get("action") ?? "").trim().toLowerCase();
   const initialMode: ManageMode =
-    urlCode || (!urlRef && !urlContact && urlAction === "verify")
+    forcedMode ??
+    (urlCode || (!urlRef && !urlContact && urlAction === "verify")
       ? "verify"
-      : "lookup";
+      : "lookup");
 
   const [mode, setMode] = useState<ManageMode>(initialMode);
   const [cancelReason, setCancelReason] = useState("");
@@ -323,55 +329,59 @@ export default function ManageBookingPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
       <div className="mb-6">
-        <h1 className="font-heading text-2xl font-extrabold text-foreground sm:text-3xl">
-          {t("title")}
+        <h1 className="font-heading text-xl font-medium text-foreground">
+          {forcedMode === "verify" ? t("verifyPageTitle") : t("title")}
         </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t("subtitle")}</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {forcedMode === "verify" ? t("verifyPageSubtitle") : t("subtitle")}
+        </p>
       </div>
 
-      <div
-        role="tablist"
-        aria-label={t("modeLabel")}
-        className="mb-4 flex gap-2"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "lookup"}
-          onClick={() => {
-            setMode("lookup");
-            setNotFound(null);
-            setVerifyResult(null);
-          }}
-          className={cn(
-            "min-h-10 rounded-lg border px-4 text-sm font-medium",
-            mode === "lookup"
-              ? "border-black bg-black text-white"
-              : "border-border text-black hover:border-neutral-400"
-          )}
+      {!forcedMode ? (
+        <div
+          role="tablist"
+          aria-label={t("modeLabel")}
+          className="mb-4 flex gap-2"
         >
-          {t("modeLookup")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "verify"}
-          onClick={() => {
-            setMode("verify");
-            setNotFound(null);
-            setBooking(null);
-            setItinerary(null);
-          }}
-          className={cn(
-            "min-h-10 rounded-lg border px-4 text-sm font-medium",
-            mode === "verify"
-              ? "border-black bg-black text-white"
-              : "border-border text-black hover:border-neutral-400"
-          )}
-        >
-          {t("modeVerify")}
-        </button>
-      </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "lookup"}
+            onClick={() => {
+              setMode("lookup");
+              setNotFound(null);
+              setVerifyResult(null);
+            }}
+            className={cn(
+              "min-h-10 rounded-lg border px-4 text-sm font-medium",
+              mode === "lookup"
+                ? "border-black bg-black text-white"
+                : "border-border text-black hover:border-neutral-400"
+            )}
+          >
+            {t("modeLookup")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "verify"}
+            onClick={() => {
+              setMode("verify");
+              setNotFound(null);
+              setBooking(null);
+              setItinerary(null);
+            }}
+            className={cn(
+              "min-h-10 rounded-lg border px-4 text-sm font-medium",
+              mode === "verify"
+                ? "border-black bg-black text-white"
+                : "border-border text-black hover:border-neutral-400"
+            )}
+          >
+            {t("modeVerify")}
+          </button>
+        </div>
+      ) : null}
 
       {mode === "lookup" ? (
         <Form {...form}>
@@ -558,11 +568,11 @@ export default function ManageBookingPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
             <div className="flex items-center gap-2.5">
               <Ticket size={22} weight="duotone" className="text-primary-500" />
-              <span className="tabular-nums font-heading text-lg font-extrabold text-foreground">
+              <span className="tabular-nums font-heading text-lg font-medium text-foreground">
                 {resolvedItinerary.reference}
               </span>
             </div>
-            <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-bold capitalize text-primary-700">
+            <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-medium capitalize text-primary-700">
               {resolvedItinerary.status}
             </span>
           </div>
@@ -602,7 +612,7 @@ export default function ManageBookingPage() {
             ))}
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-            <span className="tabular-nums font-bold text-primary-600">
+            <span className="tabular-nums font-medium text-primary-600">
               {formatXAF(resolvedItinerary.totalMinor, locale)}
             </span>
             {(resolvedItinerary.status === "confirmed" ||
@@ -628,13 +638,13 @@ export default function ManageBookingPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
             <div className="flex items-center gap-2.5">
               <Ticket size={22} weight="duotone" className="text-primary-500" />
-              <span className="tabular-nums font-heading text-lg font-extrabold text-foreground">
+              <span className="tabular-nums font-heading text-lg font-medium text-foreground">
                 {resolvedBooking.reference}
               </span>
             </div>
             <span
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-bold capitalize",
+                "rounded-full px-3 py-1 text-xs font-medium capitalize",
                 statusBadge(resolvedBooking.status)
               )}
             >
@@ -649,13 +659,13 @@ export default function ManageBookingPage() {
           <div className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <div>
               <div className="text-xs text-muted-foreground">Route</div>
-              <div className="font-bold text-foreground">
+              <div className="font-medium text-foreground">
                 {resolvedBooking.tickets[0]?.routeName ?? "Intercity Bus"}
               </div>
             </div>
             <div>
               <div className="text-xs text-muted-foreground">Departure</div>
-              <div className="tabular-nums font-bold text-foreground">
+              <div className="tabular-nums font-medium text-foreground">
                 {resolvedBooking.tickets[0]?.departureAt
                   ? `${formatDate(resolvedBooking.tickets[0].departureAt, locale)} · ${formatTime(resolvedBooking.tickets[0].departureAt, locale)}`
                   : formatDate(resolvedBooking.createdAt, locale)}
@@ -663,7 +673,7 @@ export default function ManageBookingPage() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground">Passenger & Seats</div>
-              <div className="font-bold text-foreground">
+              <div className="font-medium text-foreground">
                 {resolvedBooking.customer
                   ? `${resolvedBooking.customer.firstName} ${resolvedBooking.customer.lastName}`
                   : resolvedBooking.tickets[0]?.passengerName}{" "}
@@ -673,7 +683,7 @@ export default function ManageBookingPage() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground">Total</div>
-              <div className="tabular-nums font-bold text-primary-600 dark:text-primary-400">
+              <div className="tabular-nums font-medium text-primary-600 dark:text-primary-400">
                 {formatXAF(resolvedBooking.totalMinor, locale)}
               </div>
             </div>
@@ -760,7 +770,7 @@ export default function ManageBookingPage() {
 
       {savedBookings.length > 0 && (
         <section id="recent" className="mt-10">
-          <h2 className="font-heading text-lg font-bold text-foreground">
+          <h2 className="font-heading text-lg font-medium text-foreground">
             Your recent bookings
           </h2>
           <div className="mt-3 space-y-3">
@@ -770,7 +780,7 @@ export default function ManageBookingPage() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4"
               >
                 <div>
-                  <div className="tabular-nums text-sm font-bold text-foreground">
+                  <div className="tabular-nums text-sm font-medium text-foreground">
                     {b.reference} · {b.tickets[0]?.routeName ?? "Intercity Bus"}
                   </div>
                   <div className="text-xs text-muted-foreground">
