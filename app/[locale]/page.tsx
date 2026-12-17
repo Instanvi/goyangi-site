@@ -191,9 +191,6 @@ export default async function HomePage({
             <h1 className="mt-4 max-w-xl font-heading text-xl font-medium leading-snug tracking-tight text-white sm:text-2xl">
               {t("heroTitle")}
             </h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-              {t("heroSubtitle")}
-            </p>
           </div>
         </div>
       </section>
