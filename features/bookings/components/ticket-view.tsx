@@ -87,14 +87,14 @@ export default function TicketPage() {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Your booking may still be completing, or this browser lost its session.
-          Sign in to My trips to see bookings on your account, or start a new search.
+          Sign in to Account to see bookings, or start a new search.
         </p>
         <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link
             href={`/${locale}/account`}
             className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-border px-6 text-sm font-medium text-foreground"
           >
-            My trips
+            Account
           </Link>
           <Link
             href={`/${locale}`}

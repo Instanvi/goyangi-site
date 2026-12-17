@@ -74,7 +74,7 @@ function EditProfileForm({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-sm font-medium text-black">
+              <FormLabel className="font-medium text-black">
                 {t("nameLabel")}
               </FormLabel>
               <FormControl>
@@ -187,7 +187,7 @@ function EditProfileModal({
           onClick={onClose}
           className="fixed inset-0 bg-black/45 backdrop-blur-xs"
         />
-        <div className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
+        <div className="relative z-10 w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl">
           <button
             type="button"
             onClick={onClose}
@@ -268,75 +268,73 @@ export function AccountProfileHeader({
 
   return (
     <>
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-500 font-heading text-lg font-medium text-white shadow-xs">
-              {initials || <UserCircle size={28} />}
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate font-heading text-xl font-medium text-foreground">
-                  {user.name}
-                </h1>
-                <button
-                  type="button"
-                  onClick={() => setEditOpen(true)}
-                  aria-label={t("editProfile")}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <PencilSimple size={15} weight="bold" />
-                  <span className="hidden sm:inline">{t("editProfile")}</span>
-                </button>
-              </div>
-
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                {user.email ? (
-                  <span className="inline-flex items-center gap-1">
-                    <span>{user.email}</span>
-                    {user.emailVerified ? (
-                      <CheckCircle
-                        size={13}
-                        weight="fill"
-                        className="text-emerald-600"
-                        aria-label="Verified email"
-                      />
-                    ) : null}
-                  </span>
-                ) : null}
-                {user.phoneNumber ? (
-                  <span className="tabular-nums inline-flex items-center gap-1">
-                    <span>{user.phoneNumber}</span>
-                    {user.phoneNumberVerified ? (
-                      <CheckCircle
-                        size={13}
-                        weight="fill"
-                        className="text-emerald-600"
-                        aria-label="Verified phone"
-                      />
-                    ) : null}
-                  </span>
-                ) : null}
-                {isOfflineDemo ? (
-                  <span className="rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                    Demo mode
-                  </span>
-                ) : null}
-              </div>
-            </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/15 font-heading text-xl font-medium text-white ring-2 ring-white/25">
+            {initials || <UserCircle size={30} />}
           </div>
 
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 self-start rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:self-auto"
-          >
-            <SignOut size={16} weight="bold" />
-            <span>{t("signOut")}</span>
-          </button>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate font-heading text-2xl font-medium text-white">
+                {user.name}
+              </h1>
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                aria-label={t("editProfile")}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <PencilSimple size={15} weight="bold" />
+                <span className="hidden sm:inline">{t("editProfile")}</span>
+              </button>
+            </div>
+
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/75">
+              {user.email ? (
+                <span className="inline-flex items-center gap-1">
+                  <span>{user.email}</span>
+                  {user.emailVerified ? (
+                    <CheckCircle
+                      size={13}
+                      weight="fill"
+                      className="text-emerald-300"
+                      aria-label="Verified email"
+                    />
+                  ) : null}
+                </span>
+              ) : null}
+              {user.phoneNumber ? (
+                <span className="tabular-nums inline-flex items-center gap-1">
+                  <span>{user.phoneNumber}</span>
+                  {user.phoneNumberVerified ? (
+                    <CheckCircle
+                      size={13}
+                      weight="fill"
+                      className="text-emerald-300"
+                      aria-label="Verified phone"
+                    />
+                  ) : null}
+                </span>
+              ) : null}
+              {isOfflineDemo ? (
+                <span className="rounded bg-amber-400/20 px-2 py-0.5 font-medium text-amber-100">
+                  Demo mode
+                </span>
+              ) : null}
+            </div>
+          </div>
         </div>
-      </section>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 self-start rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-medium text-white transition-colors hover:bg-white/15 sm:self-auto"
+        >
+          <SignOut size={16} weight="bold" />
+          <span>{t("signOut")}</span>
+        </button>
+      </div>
 
       <EditProfileModal
         open={editOpen}

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { AccountReservationItem } from "@/lib/api/auth";
 import { EmptyAccountState } from "@/features/account/components/empty-account-state";
 import { useAuthStore } from "@/store/auth";
-import { formatDate, formatTime, formatXAF } from "@/lib/utils";
+import { cn, formatDate, formatTime, formatXAF } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 interface AccountReservationsTabProps {
@@ -30,7 +30,7 @@ function useCountdown(expiresAt: string | null) {
   return seconds;
 }
 
-function ReservationCard({ item }: { item: AccountReservationItem }) {
+function ReservationRow({ item }: { item: AccountReservationItem }) {
   const t = useTranslations("account");
   const locale = useLocale();
   const router = useRouter();
@@ -38,34 +38,53 @@ function ReservationCard({ item }: { item: AccountReservationItem }) {
   const seconds = useCountdown(item.expiresAt);
   const mm = Math.floor(seconds / 60);
   const ss = seconds % 60;
-
+  const expired = seconds <= 0;
   const contact = user?.phoneNumber || user?.email || "";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="font-heading text-base font-medium text-foreground">
-            {item.routeName ?? item.reference}
-          </div>
-          <div className="tabular-nums mt-1 text-xs text-muted-foreground">
-            {item.departureAt
-              ? `${formatDate(item.departureAt, locale)} · ${formatTime(item.departureAt, locale)}`
-              : null}{" "}
-            · Seats {item.seatNumbers.join(", ")} · {item.reference}
-          </div>
-          <div className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
-            {seconds > 0
-              ? `Hold expires in ${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`
-              : "Hold expired"}
-          </div>
-          <div className="tabular-nums mt-1 text-xs text-muted-foreground">
-            Due to book: {formatXAF(item.amountDueToBookMinor, locale)}
-          </div>
+    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
+      <div className="min-w-0 flex-1">
+        <div className="font-heading text-base font-medium text-foreground">
+          {item.routeName ?? item.reference}
         </div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {item.departureAt
+            ? `${formatDate(item.departureAt, locale)} · ${formatTime(item.departureAt, locale)}`
+            : null}
+          {item.seatNumbers.length > 0
+            ? ` · Seats ${item.seatNumbers.join(", ")}`
+            : null}
+        </div>
+        <div className="tabular-nums mt-1 text-[11px] text-muted-foreground">
+          {item.reference}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+        <span
+          className={cn(
+            "tabular-nums inline-flex rounded-md px-2.5 py-1 text-xs font-medium",
+            expired
+              ? "bg-muted text-muted-foreground"
+              : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+          )}
+        >
+          {expired
+            ? "Hold expired"
+            : `Expires ${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`}
+        </span>
+
+        <div className="text-right">
+          <div className="tabular-nums text-sm font-medium text-foreground">
+            {formatXAF(item.amountDueToBookMinor, locale)}
+          </div>
+          <div className="text-[11px] text-muted-foreground">Due to book</div>
+        </div>
+
         <Button
           type="button"
-          disabled={!item.canBook || seconds <= 0}
+          disabled={!item.canBook || expired}
+          className="min-h-[44px] shrink-0"
           onClick={() => {
             const params = new URLSearchParams({
               ref: item.reference,
@@ -78,7 +97,7 @@ function ReservationCard({ item }: { item: AccountReservationItem }) {
           {t("bookReservation") ?? "Book"}
         </Button>
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -91,11 +110,14 @@ export function AccountReservationsTab({
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {Array.from({ length: 2 }).map((_, i) => (
           <div
             key={i}
-            className="h-28 animate-pulse rounded-2xl border border-border bg-card"
+            className={cn(
+              "h-24 animate-pulse bg-muted/40",
+              i > 0 && "border-t border-border"
+            )}
           />
         ))}
       </div>
@@ -117,10 +139,10 @@ export function AccountReservationsTab({
   }
 
   return (
-    <div className="space-y-3">
+    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       {reservations.map((item) => (
-        <ReservationCard key={item.bookingId} item={item} />
+        <ReservationRow key={item.bookingId} item={item} />
       ))}
-    </div>
+    </ul>
   );
 }

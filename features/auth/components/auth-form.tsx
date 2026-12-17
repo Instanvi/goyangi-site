@@ -25,6 +25,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn, isValidPhone } from "@/lib/utils";
@@ -206,26 +207,18 @@ export function AuthForm({
   return (
     <div className="w-full">
       <div className="flex flex-col items-center text-center">
-        <span className="inline-flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary-500 shadow-xs">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/emptyfood.png"
-              alt=""
-              width={22}
-              height={22}
-              className="h-[22px] w-[22px] object-contain"
-              aria-hidden="true"
-            />
+        <span className="inline-flex items-center gap-2.5">
+          <span className="flex size-10 items-center justify-center overflow-hidden rounded-full bg-primary-500">
+            <BrandMark onBrand className="h-6 w-6" />
           </span>
-          <span className="font-heading text-base font-medium tracking-tight text-foreground">
+          <span className="font-heading text-lg font-medium tracking-tight text-foreground">
             Goyanki
           </span>
         </span>
-        <h2 className="mt-5 font-heading text-base font-medium tracking-tight text-foreground sm:mt-6 sm:text-lg">
+        <h1 className="mt-6 font-heading text-[22px] font-medium leading-tight tracking-tight text-foreground sm:text-[24px]">
           {step === "phone" ? t("title") : t("verifyTitle")}
-        </h2>
-        <p className="mt-2.5 max-w-xs pb-1 text-xs text-muted-foreground sm:mt-3 sm:text-sm">
+        </h1>
+        <p className="mt-2 max-w-[18rem] text-sm leading-relaxed text-muted-foreground">
           {step === "phone" ? t("subtitle") : t("verifySubtitle", { phone })}
         </p>
       </div>
@@ -238,16 +231,16 @@ export function AuthForm({
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="mt-5 space-y-3.5"
+            className="mt-6 space-y-4"
           >
             <Button
               type="button"
               variant="secondary"
               fullWidth
               loading={googleLoading}
-              disabled={phoneForm.formState.isSubmitting}
+              disabled={phoneForm.formState.isSubmitting || googleLoading}
               onClick={() => void handleGoogleSignIn()}
-              className="h-10 border border-border bg-card text-sm font-medium text-foreground shadow-xs hover:bg-muted dark:bg-neutral-900 dark:hover:bg-neutral-800"
+              className="h-11 border border-border bg-card text-sm font-medium text-foreground hover:bg-muted dark:bg-neutral-900 dark:hover:bg-neutral-800"
             >
               {!googleLoading && <GoogleIcon />}
               <span>{t("continueWithGoogle")}</span>
@@ -272,7 +265,7 @@ export function AuthForm({
                   name="phone"
                   render={({ field, fieldState }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-normal text-foreground">
+                      <FormLabel className="font-normal text-foreground">
                         {t("phoneLabel")}
                       </FormLabel>
                       <FormControl>
@@ -302,8 +295,8 @@ export function AuthForm({
                   type="submit"
                   fullWidth
                   loading={phoneForm.formState.isSubmitting}
-                  disabled={googleLoading}
-                  className="h-10 rounded-[5px] bg-primary-500 text-sm font-medium hover:bg-primary-600"
+                  disabled={googleLoading || phoneForm.formState.isSubmitting}
+                  className="h-11 rounded-md bg-primary-500 text-sm font-medium hover:bg-primary-600"
                 >
                   <span>{t("sendCode")}</span>
                   {!phoneForm.formState.isSubmitting && (
@@ -320,9 +313,9 @@ export function AuthForm({
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="mt-5 space-y-3.5"
+            className="mt-6 space-y-4"
           >
-            <div className="flex justify-center gap-2 sm:gap-2.5">
+            <div className="flex justify-center gap-2 sm:gap-2.5" role="group" aria-label={t("verifyTitle")}>
               {otpDigits.map((digit, idx) => (
                 <input
                   key={idx}
@@ -335,20 +328,23 @@ export function AuthForm({
                   maxLength={6}
                   value={digit}
                   aria-label={`Digit ${idx + 1}`}
+                  disabled={verifyLoading}
                   onChange={(e) => handleOtpChange(idx, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                   className={cn(
-                    "tabular-nums h-12 w-11 rounded-xl border-2 bg-background text-center font-heading text-lg font-medium text-foreground outline-none transition-colors sm:h-13 sm:w-12",
-                    digit
-                      ? "border-primary-500 bg-primary-50/40 dark:bg-primary-950/30"
-                      : "border-border focus:border-primary-500"
+                    "tabular-nums h-12 w-11 rounded-xl border-2 bg-background text-center font-heading text-lg font-medium text-foreground outline-none transition-colors sm:h-13 sm:w-12 disabled:opacity-60",
+                    errorMsg && step === "otp"
+                      ? "border-error-500"
+                      : digit
+                        ? "border-primary-500 bg-primary-50/40 dark:bg-primary-950/30"
+                        : "border-border focus:border-primary-500"
                   )}
                 />
               ))}
             </div>
 
             {errorMsg && (
-              <Alert variant="destructive" className="py-2.5">
+              <Alert variant="destructive" className="py-2.5" role="alert">
                 <WarningCircle size={16} weight="fill" />
                 <AlertDescription className="text-xs font-medium">
                   {errorMsg}
@@ -360,9 +356,9 @@ export function AuthForm({
               type="button"
               fullWidth
               loading={verifyLoading}
-              disabled={otpDigits.join("").length < 6}
+              disabled={otpDigits.join("").length < 6 || verifyLoading}
               onClick={() => void handleVerifyOtp()}
-              className="h-10 rounded-[5px] bg-primary-500 text-sm font-medium hover:bg-primary-600"
+              className="h-11 rounded-md bg-primary-500 text-sm font-medium hover:bg-primary-600"
             >
               <span>{t("verifyAndSignIn")}</span>
             </Button>

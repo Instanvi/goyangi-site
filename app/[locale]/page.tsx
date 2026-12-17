@@ -19,6 +19,7 @@ import { ReviewsCarousel } from "@/components/home/ReviewsCarousel";
 import { StickyHomeSearch } from "@/components/home/StickyHomeSearch";
 import { HomeOperators } from "@/features/organizations/components/home-operators";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { HeroHeaderSentinel } from "@/components/layout/HeroHeaderSentinel";
 import type { City, Operator } from "@/lib/types";
 import {
   homeSeoCopy,
@@ -157,7 +158,7 @@ export default async function HomePage({
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }}
       />
 
-      <section className="relative isolate min-h-[min(72vh,560px)] overflow-hidden bg-primary-950 text-white">
+      <section className="relative isolate -mt-14 min-h-[min(72vh,560px)] overflow-hidden bg-primary-950 text-white lg:-mt-[3.75rem]">
         <Image
           src="/images/hero-bus-right.jpg"
           alt=""
@@ -175,7 +176,7 @@ export default async function HomePage({
           aria-hidden="true"
         />
 
-        <div className="relative z-10 mx-auto flex min-h-[min(72vh,560px)] max-w-6xl flex-col justify-end px-4 pb-28 pt-16 sm:px-6 sm:pb-32 sm:pt-20 lg:px-8">
+        <div className="relative z-10 mx-auto flex min-h-[min(72vh,560px)] max-w-6xl flex-col justify-end px-4 pb-28 pt-28 sm:px-6 sm:pb-32 sm:pt-32 lg:px-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
               <BrandMark onBrand className="h-12 w-12 sm:h-14 sm:w-14" />
@@ -188,6 +189,7 @@ export default async function HomePage({
             </h1>
           </div>
         </div>
+        <HeroHeaderSentinel />
       </section>
 
       {/* Sticky search stays pinned under the header while page content scrolls */}

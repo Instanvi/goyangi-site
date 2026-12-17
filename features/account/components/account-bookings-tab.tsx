@@ -22,11 +22,14 @@ export function AccountBookingsTab({
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {Array.from({ length: 2 }).map((_, i) => (
           <div
             key={i}
-            className="h-24 animate-pulse rounded-2xl border border-border bg-card"
+            className={cn(
+              "h-20 animate-pulse bg-muted/40",
+              i > 0 && "border-t border-border"
+            )}
           />
         ))}
       </div>
@@ -44,14 +47,14 @@ export function AccountBookingsTab({
   }
 
   return (
-    <div className="space-y-3">
+    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       {bookings.map((b) => (
-        <div
+        <li
           key={b.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"
         >
-          <div>
-            <div className="flex items-center gap-2.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="tabular-nums font-heading text-base font-medium text-foreground">
                 {b.reference}
               </span>
@@ -80,8 +83,8 @@ export function AccountBookingsTab({
               {t("viewTickets")}
             </button>
           </div>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

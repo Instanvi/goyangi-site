@@ -79,7 +79,7 @@ export default async function HelpPage() {
     },
     {
       title: "What if I don't receive my ticket?",
-      content: "Your ticket is sent via SMS and WhatsApp immediately after payment. If you don't receive it within 2 minutes, check your spam folder or visit the 'My trips' page and enter your booking code to retrieve it. You can also contact our support team on WhatsApp: +237 670 000 111.",
+      content: "Your ticket is sent via SMS and WhatsApp immediately after payment. If you don't receive it within 2 minutes, check your spam folder or open Account / Manage booking and enter your booking code to retrieve it. You can also contact our support team on WhatsApp: +237 670 000 111.",
     },
     {
       title: "Can I share my ticket with someone else?",
@@ -94,11 +94,11 @@ export default async function HelpPage() {
   const changesFaqs = [
     {
       title: "Can I change my travel date?",
-      content: "Yes! Visit the 'My trips' page, enter your booking code and phone number, then click 'Change date'. You can reschedule for free up to 2 hours before departure, subject to seat availability on your new date. If the new ticket costs more, you'll pay the difference; if it costs less, the balance is saved as travel credit.",
+      content: "Yes! Open Manage booking, enter your booking code and phone number, then click 'Change date'. You can reschedule for free up to 2 hours before departure, subject to seat availability on your new date. If the new ticket costs more, you'll pay the difference; if it costs less, the balance is saved as travel credit.",
     },
     {
       title: "How do I cancel my booking?",
-      content: "Go to 'My trips', enter your details, and click 'Cancel booking'. Cancellations made more than 24 hours before departure receive an 80% refund. Cancellations within 24 hours receive a 50% refund. No-shows are not refundable. Refunds are processed back to your original payment method within 3-5 business days.",
+      content: "Go to Manage booking, enter your details, and click 'Cancel booking'. Cancellations made more than 24 hours before departure receive an 80% refund. Cancellations within 24 hours receive a 50% refund. No-shows are not refundable. Refunds are processed back to your original payment method within 3-5 business days.",
     },
     {
       title: "What if the bus operator cancels the trip?",

@@ -139,7 +139,7 @@ export function CheckoutPaymentSection({
           render={({ field, fieldState }) => (
             <FormItem>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <FormLabel required className="text-sm font-medium text-black">
+                <FormLabel required className="font-medium text-black">
                   {t("phone")}
                 </FormLabel>
                 {contactPhone ? (
@@ -183,7 +183,7 @@ export function CheckoutPaymentSection({
             name="cardNumber"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required className="text-sm font-medium text-black">
+                <FormLabel required className="font-medium text-black">
                   {t("cardNumber")}
                 </FormLabel>
                 <FormControl>
@@ -212,7 +212,7 @@ export function CheckoutPaymentSection({
               name="cardExpiryMonth"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required className="text-sm font-medium text-black">
+                  <FormLabel required className="font-medium text-black">
                     {t("cardExpiryMonth")}
                   </FormLabel>
                   <FormControl>
@@ -233,7 +233,7 @@ export function CheckoutPaymentSection({
               name="cardExpiryYear"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required className="text-sm font-medium text-black">
+                  <FormLabel required className="font-medium text-black">
                     {t("cardExpiryYear")}
                   </FormLabel>
                   <FormControl>
@@ -254,7 +254,7 @@ export function CheckoutPaymentSection({
               name="cardCvv"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required className="text-sm font-medium text-black">
+                  <FormLabel required className="font-medium text-black">
                     {t("cardCvv")}
                   </FormLabel>
                   <FormControl>

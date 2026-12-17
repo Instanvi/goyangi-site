@@ -13,7 +13,7 @@ function HomeVerifySkeleton() {
       aria-busy="true"
       aria-label="Loading verify form"
     >
-      <Skeleton className="h-11 w-full max-w-md rounded-full" />
+      <Skeleton className="h-11 w-full max-w-md rounded-xl" />
       <div className="space-y-2">
         <Skeleton className="h-3.5 w-44" />
         <div className="flex flex-wrap gap-2">
@@ -38,16 +38,18 @@ export function HomeBookingVerify() {
   return (
     <section
       id="verify-booking"
-      className="mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8"
+      className="w-full border-y border-border/60 bg-primary-50/50 dark:bg-primary-950/40"
     >
-      <h2 className="font-heading text-lg font-medium tracking-tight text-foreground sm:text-xl">
-        {t("verifyTitle")}
-      </h2>
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <h2 className="font-heading text-lg font-medium tracking-tight text-foreground sm:text-xl">
+          {t("verifyTitle")}
+        </h2>
 
-      <div className="mt-8">
-        <Suspense fallback={<HomeVerifySkeleton />}>
-          <ManageBookingPage forcedMode="verify" embedded />
-        </Suspense>
+        <div className="mt-8">
+          <Suspense fallback={<HomeVerifySkeleton />}>
+            <ManageBookingPage forcedMode="verify" embedded />
+          </Suspense>
+        </div>
       </div>
     </section>
   );

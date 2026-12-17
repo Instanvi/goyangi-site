@@ -248,7 +248,7 @@ export function PaymentProgressDialog({
         aria-modal="true"
         aria-labelledby="payment-progress-title"
         aria-busy={busy}
-        className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card px-6 py-8 shadow-2xl"
+        className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card px-6 py-8 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         {failed ? (

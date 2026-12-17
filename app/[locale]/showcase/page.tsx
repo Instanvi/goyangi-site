@@ -160,7 +160,7 @@ export default function ShowcasePage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuItem>Account</DropdownMenuItem>
-                  <DropdownMenuItem>My trips</DropdownMenuItem>
+                  <DropdownMenuItem>Account</DropdownMenuItem>
                   <DropdownMenuItem>Sign out</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

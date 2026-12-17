@@ -16,8 +16,9 @@ import { AccountPaymentsTab } from "@/features/account/components/account-paymen
 import { AccountProfileHeader } from "@/features/account/components/account-profile-header";
 import { AccountPromocodesTab } from "@/features/account/components/account-promocodes-tab";
 import { AccountReservationsTab } from "@/features/account/components/account-reservations-tab";
-import { AccountTabs } from "@/features/account/components/account-tabs";
+import { AccountSidebar } from "@/features/account/components/account-sidebar";
 import { AccountTicketsTab } from "@/features/account/components/account-tickets-tab";
+import { HeroHeaderSentinel } from "@/components/layout/HeroHeaderSentinel";
 import { useAuthStore } from "@/store/auth";
 import { AuthForm } from "@/components/auth/AuthForm";
 
@@ -35,44 +36,50 @@ export default function AccountPage() {
       return res;
     },
     staleTime: 60_000,
+    retry: 1,
   });
 
-  const checkingSession = sessionQuery.isPending && !user;
+  const checkingSession = sessionQuery.isPending && !user && !sessionQuery.isError;
 
-  const { data: reservations = [], isLoading: reservationsLoading } = useQuery({
+  const { data: reservations = [], isPending: reservationsLoading } = useQuery({
     queryKey: ["account-reservations", user?.id],
     queryFn: getAccountReservations,
     enabled: Boolean(user),
     refetchInterval: 15_000,
+    retry: 1,
   });
 
-  const { data: bookings = [], isLoading: bookingsLoading } = useQuery({
+  const { data: bookings = [], isPending: bookingsLoading } = useQuery({
     queryKey: ["account-bookings", user?.id],
     queryFn: getAccountBookings,
     enabled: Boolean(user),
+    retry: 1,
   });
 
-  const { data: tickets = [], isLoading: ticketsLoading } = useQuery({
+  const { data: tickets = [], isPending: ticketsLoading } = useQuery({
     queryKey: ["account-tickets", user?.id],
     queryFn: getAccountTickets,
     enabled: Boolean(user),
+    retry: 1,
   });
 
-  const { data: payments = [], isLoading: paymentsLoading } = useQuery({
+  const { data: payments = [], isPending: paymentsLoading } = useQuery({
     queryKey: ["account-payments", user?.id],
     queryFn: getAccountPayments,
     enabled: Boolean(user),
+    retry: 1,
   });
 
   const { data: promocodes = [] } = useQuery({
     queryKey: ["account-promocodes", user?.id],
     queryFn: getAccountPromocodes,
     enabled: Boolean(user),
+    retry: 1,
   });
 
   if (checkingSession && !user) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
         <div className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
         <div className="mt-6 h-64 animate-pulse rounded-2xl border border-border bg-card" />
       </main>
@@ -89,50 +96,72 @@ export default function AccountPage() {
     );
   }
 
+  const counts = {
+    reservations: reservations.length,
+    bookings: bookings.length,
+    tickets: tickets.length,
+    payments: payments.length,
+    promocodes: promocodes.length,
+  };
+
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
-      <AccountProfileHeader user={user} isOfflineDemo={isOfflineDemo} />
+    <div className="pb-24">
+      <section className="relative isolate -mt-14 overflow-hidden bg-primary-950 text-white lg:-mt-[3.75rem]">
+        <div
+          className="absolute inset-0 bg-gradient-to-br from-[#1a0505] via-[#6E0808] to-[#A00C0C]/90"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.12),transparent_55%)]"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 mx-auto max-w-6xl px-4 pb-10 pt-24 sm:px-6 sm:pb-12 sm:pt-28 lg:px-8">
+          <AccountProfileHeader user={user} isOfflineDemo={isOfflineDemo} />
+        </div>
+        <HeroHeaderSentinel />
+      </section>
 
-      <AccountTabs
-        activeTab={activeTab}
-        onChange={setActiveTab}
-        counts={{
-          reservations: reservations.length,
-          bookings: bookings.length,
-          tickets: tickets.length,
-          payments: payments.length,
-          promocodes: promocodes.length,
-        }}
-      />
-
-      <div className="mt-5">
-        {activeTab === "reservations" ? (
-          <AccountReservationsTab
-            reservations={reservations}
-            isLoading={reservationsLoading}
+      <main className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+          <AccountSidebar
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            counts={counts}
           />
-        ) : null}
 
-        {activeTab === "bookings" ? (
-          <AccountBookingsTab
-            bookings={bookings}
-            isLoading={bookingsLoading}
-            onViewTickets={() => setActiveTab("tickets")}
-          />
-        ) : null}
+          <div className="min-w-0 flex-1">
+            {activeTab === "reservations" ? (
+              <AccountReservationsTab
+                reservations={reservations}
+                isLoading={reservationsLoading}
+              />
+            ) : null}
 
-        {activeTab === "tickets" ? (
-          <AccountTicketsTab tickets={tickets} isLoading={ticketsLoading} />
-        ) : null}
+            {activeTab === "bookings" ? (
+              <AccountBookingsTab
+                bookings={bookings}
+                isLoading={bookingsLoading}
+                onViewTickets={() => setActiveTab("tickets")}
+              />
+            ) : null}
 
-        {activeTab === "payments" ? (
-          <AccountPaymentsTab payments={payments} isLoading={paymentsLoading} />
-        ) : null}
+            {activeTab === "tickets" ? (
+              <AccountTicketsTab tickets={tickets} isLoading={ticketsLoading} />
+            ) : null}
 
-        {activeTab === "promocodes" ? (
-          <AccountPromocodesTab userId={user.id} />
-        ) : null}
-      </div>
-    </main>
+            {activeTab === "payments" ? (
+              <AccountPaymentsTab
+                payments={payments}
+                isLoading={paymentsLoading}
+              />
+            ) : null}
+
+            {activeTab === "promocodes" ? (
+              <AccountPromocodesTab userId={user.id} />
+            ) : null}
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }

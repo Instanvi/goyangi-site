@@ -15,7 +15,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-140px)] w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6">
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-7">
+      <div className="rounded-2xl border border-border/50 bg-card p-6 sm:p-8 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.08)]">
         <AuthForm redirectToAccount />
       </div>
     </main>

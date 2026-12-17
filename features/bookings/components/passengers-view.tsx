@@ -646,7 +646,7 @@ export default function PassengersPage({
                   name="contactFirstName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required className="text-sm font-medium">
+                      <FormLabel required className="font-medium">
                         First name
                       </FormLabel>
                       <FormControl>
@@ -666,7 +666,7 @@ export default function PassengersPage({
                   name="contactLastName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required className="text-sm font-medium">
+                      <FormLabel required className="font-medium">
                         Last name
                       </FormLabel>
                       <FormControl>
@@ -686,7 +686,7 @@ export default function PassengersPage({
                   name="contactPhone"
                   render={({ field, fieldState }) => (
                     <FormItem className="sm:col-span-2">
-                      <FormLabel required className="text-sm font-medium">
+                      <FormLabel required className="font-medium">
                         Phone
                       </FormLabel>
                       <FormControl>
@@ -708,7 +708,7 @@ export default function PassengersPage({
                   name="contactEmail"
                   render={({ field }) => (
                     <FormItem className="sm:col-span-2">
-                      <FormLabel className="text-sm font-medium">
+                      <FormLabel className="font-medium">
                         Email (optional)
                       </FormLabel>
                       <FormControl>
@@ -866,7 +866,7 @@ export default function PassengersPage({
                                       <FormItem>
                                         <FormLabel
                                           required
-                                          className="text-sm font-medium"
+                                          className="font-medium"
                                         >
                                           First name
                                         </FormLabel>
@@ -888,7 +888,7 @@ export default function PassengersPage({
                                       <FormItem>
                                         <FormLabel
                                           required
-                                          className="text-sm font-medium"
+                                          className="font-medium"
                                         >
                                           Last name
                                         </FormLabel>
@@ -913,7 +913,7 @@ export default function PassengersPage({
                                       <FormItem className="sm:col-span-2">
                                         <FormLabel
                                           required
-                                          className="text-sm font-medium"
+                                          className="font-medium"
                                         >
                                           Phone
                                         </FormLabel>

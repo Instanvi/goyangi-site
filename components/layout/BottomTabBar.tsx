@@ -6,8 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   MagnifyingGlass,
-  Ticket,
   Question,
+  UserCircle,
 } from "@phosphor-icons/react";
 import {
   getAccountBookings,
@@ -55,8 +55,8 @@ export function BottomTabBar() {
     },
     {
       href: `/${locale}/account`,
-      label: t("manage"),
-      icon: Ticket,
+      label: t("account"),
+      icon: UserCircle,
       isActive:
         pathname.startsWith(`/${locale}/account`) ||
         pathname.startsWith(`/${locale}/login`) ||

@@ -785,7 +785,7 @@ export default function ManageBookingPage({
               </p>
               <p className="text-sm text-neutral-600">{t("confirmSubtitle")}</p>
               <div className="space-y-1.5">
-                <Label htmlFor="confirmPhone" className="text-sm font-medium">
+                <Label htmlFor="confirmPhone" className="font-medium">
                   {t("confirmPhoneLabel")}
                 </Label>
                 <Input
