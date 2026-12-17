@@ -760,11 +760,16 @@ export default function PassengersPage({
                               name={`passengers.${index}.firstName`}
                               render={({ field: paxField }) => (
                                 <FormItem>
-                                  <FormLabel required>First name</FormLabel>
+                                  <FormLabel
+                                    required
+                                    className="text-sm font-medium"
+                                  >
+                                    First name
+                                  </FormLabel>
                                   <FormControl>
                                     <Input
                                       type="text"
-                                      className="h-11 rounded-md text-base"
+                                      className="h-12 rounded-md text-base"
                                       {...paxField}
                                     />
                                   </FormControl>
@@ -777,11 +782,16 @@ export default function PassengersPage({
                               name={`passengers.${index}.lastName`}
                               render={({ field: paxField }) => (
                                 <FormItem>
-                                  <FormLabel required>Last name</FormLabel>
+                                  <FormLabel
+                                    required
+                                    className="text-sm font-medium"
+                                  >
+                                    Last name
+                                  </FormLabel>
                                   <FormControl>
                                     <Input
                                       type="text"
-                                      className="h-11 rounded-md text-base"
+                                      className="h-12 rounded-md text-base"
                                       {...paxField}
                                     />
                                   </FormControl>
@@ -794,7 +804,12 @@ export default function PassengersPage({
                               name={`passengers.${index}.phone`}
                               render={({ field: paxField, fieldState }) => (
                                 <FormItem>
-                                  <FormLabel required>Phone</FormLabel>
+                                  <FormLabel
+                                    required
+                                    className="text-sm font-medium"
+                                  >
+                                    Phone
+                                  </FormLabel>
                                   <FormControl>
                                     <CheckoutPhoneField
                                       id={`pax-phone-${index}`}
@@ -802,7 +817,7 @@ export default function PassengersPage({
                                       onChange={paxField.onChange}
                                       onBlur={paxField.onBlur}
                                       error={Boolean(fieldState.error)}
-                                      className="h-11"
+                                      className="h-12"
                                     />
                                   </FormControl>
                                   <FormMessage />
