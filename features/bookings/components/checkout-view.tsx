@@ -29,7 +29,7 @@ import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { BookingTripSummary } from "@/features/bookings/components/booking-trip-summary";
 import { CheckoutPaymentSection } from "@/features/bookings/components/checkout-payment-section";
 import {
-  PaymentProgress,
+  PaymentProgressDialog,
   type PaymentProgressPhase,
 } from "@/features/bookings/components/payment-progress";
 import {
@@ -405,10 +405,6 @@ export default function CheckoutPage({
           response.instructions ||
             "Payment could not be started. Please try again."
         );
-        toast.error(
-          response.instructions ||
-            "Payment could not be started. Please try again."
-        );
         return;
       }
 
@@ -453,7 +449,6 @@ export default function CheckoutPage({
           "Payment failed. No reservation was created.";
         setPaymentPhase("failed");
         setPaymentFailureReason(reason);
-        toast.error(reason);
         return;
       }
 
@@ -501,11 +496,15 @@ export default function CheckoutPage({
           : "Payment could not be completed. Please try again.";
       setPaymentPhase("failed");
       setPaymentFailureReason(message);
-      toast.error(message);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const dismissPaymentDialog = useCallback(() => {
+    setPaymentPhase("idle");
+    setPaymentFailureReason(null);
+  }, []);
 
   const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     void handleSubmit(onSubmit)(event);
@@ -758,12 +757,6 @@ export default function CheckoutPage({
               reserveMode={reserveOnly}
               reservationHoldHours={24}
             />
-
-            <PaymentProgress
-              phase={paymentPhase}
-              reserveMode={reserveOnly}
-              failureReason={paymentFailureReason}
-            />
           </div>
 
           <aside>
@@ -862,6 +855,15 @@ export default function CheckoutPage({
           </div>
         </form>
       </Form>
+
+      <PaymentProgressDialog
+        phase={paymentPhase}
+        reserveMode={reserveOnly}
+        failureReason={paymentFailureReason}
+        onDismiss={dismissPaymentDialog}
+        onRetry={dismissPaymentDialog}
+        onSearchAgain={() => router.push(`/${locale}/search`)}
+      />
     </main>
   );
 }

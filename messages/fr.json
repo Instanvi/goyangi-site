@@ -266,6 +266,8 @@
     "progressConfirmed": "Billet confirmé",
     "progressReservationActive": "Rétention active",
     "progressFailed": "Paiement échoué",
+    "progressRetry": "Réessayer",
+    "progressStayOnPage": "Restez sur cette page jusqu’à la fin du paiement.",
     "zeroReservationFee": "Cet opérateur n’a pas configuré de frais de rétention. Demandez-lui de les définir, ou réessayez plus tard.",
     "trustSecure": "Paiement sécurisé 256-bit",
     "trustInstant": "E-billet QR instantané",

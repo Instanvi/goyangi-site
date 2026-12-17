@@ -269,6 +269,8 @@
     "progressConfirmed": "Booking confirmed",
     "progressReservationActive": "Reservation active",
     "progressFailed": "Payment failed",
+    "progressRetry": "Try again",
+    "progressStayOnPage": "Stay on this page until payment finishes.",
     "zeroReservationFee": "This operator has no reservation fee configured. Ask them to set an online reservation fee, or try again later.",
     "trustSecure": "256-bit secure payment",
     "trustInstant": "Instant QR e-ticket",
