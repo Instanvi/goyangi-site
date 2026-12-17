@@ -10,7 +10,6 @@ import {
   useTransition,
   type FormEvent,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,13 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  Headset,
-  Lock,
-  QrCode,
-  ShieldCheck,
-} from "@phosphor-icons/react";
+import { ArrowLeft, Lock } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createOnlineBooking } from "@/features/bookings/api/bookings.service";
 import { getTripById } from "@/features/trips/api/trips.service";
@@ -786,56 +779,14 @@ export default function CheckoutPage({
                               })}
                       </span>
                     </Button>
-                    <div className="flex items-center justify-center gap-3 pt-1">
-                      <Image
-                        src="/images/payments/mtn.png"
-                        alt="MTN Mobile Money"
-                        width={38}
-                        height={18}
-                        className="h-4 w-auto object-contain"
-                      />
-                      <Image
-                        src="/images/payments/orange.png"
-                        alt="Orange Money"
-                        width={38}
-                        height={18}
-                        className="h-4 w-auto object-contain"
-                      />
-                      <Image
-                        src="/images/payments/visa.png"
-                        alt="Visa"
-                        width={36}
-                        height={18}
-                        className="h-3.5 w-auto object-contain"
-                      />
-                      <Image
-                        src="/images/payments/card.png"
-                        alt="Debit and credit cards"
-                        width={26}
-                        height={18}
-                        className="h-4 w-auto object-contain"
-                      />
-                    </div>
-                    <div className="space-y-2.5 border-t border-border pt-5 text-xs text-neutral-600 dark:text-neutral-400">
+                    <div className="space-y-1.5 border-t border-border pt-5 text-xs font-normal text-neutral-600">
                       {reserveOnly ? (
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck size={16} className="text-amber-600" />
-                          <span>{t("trustReserve")}</span>
-                        </div>
+                        <p>{t("trustReserve")}</p>
                       ) : (
                         <>
-                          <div className="flex items-center gap-2">
-                            <ShieldCheck size={16} className="text-emerald-600" />
-                            <span>{t("trustSecure")}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <QrCode size={16} className="text-primary-500" />
-                            <span>{t("trustInstant")}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Headset size={16} className="text-primary-500" />
-                            <span>{t("trustSupport")}</span>
-                          </div>
+                          <p>{t("trustSecure")}</p>
+                          <p>{t("trustInstant")}</p>
+                          <p>{t("trustSupport")}</p>
                         </>
                       )}
                     </div>
