@@ -86,7 +86,7 @@ export default async function HomePage({
     name: "Goyanki",
     url: origin,
     logo: `${origin}/brand/goyankilogo.png`,
-    description: t("heroSubtitle"),
+    description: tBrand("tagline"),
     areaServed: "CM",
   };
 

@@ -10,12 +10,13 @@ import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { LocaleFooter } from "@/components/layout/LocaleFooter";
 import { AuthModal } from "@/components/auth/AuthModal";
 
-/** Same body font as the Laravel marketing site (Google Fonts Instrument Sans). */
+/** Same body font as laravel.com — variable Instrument Sans, light optical feel. */
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   weight: "variable",
   variable: "--font-instrument-sans",
   display: "swap",
+  adjustFontFallback: true,
 });
 
 export default async function LocaleLayout({
