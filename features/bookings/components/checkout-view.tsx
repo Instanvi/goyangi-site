@@ -590,22 +590,13 @@ export default function CheckoutPage({
       />
 
       <div className="mb-6 mt-2">
-        <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
+        <h1 className="font-heading text-lg font-medium text-black sm:text-xl">
           Checkout
         </h1>
-        <p className="mt-0.5 max-w-xl text-sm text-muted-foreground">
+        <p className="mt-0.5 max-w-xl text-sm font-normal text-neutral-600">
           {reserveOnly ? t("checkoutSubtitleReserve") : t("checkoutSubtitlePay")}
         </p>
       </div>
-
-      {reserveOnly ? (
-        <div
-          role="status"
-          className="mb-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-        >
-          {t("reserveOnlyNotice")}
-        </div>
-      ) : null}
 
       {tripDeparted && (
         <div
@@ -765,6 +756,7 @@ export default function CheckoutPage({
               payableMinor={payableMinor}
               locale={locale}
               reserveMode={reserveOnly}
+              reservationHoldHours={24}
             />
 
             <PaymentProgress
@@ -817,17 +809,11 @@ export default function CheckoutPage({
                               })}
                       </span>
                     </Button>
-                    <div className="space-y-1.5 border-t border-border pt-5 text-xs font-normal text-neutral-600">
-                      {reserveOnly ? (
-                        <p>{t("trustReserve")}</p>
-                      ) : (
-                        <>
-                          <p>{t("trustSecure")}</p>
-                          <p>{t("trustInstant")}</p>
-                          <p>{t("trustSupport")}</p>
-                        </>
-                      )}
-                    </div>
+                    {reserveOnly ? (
+                      <p className="border-t border-border pt-4 text-xs font-normal text-neutral-600">
+                        {t("trustReserve")}
+                      </p>
+                    ) : null}
                   </>
                 }
               />

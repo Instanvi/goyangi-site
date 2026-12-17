@@ -1,10 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { Control, UseFormSetValue } from "react-hook-form";
 import {
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -44,9 +44,10 @@ type CheckoutPaymentSectionProps = {
   contactPhone?: string | null;
   payableMinor: number;
   locale: string;
-  /** When true, copy explains reservation-fee payment instead of full fare. */
   reserveMode?: boolean;
   paymentPhoneInputId?: string;
+  /** Paid reservation validity after fee settles (hours). */
+  reservationHoldHours?: number | null;
 };
 
 function formatCardNumberInput(raw: string) {
@@ -66,20 +67,26 @@ export function CheckoutPaymentSection({
   contactPhone,
   reserveMode = false,
   paymentPhoneInputId = "paymentPhone",
+  reservationHoldHours,
 }: CheckoutPaymentSectionProps) {
   const t = useTranslations("checkout");
   const isMobileMoney = paymentMethod === "mobile_money";
   const isCard = paymentMethod === "card";
-  const isOrange = paymentProvider === "orange_money";
+  const holdHours =
+    reservationHoldHours && reservationHoldHours > 0
+      ? reservationHoldHours
+      : 24;
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-4">
       <div>
         <h2 className="text-base font-medium text-black">
           {reserveMode ? t("modeHold") : t("paymentTitle")}
         </h2>
         <p className="mt-1 text-sm font-normal text-neutral-600">
-          {reserveMode ? t("payReservationFee") : t("payToConfirm")}
+          {reserveMode
+            ? t("payReservationFeeShort", { hours: holdHours })
+            : t("payToConfirmShort")}
         </p>
       </div>
 
@@ -97,18 +104,29 @@ export function CheckoutPaymentSection({
               type="button"
               role="radio"
               aria-checked={active}
+              aria-label={opt.title}
+              title={opt.title}
               onClick={() => {
                 onSelect(opt.method, opt.provider);
                 onClearPhoneError();
               }}
               className={cn(
-                "rounded-md border px-3 py-2 text-sm font-medium text-black transition-colors",
+                "inline-flex h-12 min-w-[72px] items-center justify-center gap-1.5 rounded-md border px-3 transition-colors",
                 active
                   ? "border-black"
                   : "border-border hover:border-neutral-400"
               )}
             >
-              {opt.title}
+              {opt.logos.map((logo) => (
+                <Image
+                  key={logo.src}
+                  src={logo.src}
+                  alt=""
+                  width={48}
+                  height={20}
+                  className="h-5 w-auto object-contain"
+                />
+              ))}
             </button>
           );
         })}
@@ -122,7 +140,7 @@ export function CheckoutPaymentSection({
             <FormItem>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <FormLabel required className="text-sm font-medium text-black">
-                  {isOrange ? t("orangePhoneLabel") : t("mtnPhoneLabel")}
+                  {t("phone")}
                 </FormLabel>
                 {contactPhone ? (
                   <button
@@ -152,11 +170,7 @@ export function CheckoutPaymentSection({
               </FormControl>
               {paymentPhoneError || fieldState.error ? (
                 <FormMessage>{paymentPhoneError || undefined}</FormMessage>
-              ) : (
-                <FormDescription className="text-sm font-normal text-neutral-600">
-                  {t("momoPhoneHint")}
-                </FormDescription>
-              )}
+              ) : null}
             </FormItem>
           )}
         />
