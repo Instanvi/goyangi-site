@@ -13,6 +13,10 @@ import {
   CalendarPlus,
 } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import {
+  PaymentProgress,
+  resolvePaymentProgressPhase,
+} from "@/features/bookings/components/payment-progress";
 import { lookupOnlineBooking } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
@@ -35,25 +39,43 @@ export default function TicketPage() {
   const { data: polledBooking } = useQuery({
     queryKey: ["ticket-status", booking?.reference, contact],
     queryFn: () => lookupOnlineBooking(booking!.reference, contact),
-    enabled: Boolean(booking && booking.status === "pending"),
+    enabled: Boolean(
+      booking &&
+        (booking.status === "pending" ||
+          latestResponse?.payment?.status === "pending")
+    ),
     refetchInterval: 4000,
     retry: false,
   });
 
-  if (
-    booking &&
-    polledBooking &&
-    polledBooking.status !== booking.status
-  ) {
-    setLatestBookingResponse({
-      booking: polledBooking,
-      payment: latestResponse?.payment ?? null,
-      checkoutUrl: latestResponse?.checkoutUrl ?? null,
-      instructions:
-        polledBooking.status === "confirmed"
-          ? null
-          : latestResponse?.instructions ?? null,
-    });
+  if (booking && polledBooking) {
+    const statusChanged = polledBooking.status !== booking.status;
+    const polledPayment = polledBooking.payments?.[0] ?? null;
+    const paymentChanged =
+      polledPayment &&
+      polledPayment.status !== latestResponse?.payment?.status;
+    if (statusChanged || paymentChanged) {
+      setLatestBookingResponse({
+        booking: polledBooking,
+        payment: polledPayment
+          ? {
+              id: polledPayment.id,
+              status: polledPayment.status,
+              method: polledPayment.method,
+              amountMinor: polledPayment.amountMinor,
+              currency: polledPayment.currency,
+              provider: polledPayment.provider,
+              providerReference: polledPayment.providerReference,
+              failureReason: polledPayment.failureReason ?? null,
+            }
+          : latestResponse?.payment ?? null,
+        checkoutUrl: latestResponse?.checkoutUrl ?? null,
+        instructions:
+          polledBooking.status === "confirmed"
+            ? null
+            : latestResponse?.instructions ?? null,
+      });
+    }
   }
 
   if (!booking) {
@@ -180,6 +202,18 @@ export default function TicketPage() {
               : t("successSubtitle"))}
         </p>
       </div>
+
+      <PaymentProgress
+        className="mb-6"
+        phase={resolvePaymentProgressPhase({
+          bookingStatus: booking.status,
+          paymentStatus: latestResponse?.payment?.status ?? null,
+          reservationActive: Boolean(booking.reservationActive),
+          reserveMode: (booking.reservationFeeMinor ?? 0) > 0,
+        })}
+        reserveMode={(booking.reservationFeeMinor ?? 0) > 0}
+        failureReason={latestResponse?.payment?.failureReason ?? null}
+      />
 
       {/* Ticket Card with Motion Reveal */}
       <motion.div

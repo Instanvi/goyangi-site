@@ -29,6 +29,10 @@ import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { BookingTripSummary } from "@/features/bookings/components/booking-trip-summary";
 import { CheckoutPaymentSection } from "@/features/bookings/components/checkout-payment-section";
 import {
+  PaymentProgress,
+  type PaymentProgressPhase,
+} from "@/features/bookings/components/payment-progress";
+import {
   computeBookingFare,
   resolveQuotedFare,
 } from "@/features/bookings/lib/fare";
@@ -111,6 +115,11 @@ export default function CheckoutPage({
   const holdStartedRef = useRef(false);
   const tripFetchRef = useRef<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [paymentPhase, setPaymentPhase] =
+    useState<PaymentProgressPhase>("idle");
+  const [paymentFailureReason, setPaymentFailureReason] = useState<
+    string | null
+  >(null);
   const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(
     null
   );
@@ -294,6 +303,11 @@ export default function CheckoutPage({
       return;
     }
 
+    if (reserveOnly && payableMinor <= 0) {
+      toast.error(t("zeroReservationFee"));
+      return;
+    }
+
     if (isMobileMoney) {
       const payerPhone = (data.paymentPhone || "").trim();
       if (!isValidCameroonPhone(payerPhone)) {
@@ -330,6 +344,8 @@ export default function CheckoutPage({
     }
 
     setSubmitting(true);
+    setPaymentFailureReason(null);
+    setPaymentPhase("creating");
     try {
       const passengersPayload = passengersDraft.map((p) => ({
         firstName: p.firstName.trim(),
@@ -367,6 +383,7 @@ export default function CheckoutPage({
         returnUrl,
       };
 
+      setPaymentPhase("initializing");
       const response = await createOnlineBooking({
         tripId: selectedTrip.id,
         organizationId: selectedTrip.organizationId,
@@ -383,6 +400,11 @@ export default function CheckoutPage({
       });
 
       if (!response.payment && !response.checkoutUrl) {
+        setPaymentPhase("failed");
+        setPaymentFailureReason(
+          response.instructions ||
+            "Payment could not be started. Please try again."
+        );
         toast.error(
           response.instructions ||
             "Payment could not be started. Please try again."
@@ -413,6 +435,7 @@ export default function CheckoutPage({
         );
       }
       if (response.checkoutUrl) {
+        setPaymentPhase("awaiting");
         window.location.assign(response.checkoutUrl);
         return;
       }
@@ -424,15 +447,18 @@ export default function CheckoutPage({
       const bookingConfirmed = response.booking.status === "confirmed";
 
       if (paymentStatus === "failed") {
-        toast.error(
+        const reason =
           response.payment?.failureReason ||
-            response.instructions ||
-            "Payment failed. No reservation was created."
-        );
+          response.instructions ||
+          "Payment failed. No reservation was created.";
+        setPaymentPhase("failed");
+        setPaymentFailureReason(reason);
+        toast.error(reason);
         return;
       }
 
       if (paymentStatus === "pending") {
+        setPaymentPhase("awaiting");
         toast.message(
           response.instructions ||
             (reserveOnly
@@ -440,17 +466,21 @@ export default function CheckoutPage({
               : "Approve the payment prompt to confirm your ticket.")
         );
       } else if (reserveOnly && reservationActive) {
+        setPaymentPhase("complete");
         toast.success(
           response.instructions ||
             t("reserveSuccess")
         );
       } else if (!reserveOnly && bookingConfirmed) {
+        setPaymentPhase("complete");
         toast.success(
           response.instructions || "Booking confirmed! Check your ticket."
         );
       } else if (!reserveOnly && paymentStatus === "paid") {
+        setPaymentPhase("paid");
         toast.success("Payment received. Confirming your ticket…");
       } else {
+        setPaymentPhase("awaiting");
         toast.message(
           response.instructions ||
             "Continue on the ticket page to track payment status."
@@ -465,11 +495,13 @@ export default function CheckoutPage({
         );
       });
     } catch (err) {
-      toast.error(
+      const message =
         err instanceof Error
           ? err.message
-          : "Payment could not be completed. Please try again."
-      );
+          : "Payment could not be completed. Please try again.";
+      setPaymentPhase("failed");
+      setPaymentFailureReason(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -733,6 +765,12 @@ export default function CheckoutPage({
               payableMinor={payableMinor}
               locale={locale}
               reserveMode={reserveOnly}
+            />
+
+            <PaymentProgress
+              phase={paymentPhase}
+              reserveMode={reserveOnly}
+              failureReason={paymentFailureReason}
             />
           </div>
 

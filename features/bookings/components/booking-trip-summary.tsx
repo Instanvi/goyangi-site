@@ -135,7 +135,7 @@ export function BookingTripSummary({
             </span>
           </div>
         ) : null}
-        {reservationFeeMinor > 0 ? (
+        {reserveMode || reservationFeeMinor > 0 ? (
           <div className="flex justify-between">
             <span className="text-neutral-600 dark:text-neutral-400">
               {t("reservationFee")}

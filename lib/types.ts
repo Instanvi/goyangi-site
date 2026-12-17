@@ -404,6 +404,9 @@ export interface OnlineBookingDetail {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  reservationFeeMinor?: number;
+  bookingFeeMinor?: number;
+  reservationActive?: boolean;
   customer: OnlineCustomer;
   tickets: OnlineTicket[];
   payments: OnlinePayment[];
