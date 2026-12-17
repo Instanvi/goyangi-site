@@ -183,6 +183,7 @@
     "modeHintPay": "Pay with MoMo, Orange Money, or card at checkout.",
     "modeHintHold": "Seats are held for 15 minutes while you complete payment.",
     "reserveOnlyBanner": "Origin station is offline or closed. Pay a reservation fee at checkout to hold seats; fare is paid later.",
+    "dismissBanner": "Dismiss",
     "selectMore": "Select {remaining} more seat(s)",
     "seatLabel": "Seat {number}, {status}",
     "pricePerSeat": "{price} / seat",

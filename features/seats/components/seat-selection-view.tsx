@@ -1,13 +1,20 @@
 "use client";
 
-import { use, useCallback, useMemo, useRef, useTransition } from "react";
+import {
+  use,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Bus } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, Bus, X } from "@phosphor-icons/react";
 import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
 import {
@@ -29,6 +36,7 @@ import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
 import { SeatMapSkeleton, SeatSummarySkeleton } from "@/features/seats/components/seat-map-skeleton";
 import type { PricingAppliedRule } from "@/features/pricing/types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   formatDate,
@@ -79,6 +87,7 @@ export default function SeatSelectionPage({
   } = useBookingStore();
   const queryClient = useQueryClient();
   const [isContinuing, startContinueTransition] = useTransition();
+  const [reserveBannerDismissed, setReserveBannerDismissed] = useState(false);
   /** Per-seat op generation so stale soft-hold acks cannot roll back newer taps. */
   const seatOpGenRef = useRef(new Map<string, number>());
 
@@ -303,13 +312,23 @@ export default function SeatSelectionPage({
             {t("tripDeparted")}
           </p>
         )}
-        {!tripDeparted && reserveOnly ? (
-          <p
-            role="status"
-            className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+        {!tripDeparted && reserveOnly && !reserveBannerDismissed ? (
+          <Alert
+            variant="warning"
+            className="mt-3 border-amber-200 bg-amber-50 pr-10 text-black [&>svg]:text-black"
           >
-            {t("reserveOnlyBanner")}
-          </p>
+            <AlertDescription className="pr-2 text-sm font-medium text-black">
+              {t("reserveOnlyBanner")}
+            </AlertDescription>
+            <button
+              type="button"
+              onClick={() => setReserveBannerDismissed(true)}
+              aria-label={t("dismissBanner")}
+              className="absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-md text-black hover:bg-black/5"
+            >
+              <X size={16} weight="bold" aria-hidden="true" />
+            </button>
+          </Alert>
         ) : null}
       </div>
 

@@ -183,6 +183,7 @@
     "modeHintPay": "Payez avec MoMo, Orange Money ou carte au paiement.",
     "modeHintHold": "Les sièges sont retenus 15 minutes pendant que vous payez.",
     "reserveOnlyBanner": "La gare d’origine est hors ligne ou fermée. Payez les frais de rétention au paiement pour retenir les sièges ; le tarif se règle plus tard.",
+    "dismissBanner": "Fermer",
     "selectMore": "Sélectionnez encore {remaining} siège(s)",
     "seatLabel": "Siège {number}, {status}",
     "pricePerSeat": "{price} / siège",
