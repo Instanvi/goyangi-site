@@ -95,7 +95,8 @@ export default async function TermsPage() {
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Base ticket fare set by the bus operator</li>
-            <li>Goyanki booking fee (typically 100-500 XAF per ticket)</li>
+            <li>Optional platform booking fee when enabled (shown at checkout)</li>
+            <li>Reservation fee when holding seats (operator-configured)</li>
             <li>Applicable taxes (if any)</li>
           </ul>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">

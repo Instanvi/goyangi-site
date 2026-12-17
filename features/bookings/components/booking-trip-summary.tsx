@@ -12,16 +12,18 @@ interface BookingTripSummaryProps {
   trip: OnlineTrip;
   seats: string[];
   subtotalMinor: number;
-  serviceFeeMinor: number;
+  /** @deprecated Prefer bookingFeeMinor; kept for callers mid-migration. */
+  serviceFeeMinor?: number;
+  /** Payable total for book path, or fare-due-later amount in reserve mode. */
   totalMinor: number;
   discountMinor?: number;
   promoCode?: string | null;
   appliedRules?: PricingAppliedRule[];
   passengers?: PassengerDraft[];
   editPassengersHref?: string;
-  /** Shown when reserving: reservation fee charged now. */
+  /** Shown only in reserve mode. */
   reservationFeeMinor?: number;
-  /** Booking/ticket fee portion (fare book path). */
+  /** Booking fee portion (shown only when > 0 and not reserving). */
   bookingFeeMinor?: number;
   /** When true, highlight reservation fee as due now; fare paid later. */
   reserveMode?: boolean;
@@ -32,7 +34,7 @@ export function BookingTripSummary({
   trip,
   seats,
   subtotalMinor,
-  serviceFeeMinor,
+  serviceFeeMinor = 0,
   totalMinor,
   discountMinor = 0,
   promoCode,
@@ -46,9 +48,12 @@ export function BookingTripSummary({
 }: BookingTripSummaryProps) {
   const t = useTranslations("checkout");
   const locale = useLocale();
-  const resolvedBookingFee =
-    bookingFeeMinor ??
-    Math.max(0, serviceFeeMinor - Math.max(0, reservationFeeMinor));
+  const resolvedBookingFee = Math.max(
+    0,
+    bookingFeeMinor ?? (reserveMode ? 0 : serviceFeeMinor)
+  );
+  const showBookingFee = !reserveMode && resolvedBookingFee > 0;
+  const showReservationFee = reserveMode && reservationFeeMinor > 0;
 
   return (
     <div className="sticky top-24 space-y-5 rounded-md border border-border p-6">
@@ -125,17 +130,17 @@ export function BookingTripSummary({
             </span>
           </div>
         ))}
-        {resolvedBookingFee > 0 ? (
+        {showBookingFee ? (
           <div className="flex justify-between">
             <span className="text-neutral-600 dark:text-neutral-400">
-              {t("serviceFee")}
+              {t("bookingFee")}
             </span>
             <span className="tabular-nums font-medium text-foreground">
               {formatXAF(resolvedBookingFee, locale)}
             </span>
           </div>
         ) : null}
-        {reserveMode || reservationFeeMinor > 0 ? (
+        {showReservationFee ? (
           <div className="flex justify-between">
             <span className="text-neutral-600 dark:text-neutral-400">
               {t("reservationFee")}
@@ -145,7 +150,7 @@ export function BookingTripSummary({
             </span>
           </div>
         ) : null}
-        {discountMinor > 0 ? (
+        {discountMinor > 0 && !reserveMode ? (
           <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
             <span>
               {t("promoDiscount")}
@@ -166,10 +171,7 @@ export function BookingTripSummary({
             </div>
             <p className="text-xs text-muted-foreground">
               {t("fareDueLater", {
-                amount: formatXAF(
-                  Math.max(0, totalMinor - reservationFeeMinor),
-                  locale
-                ),
+                amount: formatXAF(Math.max(0, totalMinor), locale),
               })}
             </p>
           </>

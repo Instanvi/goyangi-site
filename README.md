@@ -27,8 +27,15 @@ Each feature exposes `api/*.service.ts` (axios), `hooks/use-*.ts` (TanStack Quer
 1. Operators — `GET /online/organizations`
 2. Search — segment search + trip connections
 3. Seats — `GET /online/trips/:id/seats` (occupied / reserved / leased)
-4. Checkout — pay now **or** hold (omit `payment`)
+4. Checkout — pay now (**seat fares**; optional platform booking fee if enabled) **or** hold (**reservation fee only**)
 5. Manage — lookup + cancel by `BK-` reference
+
+### Fees (passenger UI)
+
+- No generic “service fee” copy.
+- **Book:** `amountDueToBookMinor` (fares; booking fee line only if `bookingFeeMinor > 0`).
+- **Reserve:** `amountDueToReserveMinor` (org reservation fee only). Never show reservation fee on the book path.
+- Summary **Total** must match the Pay CTA. Details: [`ONLINE_BOOKING_API.md`](../core/docs/ONLINE_BOOKING_API.md) § Pricing & fees.
 
 **Connecting** — [`client-app-interconnection-api.md`](../core/docs/client-app-interconnection-api.md)
 

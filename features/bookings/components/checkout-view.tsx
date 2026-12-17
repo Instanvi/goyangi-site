@@ -260,7 +260,6 @@ export default function CheckoutPage({
     bookingFeeMinor,
     amountDueToBookMinor,
     amountDueToReserveMinor,
-    totalMinor,
     appliedRules,
   } = resolveQuotedFare({
     quote: quoteQuery.data,
@@ -283,7 +282,10 @@ export default function CheckoutPage({
   const payableMinor = reserveOnly
     ? Math.max(0, amountDueToReserveMinor)
     : Math.max(0, amountDueToBookMinor - discountMinor);
-  const summaryTotalMinor = Math.max(0, totalMinor - discountMinor);
+  /** Book: match Pay CTA. Reserve: fare (+ booking fee if any) due later. */
+  const summaryTotalMinor = reserveOnly
+    ? Math.max(0, amountDueToBookMinor - discountMinor)
+    : payableMinor;
 
   const paymentLookupContact =
     latestResponse?.booking?.customer?.phone ||
@@ -887,8 +889,8 @@ export default function CheckoutPage({
                 appliedRules={appliedRules}
                 passengers={passengersDraft}
                 editPassengersHref={passengersHref}
-                reservationFeeMinor={reservationFeeMinor}
-                bookingFeeMinor={bookingFeeMinor}
+                reservationFeeMinor={reserveOnly ? reservationFeeMinor : 0}
+                bookingFeeMinor={reserveOnly ? 0 : bookingFeeMinor}
                 reserveMode={reserveOnly}
                 cta={
                   <>

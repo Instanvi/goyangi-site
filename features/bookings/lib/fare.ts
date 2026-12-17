@@ -2,7 +2,7 @@ import type { TripTicketCategory } from "@/lib/types";
 import type { PassengerDraft } from "@/features/bookings/store";
 import type { PricingAppliedRule, PricingQuoteResult } from "@/features/pricing/types";
 
-/** Platform is billed by operators — do not add a passenger booking fee. */
+/** Local fallback only. Live quotes use platform booking fee (off by default). */
 export const SERVICE_FEE_PER_PAX_MINOR = 0;
 
 /** Local estimate when the quote API is unavailable (ticket category only). */

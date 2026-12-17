@@ -417,11 +417,17 @@ export default function PassengersPage({
   ]);
 
   const quoteQuery = useSeatQuote(quoteSeatsInput);
-  const { subtotalMinor, serviceFeeMinor, totalMinor, appliedRules } =
-    resolveQuotedFare({
-      quote: quoteQuery.data,
-      fallback: fallbackFare,
-    });
+  const {
+    subtotalMinor,
+    serviceFeeMinor,
+    bookingFeeMinor,
+    amountDueToBookMinor,
+    appliedRules,
+  } = resolveQuotedFare({
+    quote: quoteQuery.data,
+    fallback: fallbackFare,
+  });
+  const summaryTotalMinor = Math.max(0, amountDueToBookMinor);
   const showTicketCategoryPicker = ticketCategories.length > 1;
   const tripDeparted = Boolean(
     selectedTrip && hasDeparted(selectedTrip.departureAt)
@@ -842,7 +848,8 @@ export default function PassengersPage({
                 seats={seatsToUse}
                 subtotalMinor={subtotalMinor}
                 serviceFeeMinor={serviceFeeMinor}
-                totalMinor={totalMinor}
+                bookingFeeMinor={bookingFeeMinor}
+                totalMinor={summaryTotalMinor}
                 appliedRules={appliedRules}
                 cta={
                   <Button
@@ -866,10 +873,10 @@ export default function PassengersPage({
               <div>
                 <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
                   {seatsToUse.length}{" "}
-                  {seatsToUse.length === 1 ? "seat" : "seats"} · incl. fee
+                  {seatsToUse.length === 1 ? "seat" : "seats"}
                 </div>
                 <div className="tabular-nums font-heading text-lg font-medium text-foreground">
-                  {formatXAF(totalMinor, locale)}
+                  {formatXAF(summaryTotalMinor, locale)}
                 </div>
               </div>
               <Button

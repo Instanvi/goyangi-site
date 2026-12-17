@@ -64,7 +64,7 @@ export default async function HelpPage() {
     },
     {
       title: "Are there any hidden fees?",
-      content: "No hidden fees! The price you see on the search results page is exactly what you'll pay, including the ticket fare and a small booking fee (typically 100-200 XAF). There are no surprise charges at checkout.",
+      content: "No hidden fees! The total shown at checkout is what you pay — seat fares for a full booking, or the reservation fee when you hold seats. There are no surprise charges.",
     },
     {
       title: "Is my payment secure?",
