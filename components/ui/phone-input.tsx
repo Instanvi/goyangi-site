@@ -359,7 +359,7 @@ export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
     <div ref={containerRef} className="relative w-full">
       <div
         className={cn(
-          "flex h-10 w-full items-stretch overflow-hidden rounded-[5px] border border-input-border bg-background transition-colors",
+          "flex h-12 w-full items-stretch overflow-hidden rounded-md border border-input-border bg-background transition-colors",
           "focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25",
           error &&
             "border-error-500 focus-within:border-error-500 focus-within:ring-error-500/25",
@@ -393,10 +393,10 @@ export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
               }}
               aria-label={`Select country code, current ${country} ${dialCode}`}
               aria-expanded={desktopOpen || mobileOpen}
-              className="inline-flex min-w-[76px] shrink-0 items-center justify-center gap-1 border-r border-border bg-muted/40 px-2.5 text-sm font-normal text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 disabled:pointer-events-none"
+              className="inline-flex min-w-[76px] shrink-0 items-center justify-center gap-1 border-r border-border bg-muted/40 px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 disabled:pointer-events-none"
             >
               <CountryFlag country={country} />
-              <span className="tabular-nums text-xs font-medium text-foreground">
+              <span className="tabular-nums text-sm font-medium text-foreground">
                 {dialCode}
               </span>
               <CaretDown
@@ -427,7 +427,7 @@ export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
           aria-invalid={error}
           aria-describedby={helperText ? helperId : undefined}
           placeholder={activePlaceholder}
-          className="tabular-nums min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed"
+          className="tabular-nums min-w-0 flex-1 bg-transparent px-3 text-base text-foreground outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed"
         />
 
         {/* Live Valid / Error Status Icon */}

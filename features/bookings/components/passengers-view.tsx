@@ -614,7 +614,9 @@ export default function PassengersPage({
                   name="contactFirstName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>First name</FormLabel>
+                      <FormLabel required className="text-sm font-medium">
+                        First name
+                      </FormLabel>
                       <FormControl>
                         <Input
                           type="text"
@@ -632,7 +634,9 @@ export default function PassengersPage({
                   name="contactLastName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Last name</FormLabel>
+                      <FormLabel required className="text-sm font-medium">
+                        Last name
+                      </FormLabel>
                       <FormControl>
                         <Input
                           type="text"
@@ -650,7 +654,9 @@ export default function PassengersPage({
                   name="contactPhone"
                   render={({ field, fieldState }) => (
                     <FormItem className="sm:col-span-2">
-                      <FormLabel required>Phone</FormLabel>
+                      <FormLabel required className="text-sm font-medium">
+                        Phone
+                      </FormLabel>
                       <FormControl>
                         <CheckoutPhoneField
                           id="contactPhone"
@@ -658,6 +664,7 @@ export default function PassengersPage({
                           onChange={field.onChange}
                           onBlur={field.onBlur}
                           error={Boolean(fieldState.error)}
+                          className="h-12"
                         />
                       </FormControl>
                       <FormMessage />
@@ -669,7 +676,9 @@ export default function PassengersPage({
                   name="contactEmail"
                   render={({ field }) => (
                     <FormItem className="sm:col-span-2">
-                      <FormLabel>Email (optional)</FormLabel>
+                      <FormLabel className="text-sm font-medium">
+                        Email (optional)
+                      </FormLabel>
                       <FormControl>
                         <Input
                           type="email"
