@@ -284,7 +284,7 @@ export default function SeatSelectionPage({
       <div className="mb-4">
         <Link
           href={`/${locale}/search?from=${encodeURIComponent(backFrom)}&to=${encodeURIComponent(backTo)}&date=${backDate}&pax=${targetPax}`}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
           Back to results
@@ -298,7 +298,7 @@ export default function SeatSelectionPage({
       />
 
       <div className="mb-4">
-        <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
+        <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
           {t("title")}
         </h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
@@ -307,7 +307,7 @@ export default function SeatSelectionPage({
         {tripDeparted && (
           <p
             role="alert"
-            className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+            className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
           >
             {t("tripDeparted")}
           </p>

@@ -49,7 +49,7 @@ export function AccountTabs({ activeTab, onChange, counts }: AccountTabsProps) {
             aria-selected={active}
             onClick={() => onChange(tabId)}
             className={cn(
-              "flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition-colors sm:text-sm",
+              "flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors sm:text-sm",
               active
                 ? "bg-primary-500 text-white shadow-xs"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"

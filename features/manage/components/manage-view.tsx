@@ -396,7 +396,7 @@ export default function ManageBookingPage({
                 name="reference"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-semibold">
+                    <FormLabel className="font-medium">
                       {t("codeLabel")}
                     </FormLabel>
                     <FormControl>
@@ -417,7 +417,7 @@ export default function ManageBookingPage({
                 name="contact"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-semibold">
+                    <FormLabel className="font-medium">
                       {t("phoneLabel")}
                     </FormLabel>
                     <FormControl>
@@ -459,7 +459,7 @@ export default function ManageBookingPage({
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-semibold">
+                  <FormLabel className="font-medium">
                     {t("verifyCodeLabel")}
                   </FormLabel>
                   <FormControl>
@@ -589,7 +589,7 @@ export default function ManageBookingPage({
                 key={leg.bookingId}
                 className="rounded-xl border border-border/70 bg-muted/30 p-3 text-sm"
               >
-                <div className="font-semibold text-foreground">
+                <div className="font-medium text-foreground">
                   Leg {leg.legSequence}: {leg.origin} → {leg.destination}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">

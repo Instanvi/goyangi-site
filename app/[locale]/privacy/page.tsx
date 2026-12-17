@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
       <div className="mb-8">
-        <h1 className="font-heading text-3xl font-extrabold text-foreground sm:text-4xl">
+        <h1 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
           Privacy Policy
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -36,7 +36,7 @@ export default async function PrivacyPage() {
 
       <div className="prose prose-neutral max-w-none dark:prose-invert">
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             1. Introduction
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -48,11 +48,11 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             2. Information We Collect
           </h2>
           
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             2.1 Information You Provide
           </h3>
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
@@ -61,7 +61,7 @@ export default async function PrivacyPage() {
             <li><strong>Communications:</strong> When you contact our support team via WhatsApp, phone, or email, we may retain records of your inquiries and our responses.</li>
           </ul>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             2.2 Information Collected Automatically
           </h3>
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
@@ -72,7 +72,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             3. How We Use Your Information
           </h2>
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
@@ -87,7 +87,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             4. How We Share Your Information
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -106,7 +106,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             5. Data Security
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -124,7 +124,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             6. Your Data Rights
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -143,7 +143,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             7. Data Retention
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -158,7 +158,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             8. Cookies & Tracking Technologies
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -175,7 +175,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             9. Children's Privacy
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -184,7 +184,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             10. Third-Party Links
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -193,7 +193,7 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             11. Changes to This Privacy Policy
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -210,14 +210,14 @@ export default async function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             12. Contact Us
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
             If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:
           </p>
           <div className="mt-4 rounded-xl border border-border bg-muted/30 p-6">
-            <p className="text-base font-semibold text-foreground">Goyanki Cameroon</p>
+            <p className="text-base font-medium text-foreground">Goyanki Cameroon</p>
             <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a></p>
             <p className="text-sm text-muted-foreground">WhatsApp: <a href="https://wa.me/237670000111" className="text-primary-500 underline">+237 670 000 111</a></p>
             <p className="text-sm text-muted-foreground">Phone: +237 699 000 222</p>

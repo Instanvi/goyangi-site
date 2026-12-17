@@ -37,7 +37,7 @@ export default function ShowcasePage() {
       {/* Header */}
       <section className="bg-primary-600 text-white py-12">
         <div className="container">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">
+          <h1 className="text-4xl md:text-5xl font-medium mb-4">
             Goyanki Design System Showcase
           </h1>
           <p className="text-xl text-primary-100">
@@ -51,7 +51,7 @@ export default function ShowcasePage() {
         {/* Buttons Section */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Buttons</h2>
+            <h2 className="text-3xl font-medium mb-2">Buttons</h2>
             <p className="text-muted-foreground">
               Various button variants and sizes for different use cases
             </p>
@@ -92,7 +92,7 @@ export default function ShowcasePage() {
         {/* Form Components */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Form Components</h2>
+            <h2 className="text-3xl font-medium mb-2">Form Components</h2>
             <p className="text-muted-foreground">
               Inputs, selects, and form controls
             </p>
@@ -180,7 +180,7 @@ export default function ShowcasePage() {
         {/* Badges */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Badges</h2>
+            <h2 className="text-3xl font-medium mb-2">Badges</h2>
             <p className="text-muted-foreground">
               Status indicators and labels
             </p>
@@ -208,7 +208,7 @@ export default function ShowcasePage() {
         {/* Alerts */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Alerts</h2>
+            <h2 className="text-3xl font-medium mb-2">Alerts</h2>
             <p className="text-muted-foreground">
               Notification and message boxes
             </p>
@@ -255,7 +255,7 @@ export default function ShowcasePage() {
         {/* Loading States */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Loading States</h2>
+            <h2 className="text-3xl font-medium mb-2">Loading States</h2>
             <p className="text-muted-foreground">
               Skeletons and spinners
             </p>
@@ -292,7 +292,7 @@ export default function ShowcasePage() {
         {/* Cards */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Cards</h2>
+            <h2 className="text-3xl font-medium mb-2">Cards</h2>
             <p className="text-muted-foreground">
               Content containers and information boxes
             </p>
@@ -305,7 +305,7 @@ export default function ShowcasePage() {
                 <CardDescription>Express Route</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-primary-600">$89 CAD</p>
+                <p className="text-2xl font-medium text-primary-600">$89 CAD</p>
                 <p className="text-sm text-muted-foreground mt-2">
                   Departure: 8:00 AM
                 </p>
@@ -318,7 +318,7 @@ export default function ShowcasePage() {
                 <CardDescription>Standard Route</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-primary-600">$45 CAD</p>
+                <p className="text-2xl font-medium text-primary-600">$45 CAD</p>
                 <p className="text-sm text-muted-foreground mt-2">
                   Departure: 10:30 AM
                 </p>
@@ -331,7 +331,7 @@ export default function ShowcasePage() {
                 <CardDescription>Premium Route</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-primary-600">$65 CAD</p>
+                <p className="text-2xl font-medium text-primary-600">$65 CAD</p>
                 <p className="text-sm text-muted-foreground mt-2">
                   Departure: 2:00 PM
                 </p>
@@ -343,7 +343,7 @@ export default function ShowcasePage() {
         {/* Typography */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Typography</h2>
+            <h2 className="text-3xl font-medium mb-2">Typography</h2>
             <p className="text-muted-foreground">
               Fluid, responsive text styles
             </p>
@@ -379,7 +379,7 @@ export default function ShowcasePage() {
         {/* Colors */}
         <section className="space-y-6">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Color Palette</h2>
+            <h2 className="text-3xl font-medium mb-2">Color Palette</h2>
             <p className="text-muted-foreground">
               Brand color #A00C0C and semantic colors
             </p>

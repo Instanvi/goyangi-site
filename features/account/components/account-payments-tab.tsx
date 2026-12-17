@@ -50,12 +50,12 @@ export function AccountPaymentsTab({
         >
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="font-heading text-sm font-bold capitalize text-foreground">
+              <span className="font-heading text-sm font-medium capitalize text-foreground">
                 {p.method.replace("_", " ")}
               </span>
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize",
+                  "rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize",
                   accountStatusPill(p.status)
                 )}
               >
@@ -66,7 +66,7 @@ export function AccountPaymentsTab({
               {formatDate(p.paidAt ?? p.createdAt, locale)}
             </div>
           </div>
-          <div className="tabular-nums font-heading text-base font-extrabold text-foreground">
+          <div className="tabular-nums font-heading text-base font-medium text-foreground">
             {formatXAF(p.amountMinor, locale)}
           </div>
         </div>

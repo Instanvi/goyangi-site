@@ -293,7 +293,7 @@ export function SearchCard({
   const paxContent = (
     <div className="flex items-center justify-between gap-4 p-3.5">
       <div>
-        <div className="text-sm font-semibold text-foreground">
+        <div className="text-sm font-medium text-foreground">
           {t("passengers")}
         </div>
         <div className="text-xs text-muted-foreground">Max 6 per booking</div>
@@ -312,7 +312,7 @@ export function SearchCard({
         >
           <Minus size={15} weight="bold" />
         </Button>
-        <span className="tabular-nums w-5 text-center text-sm font-bold text-foreground">
+        <span className="tabular-nums w-5 text-center text-sm font-medium text-foreground">
           {pax}
         </span>
         <Button
@@ -372,7 +372,7 @@ export function SearchCard({
                         type="button"
                         variant="secondary"
                         size="sm"
-                        className="h-9 w-[9.5rem] shrink-0 justify-between gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-semibold text-foreground hover:bg-muted/80 active:scale-100"
+                        className="h-9 w-[9.5rem] shrink-0 justify-between gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-medium text-foreground hover:bg-muted/80 active:scale-100"
                       >
                         <span className="truncate">
                           {t(TRIP_TYPE_LABEL_KEYS[field.value])}
@@ -407,7 +407,7 @@ export function SearchCard({
                             }
                           }}
                           className={cn(
-                            "text-xs font-semibold",
+                            "text-xs font-medium",
                             field.value === type &&
                               "bg-primary-50 text-primary-700 focus:bg-primary-50 focus:text-primary-700 dark:bg-primary-950/60 dark:text-primary-300",
                           )}
@@ -432,7 +432,7 @@ export function SearchCard({
                     type="button"
                     variant="secondary"
                     size="sm"
-                    className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-semibold text-foreground hover:bg-muted/80 active:scale-100"
+                    className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-medium text-foreground hover:bg-muted/80 active:scale-100"
                   >
                     <Users
                       size={15}
@@ -464,7 +464,7 @@ export function SearchCard({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-semibold text-foreground hover:bg-muted/80 active:scale-100"
+                  className="h-9 w-[8.75rem] shrink-0 justify-start gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-medium text-foreground hover:bg-muted/80 active:scale-100"
                   onClick={() => setPaxOpen(true)}
                 >
                   <Users
@@ -488,7 +488,7 @@ export function SearchCard({
                     <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs" />
                     <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 rounded-t-xl bg-popover p-4 shadow-2xl">
                       <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-primary-200 dark:bg-primary-900" />
-                      <Drawer.Title className="mb-2 font-heading text-sm font-bold text-foreground">
+                      <Drawer.Title className="mb-2 font-heading text-sm font-medium text-foreground">
                         {t("passengers")}
                       </Drawer.Title>
                       {paxContent}

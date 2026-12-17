@@ -93,7 +93,7 @@ export function TripCard({
         <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-center lg:pr-4">
           <div className="flex items-center gap-2.5 lg:flex-col lg:items-start lg:gap-1.5">
             <span
-              className="flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white shadow-xs"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white shadow-xs"
               style={{ backgroundColor: trip.organizationAccentColor || "#A00C0C" }}
             >
               {shortName}

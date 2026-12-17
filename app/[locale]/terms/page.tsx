@@ -26,7 +26,7 @@ export default async function TermsPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
       <div className="mb-8">
-        <h1 className="font-heading text-3xl font-extrabold text-foreground sm:text-4xl">
+        <h1 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
           Terms and Conditions
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -36,7 +36,7 @@ export default async function TermsPage() {
 
       <div className="prose prose-neutral max-w-none dark:prose-invert">
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             1. Agreement to Terms
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -48,7 +48,7 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             2. Eligibility
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -63,7 +63,7 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             3. Platform Services
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -77,17 +77,17 @@ export default async function TermsPage() {
             <li>Booking management (rescheduling, cancellations, and refunds)</li>
             <li>Customer support via WhatsApp, phone, and email</li>
           </ul>
-          <p className="mt-3 text-base font-semibold text-foreground">
+          <p className="mt-3 text-base font-medium text-foreground">
             Important: Goyanki is a technology platform and booking agent only. We do not own or operate buses. The actual travel service is provided by independent bus operators licensed by Cameroon transport authorities.
           </p>
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             4. Booking Process
           </h2>
           
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             4.1 Fare Display
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -103,14 +103,14 @@ export default async function TermsPage() {
             <strong>The total price shown at checkout is the final amount you will pay. There are no hidden fees.</strong>
           </p>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             4.2 Seat Reservation
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
             When you select seats on our interactive seat map, those seats are temporarily reserved for 10 minutes. If payment is not completed within this time, the reservation expires and seats are released for other passengers.
           </p>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             4.3 Payment Confirmation
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -122,7 +122,7 @@ export default async function TermsPage() {
             <li>Unique booking code for trip management</li>
           </ul>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             4.4 Passenger Information
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -131,11 +131,11 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             5. Changes & Cancellations
           </h2>
           
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             5.1 Date Changes (Rescheduling)
           </h3>
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
@@ -144,14 +144,14 @@ export default async function TermsPage() {
             <li><strong>Last-minute changes:</strong> Changes within 2 hours of departure are not permitted</li>
           </ul>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             5.2 Cancellations & Refunds
           </h3>
           <table className="mt-3 w-full border-collapse border border-border text-sm">
             <thead className="bg-muted">
               <tr>
-                <th className="border border-border p-3 text-left font-semibold">Cancellation Timing</th>
-                <th className="border border-border p-3 text-left font-semibold">Refund Amount</th>
+                <th className="border border-border p-3 text-left font-medium">Cancellation Timing</th>
+                <th className="border border-border p-3 text-left font-medium">Refund Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -177,7 +177,7 @@ export default async function TermsPage() {
             Refunds are processed back to your original payment method within 3-5 business days. Mobile Money refunds may appear instantly depending on your telecom provider.
           </p>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             5.3 Operator Cancellations
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -193,11 +193,11 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             6. Travel & Boarding
           </h2>
           
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             6.1 Check-In & Boarding
           </h3>
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
@@ -207,7 +207,7 @@ export default async function TermsPage() {
             <li>Boarding closes 5-10 minutes before scheduled departure</li>
           </ul>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             6.2 Luggage Allowance
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -222,7 +222,7 @@ export default async function TermsPage() {
             Prohibited items include flammable materials, weapons, illegal substances, and perishable goods. Contact the bus operator directly for specific luggage restrictions.
           </p>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             6.3 Travel Conduct
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -240,11 +240,11 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             7. Liability & Disclaimers
           </h2>
           
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             7.1 Service Limitations
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -256,7 +256,7 @@ export default async function TermsPage() {
             <li>Quality, safety, or condition of buses operated by third parties</li>
           </ul>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             7.2 Bus Operator Responsibility
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -269,7 +269,7 @@ export default async function TermsPage() {
             <li>Resolving disputes related to the actual travel experience</li>
           </ul>
 
-          <h3 className="mb-2 mt-4 font-heading text-lg font-semibold text-foreground">
+          <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
             7.3 Limitation of Liability
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -284,7 +284,7 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             8. User Conduct & Prohibited Activities
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -304,7 +304,7 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             9. Intellectual Property
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -318,7 +318,7 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             10. Dispute Resolution
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -333,7 +333,7 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             11. Modifications to Terms
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -350,14 +350,14 @@ export default async function TermsPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
+          <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
             12. Contact Information
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
             For questions about these Terms or our services:
           </p>
           <div className="mt-4 rounded-xl border border-border bg-muted/30 p-6">
-            <p className="text-base font-semibold text-foreground">Goyanki Cameroon</p>
+            <p className="text-base font-medium text-foreground">Goyanki Cameroon</p>
             <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:legal@goyanki.cm" className="text-primary-500 underline">legal@goyanki.cm</a></p>
             <p className="text-sm text-muted-foreground">Support: <a href="mailto:support@goyanki.cm" className="text-primary-500 underline">support@goyanki.cm</a></p>
             <p className="text-sm text-muted-foreground">WhatsApp: <a href="https://wa.me/237670000111" className="text-primary-500 underline">+237 670 000 111</a></p>
@@ -367,7 +367,7 @@ export default async function TermsPage() {
         </section>
 
         <div className="mt-8 rounded-xl border border-primary-200 bg-primary-50/50 p-6 dark:border-primary-900/30 dark:bg-primary-950/30">
-          <p className="text-sm font-semibold text-foreground">
+          <p className="text-sm font-medium text-foreground">
             By using Goyanki, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">

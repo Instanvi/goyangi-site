@@ -88,11 +88,11 @@ export function SegmentPicker({
   return (
     <section className="mb-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-        <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
           <MapPin size={16} weight="fill" className="text-primary-500" />
           <span>{t("chooseStops")}</span>
         </div>
-        <span className="tabular-nums text-xs font-bold text-primary-600 dark:text-primary-400">
+        <span className="tabular-nums text-xs font-medium text-primary-600 dark:text-primary-400">
           {formatXAF(segmentFare, locale)} / seat
         </span>
       </div>
@@ -100,7 +100,7 @@ export function SegmentPicker({
       <div className="mt-3.5 space-y-3">
         {/* Board at */}
         <div>
-          <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             {t("boardAt")}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -112,7 +112,7 @@ export function SegmentPicker({
                   type="button"
                   onClick={() => handleSelectBoarding(idx)}
                   className={cn(
-                    "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-lg border px-3 text-xs font-medium transition-colors",
                     active
                       ? "border-primary-500 bg-primary-500 text-white shadow-2xs"
                       : "border-border bg-background text-foreground hover:border-primary-300 hover:bg-muted"
@@ -127,7 +127,7 @@ export function SegmentPicker({
 
         {/* Alight at */}
         <div>
-          <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             {t("dropOff")}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -142,7 +142,7 @@ export function SegmentPicker({
                   disabled={disabled}
                   onClick={() => handleSelectAlighting(idx)}
                   className={cn(
-                    "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-lg border px-3 text-xs font-medium transition-colors",
                     active
                       ? "border-primary-500 bg-primary-500 text-white shadow-2xs"
                       : disabled
@@ -160,7 +160,7 @@ export function SegmentPicker({
 
       {/* Resolved segment summary */}
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
           <span>{boardingStop.station}</span>
           <ArrowRight size={13} weight="bold" className="text-primary-500" />
           <span>{alightingStop.station}</span>

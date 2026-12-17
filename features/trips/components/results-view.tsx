@@ -356,7 +356,7 @@ export function ResultsClient({
   };
 
   const filterHeadingClass =
-    "text-xs font-bold tracking-wide text-foreground";
+    "text-xs font-medium tracking-wide text-foreground";
 
   const filterPanel = (
     <div className="space-y-5">
@@ -403,7 +403,7 @@ export function ResultsClient({
                 setDepartAfter("");
                 setDepartBefore("");
               }}
-              className="text-[11px] font-semibold text-primary-600 hover:underline dark:text-primary-400"
+              className="text-[11px] font-medium text-primary-600 hover:underline dark:text-primary-400"
             >
               {t("clearDepartureTime")}
             </button>
@@ -459,7 +459,7 @@ export function ResultsClient({
       <div className="border-t border-border pt-4">
         <div className="flex items-center justify-between">
           <h3 className={filterHeadingClass}>{t("maxPrice")}</h3>
-          <span className="tabular-nums text-xs font-bold text-primary-600 dark:text-primary-400">
+          <span className="tabular-nums text-xs font-medium text-primary-600 dark:text-primary-400">
             {formatXAF(maxPrice, locale)}
           </span>
         </div>
@@ -489,7 +489,7 @@ export function ResultsClient({
                   toggleItem(selectedAmenities, item.code, setSelectedAmenities)
                 }
                 className={cn(
-                  "min-h-[32px] rounded-full border px-3 text-xs font-semibold transition-colors",
+                  "min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors",
                   selectedAmenities.includes(item.code)
                     ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
                     : "border-border bg-background text-muted-foreground hover:text-foreground"
@@ -576,7 +576,7 @@ export function ResultsClient({
         {/* Route Heading & Count Pill */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-heading text-xl font-extrabold text-foreground sm:text-2xl">
+            <h1 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
               {fromCity.name} → {toCity.name}
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
@@ -599,7 +599,7 @@ export function ResultsClient({
 
           <span
             aria-live="polite"
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-xs"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs"
           >
             {isLoading || isFetching ? (
               <Spinner size="sm" label={isLoading ? t("searching") : t("updating")} />
@@ -689,7 +689,7 @@ export function ResultsClient({
                       </span>
                       <span
                         className={cn(
-                          "tabular-nums mt-0.5 inline-flex items-center gap-1 text-xs font-bold",
+                          "tabular-nums mt-0.5 inline-flex items-center gap-1 text-xs font-medium",
                           isSelected
                             ? "text-white"
                             : isLowest
@@ -725,14 +725,14 @@ export function ResultsClient({
           <aside className="hidden lg:block">
             <div className="sticky top-20 rounded-xl border border-border bg-card p-4 shadow-xs">
               <div className="mb-3 flex items-start justify-between border-b border-border pb-3">
-                <h2 className="font-heading text-sm font-bold text-foreground">
+                <h2 className="font-heading text-sm font-medium text-foreground">
                   {t("filters")}
                 </h2>
                 {activeFilterCount > 0 && !isLoading && (
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
+                    className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
                   >
                     {t("clearFilters")}
                   </button>
@@ -749,7 +749,7 @@ export function ResultsClient({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-semibold text-foreground shadow-xs"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-xs"
               >
                 <Funnel size={16} weight="bold" />
                 <span>{t("filters")}</span>
@@ -807,14 +807,14 @@ export function ResultsClient({
             {isError && (
               <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center shadow-sm">
                 <WarningCircle size={36} className="text-red-500" />
-                <h3 className="mt-3 font-heading text-base font-bold text-foreground">
+                <h3 className="mt-3 font-heading text-base font-medium text-foreground">
                   {t("errorTitle")}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">{t("errorSubtitle")}</p>
                 <button
                   type="button"
                   onClick={() => refetch()}
-                  className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-primary-500 px-5 text-sm font-semibold text-white"
+                  className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-primary-500 px-5 text-sm font-medium text-white"
                 >
                   <ArrowCounterClockwise size={16} />
                   {t("retry")}
@@ -829,7 +829,7 @@ export function ResultsClient({
               connections.length === 0 && (
               <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center shadow-sm">
                 <Bus size={36} className="text-muted-foreground" />
-                <h3 className="mt-3 font-heading text-base font-bold text-foreground">
+                <h3 className="mt-3 font-heading text-base font-medium text-foreground">
                   {t("emptyTitle")}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">{t("emptySubtitle")}</p>
@@ -838,7 +838,7 @@ export function ResultsClient({
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="min-h-[42px] rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted"
+                      className="min-h-[42px] rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
                     >
                       {t("clearFilters")}
                     </button>
@@ -846,7 +846,7 @@ export function ResultsClient({
                   <button
                     type="button"
                     onClick={() => selectDay(addDaysISO(date, 1))}
-                    className="min-h-[42px] rounded-lg bg-primary-500 px-5 text-sm font-semibold text-white hover:bg-primary-600"
+                    className="min-h-[42px] rounded-lg bg-primary-500 px-5 text-sm font-medium text-white hover:bg-primary-600"
                   >
                     {t("tryTomorrow", { price: formatXAF(5000, locale) })}
                   </button>
@@ -858,7 +858,7 @@ export function ResultsClient({
             {!isLoading && !isError && sortedTrips.length > 0 && (
               <div className="space-y-3.5">
                 {connections.length > 0 ? (
-                  <h2 className="text-sm font-semibold text-foreground">
+                  <h2 className="text-sm font-medium text-foreground">
                     {t("directTripsTitle")}
                   </h2>
                 ) : null}
@@ -894,7 +894,7 @@ export function ResultsClient({
             {!isLoading && !isError && connections.length > 0 && (
               <div className="mt-6 space-y-3.5">
                 <div>
-                  <h2 className="text-sm font-semibold text-foreground">
+                  <h2 className="text-sm font-medium text-foreground">
                     {t("connectionsTitle")}
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -935,13 +935,13 @@ export function ResultsClient({
             <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-xl bg-popover shadow-2xl">
               <div className="mx-auto my-3 h-1 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700" />
               <div className="flex items-center justify-between border-b border-border px-5 pb-3">
-                <Drawer.Title className="font-heading text-sm font-bold text-foreground">
+                <Drawer.Title className="font-heading text-sm font-medium text-foreground">
                   {t("filters")}
                 </Drawer.Title>
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-semibold text-primary-600 dark:text-primary-400"
+                  className="text-xs font-medium text-primary-600 dark:text-primary-400"
                 >
                   {t("clearFilters")}
                 </button>
@@ -953,7 +953,7 @@ export function ResultsClient({
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
-                  className="min-h-[46px] w-full rounded-lg bg-primary-500 text-sm font-semibold text-white"
+                  className="min-h-[46px] w-full rounded-lg bg-primary-500 text-sm font-medium text-white"
                 >
                   {t("applyFilters", { count: sortedTrips.length })}
                 </button>

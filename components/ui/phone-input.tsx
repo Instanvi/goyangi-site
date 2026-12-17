@@ -105,7 +105,7 @@ function CountryFlag({
     return (
       <span
         className={cn(
-          "inline-flex h-3.5 w-5 items-center justify-center rounded-[2px] bg-muted text-[9px] font-bold text-muted-foreground",
+          "inline-flex h-3.5 w-5 items-center justify-center rounded-[2px] bg-muted text-[9px] font-medium text-muted-foreground",
           className
         )}
       >
@@ -454,7 +454,7 @@ export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
           <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col rounded-t-2xl border-t border-border bg-popover outline-none">
             <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
             <div className="flex items-center justify-between px-4 pb-2 pt-3">
-              <Drawer.Title className="font-heading text-base font-bold text-foreground">
+              <Drawer.Title className="font-heading text-base font-medium text-foreground">
                 Select country
               </Drawer.Title>
               <Button

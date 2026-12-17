@@ -52,12 +52,12 @@ export function AccountBookingsTab({
         >
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="tabular-nums font-heading text-base font-extrabold text-foreground">
+              <span className="tabular-nums font-heading text-base font-medium text-foreground">
                 {b.reference}
               </span>
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize",
+                  "rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize",
                   accountStatusPill(b.status)
                 )}
               >
@@ -69,12 +69,12 @@ export function AccountBookingsTab({
             </div>
           </div>
           <div className="text-right">
-            <div className="tabular-nums font-heading text-base font-extrabold text-primary-600 dark:text-primary-400">
+            <div className="tabular-nums font-heading text-base font-medium text-primary-600 dark:text-primary-400">
               {formatXAF(b.totalMinor, locale)}
             </div>
             <button
               type="button"
-              className="text-xs font-semibold text-muted-foreground hover:text-primary-600 dark:hover:text-primary-400"
+              className="text-xs font-medium text-muted-foreground hover:text-primary-600 dark:hover:text-primary-400"
               onClick={onViewTickets}
             >
               {t("viewTickets")}

@@ -175,7 +175,7 @@ export default function ConnectionSeatsPage() {
 
       <BookingStepper currentStep={2} connection canReachSeats />
 
-      <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
+      <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
         {t("title")}
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -201,7 +201,7 @@ export default function ConnectionSeatsPage() {
                   : "hover:bg-muted"
               )}
             >
-              <div className="text-xs font-semibold">
+              <div className="text-xs font-medium">
                 {tSearch("connectionLabel")} · {legNum}
               </div>
               <div className="mt-0.5 text-[11px] opacity-90">

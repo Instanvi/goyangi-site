@@ -688,7 +688,7 @@ export default function CheckoutPage({
       <div className="mb-4">
         <Link
           href={passengersHref}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
           Back to passengers
@@ -751,7 +751,7 @@ export default function CheckoutPage({
             <section className="space-y-5 border-b border-border pb-10">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">
+                  <h2 className="font-heading text-base font-medium text-foreground sm:text-lg">
                     Travelers
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -788,7 +788,7 @@ export default function CheckoutPage({
 
             <section className="space-y-3 border-b border-border pb-10">
               <div>
-                <h2 className="font-heading text-base font-semibold text-foreground sm:text-lg">
+                <h2 className="font-heading text-base font-medium text-foreground sm:text-lg">
                   {t("promoTitle")}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">

@@ -364,7 +364,7 @@ export default function ConnectionCheckoutPage() {
       <div className="mb-4">
         <Link
           href={`/${locale}/booking/connection/passengers`}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
           Back to passengers
@@ -379,7 +379,7 @@ export default function ConnectionCheckoutPage() {
         canReachCheckout
       />
 
-      <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
+      <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
         Checkout
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -399,7 +399,7 @@ export default function ConnectionCheckoutPage() {
         >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Booking contact
               </h2>
               <Link
@@ -417,7 +417,7 @@ export default function ConnectionCheckoutPage() {
 
           <div className="border-t border-border pt-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Travelers ({pax})
               </h2>
               <Link
@@ -447,7 +447,7 @@ export default function ConnectionCheckoutPage() {
           </div>
 
           <div className="space-y-2 border-t border-border pt-4">
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               {t("promoTitle")}
             </h2>
             <p className="text-xs text-muted-foreground">{t("promoHint")}</p>

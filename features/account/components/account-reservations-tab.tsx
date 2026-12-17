@@ -45,7 +45,7 @@ function ReservationCard({ item }: { item: AccountReservationItem }) {
     <div className="overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="font-heading text-base font-extrabold text-foreground">
+          <div className="font-heading text-base font-medium text-foreground">
             {item.routeName ?? item.reference}
           </div>
           <div className="tabular-nums mt-1 text-xs text-muted-foreground">
@@ -54,7 +54,7 @@ function ReservationCard({ item }: { item: AccountReservationItem }) {
               : null}{" "}
             · Seats {item.seatNumbers.join(", ")} · {item.reference}
           </div>
-          <div className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+          <div className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
             {seconds > 0
               ? `Hold expires in ${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`
               : "Hold expired"}

@@ -303,7 +303,7 @@ export default function ConnectionPassengersPage() {
       <div className="mb-4">
         <Link
           href={`/${locale}/booking/connection/seats`}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
           Back to seats
@@ -317,7 +317,7 @@ export default function ConnectionPassengersPage() {
         canReachPassengers
       />
 
-      <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
+      <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
         {t("passengerTitle")}
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -340,7 +340,7 @@ export default function ConnectionPassengersPage() {
         >
           <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Booking contact
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -453,7 +453,7 @@ export default function ConnectionPassengersPage() {
                   {index === 0 && sameAsContact ? (
                     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                       <CheckCircle size={15} weight="fill" />
-                      <span className="font-semibold">
+                      <span className="font-medium">
                         Using booking contact details
                       </span>
                     </div>
@@ -515,7 +515,7 @@ export default function ConnectionPassengersPage() {
                         [index]: !prev[index],
                       }))
                     }
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
                   >
                     <span>
                       {isOptOpen

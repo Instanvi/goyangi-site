@@ -55,7 +55,7 @@ export function AccountPromocodesTab({ userId }: AccountPromocodesTabProps) {
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5"
         >
           <div>
-            <div className="font-heading text-base font-extrabold tracking-wide text-foreground">
+            <div className="font-heading text-base font-medium tracking-wide text-foreground">
               {p.code}
             </div>
             {p.label ? (
@@ -68,10 +68,10 @@ export function AccountPromocodesTab({ userId }: AccountPromocodesTabProps) {
             ) : null}
           </div>
           <div className="text-right">
-            <div className="tabular-nums font-heading text-base font-extrabold text-primary-600 dark:text-primary-400">
+            <div className="tabular-nums font-heading text-base font-medium text-primary-600 dark:text-primary-400">
               −{formatXAF(p.discountMinor, locale)}
             </div>
-            <div className="text-[11px] font-semibold text-muted-foreground">
+            <div className="text-[11px] font-medium text-muted-foreground">
               {t("promoApplyAtCheckout")}
             </div>
           </div>

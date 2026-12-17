@@ -92,7 +92,7 @@ export function TimeInput({
   return (
     <div className={cn("flex min-w-0 flex-1 flex-col gap-1", className)}>
       {label ? (
-        <span className="text-[11px] font-semibold tracking-wide text-muted-foreground">
+        <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
           {label}
         </span>
       ) : null}
@@ -105,7 +105,7 @@ export function TimeInput({
             disabled={disabled}
             aria-label={label}
             className={cn(
-              "h-9 w-full justify-start gap-2 rounded-[5px] px-2.5 text-xs font-semibold tabular-nums",
+              "h-9 w-full justify-start gap-2 rounded-[5px] px-2.5 text-xs font-medium tabular-nums",
               !value && "text-muted-foreground"
             )}
           >
@@ -204,7 +204,7 @@ function TimeColumn({
             data-selected={isSelected}
             onClick={() => onSelect(item)}
             className={cn(
-              "flex h-8 w-full items-center justify-center rounded-[5px] text-xs font-semibold tabular-nums transition-colors",
+              "flex h-8 w-full items-center justify-center rounded-[5px] text-xs font-medium tabular-nums transition-colors",
               isSelected
                 ? "bg-primary-500 text-white shadow-xs"
                 : "text-foreground hover:bg-muted"

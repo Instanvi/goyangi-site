@@ -218,11 +218,11 @@ export function AuthForm({
               aria-hidden="true"
             />
           </span>
-          <span className="font-heading text-base font-bold tracking-tight text-foreground">
+          <span className="font-heading text-base font-medium tracking-tight text-foreground">
             Goyanki
           </span>
         </span>
-        <h2 className="mt-5 font-heading text-base font-semibold tracking-tight text-foreground sm:mt-6 sm:text-lg">
+        <h2 className="mt-5 font-heading text-base font-medium tracking-tight text-foreground sm:mt-6 sm:text-lg">
           {step === "phone" ? t("title") : t("verifyTitle")}
         </h2>
         <p className="mt-2.5 max-w-xs pb-1 text-xs text-muted-foreground sm:mt-3 sm:text-sm">
@@ -338,7 +338,7 @@ export function AuthForm({
                   onChange={(e) => handleOtpChange(idx, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                   className={cn(
-                    "tabular-nums h-12 w-11 rounded-xl border-2 bg-background text-center font-heading text-lg font-bold text-foreground outline-none transition-colors sm:h-13 sm:w-12",
+                    "tabular-nums h-12 w-11 rounded-xl border-2 bg-background text-center font-heading text-lg font-medium text-foreground outline-none transition-colors sm:h-13 sm:w-12",
                     digit
                       ? "border-primary-500 bg-primary-50/40 dark:bg-primary-950/30"
                       : "border-border focus:border-primary-500"
@@ -388,7 +388,7 @@ export function AuthForm({
                 size="sm"
                 disabled={resendSeconds > 0 || phoneForm.formState.isSubmitting}
                 onClick={() => void handleSendOtp()}
-                className="px-2 text-xs font-semibold"
+                className="px-2 text-xs font-medium"
               >
                 {resendSeconds > 0
                   ? t("resendIn", { seconds: resendSeconds })

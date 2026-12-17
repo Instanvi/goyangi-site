@@ -164,7 +164,7 @@ export function SiteHeader() {
                   aria-label={t("account")}
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card pl-1.5 pr-2 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary-300 hover:bg-muted"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-[11px] font-bold uppercase text-white">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-[11px] font-medium uppercase text-white">
                     {initials}
                   </span>
                   <span className="hidden max-w-[100px] truncate capitalize sm:inline">
@@ -227,7 +227,7 @@ export function SiteHeader() {
               type="button"
               size="sm"
               onClick={openAuthModal}
-              className="h-9 rounded-full bg-primary-500 px-4 text-xs font-semibold text-white shadow-xs hover:bg-primary-600 sm:text-sm"
+              className="h-9 rounded-full bg-primary-500 px-4 text-xs font-medium text-white shadow-xs hover:bg-primary-600 sm:text-sm"
             >
               <UserCircle size={17} weight="fill" aria-hidden="true" />
               <span>{t("signIn")}</span>

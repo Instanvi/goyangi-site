@@ -298,6 +298,14 @@
     font-weight: 500;
   }
 
+  /* Hard cap: never render bold type anywhere on the passenger site */
+  .font-semibold,
+  .font-bold,
+  .font-extrabold,
+  .font-black {
+    font-weight: 500 !important;
+  }
+
   /* Rectangular outline ignores border-radius — components use ring instead */
   :focus-visible {
     outline: none;

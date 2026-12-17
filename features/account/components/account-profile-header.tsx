@@ -198,7 +198,7 @@ function EditProfileModal({
           </button>
           <h2
             id="edit-profile-title"
-            className="pr-10 font-heading text-lg font-bold text-foreground"
+            className="pr-10 font-heading text-lg font-medium text-foreground"
           >
             {t("editProfileTitle")}
           </h2>
@@ -225,7 +225,7 @@ function EditProfileModal({
         <Drawer.Content className="pb-safe fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl bg-card shadow-2xl">
           <div className="mx-auto my-3 h-1 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700" />
           <div className="overflow-y-auto px-5 pb-6 pt-1">
-            <Drawer.Title className="font-heading text-lg font-bold text-foreground">
+            <Drawer.Title className="font-heading text-lg font-medium text-foreground">
               {t("editProfileTitle")}
             </Drawer.Title>
             <Drawer.Description className="mt-1 text-sm text-muted-foreground">
@@ -271,13 +271,13 @@ export function AccountProfileHeader({
       <section className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-500 font-heading text-lg font-extrabold text-white shadow-xs">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-500 font-heading text-lg font-medium text-white shadow-xs">
               {initials || <UserCircle size={28} />}
             </div>
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate font-heading text-xl font-extrabold text-foreground">
+                <h1 className="truncate font-heading text-xl font-medium text-foreground">
                   {user.name}
                 </h1>
                 <button
@@ -319,7 +319,7 @@ export function AccountProfileHeader({
                   </span>
                 ) : null}
                 {isOfflineDemo ? (
-                  <span className="rounded bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                  <span className="rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                     Demo mode
                   </span>
                 ) : null}
@@ -330,7 +330,7 @@ export function AccountProfileHeader({
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 self-start rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:self-auto"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 self-start rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:self-auto"
           >
             <SignOut size={16} weight="bold" />
             <span>{t("signOut")}</span>

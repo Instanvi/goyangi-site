@@ -82,7 +82,7 @@ export default function TicketPage() {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
         <BrandMark className="mx-auto h-12 w-12" />
-        <h1 className="mt-4 font-heading text-2xl font-bold text-foreground">
+        <h1 className="mt-4 font-heading text-2xl font-medium text-foreground">
           No active ticket found
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -92,13 +92,13 @@ export default function TicketPage() {
         <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link
             href={`/${locale}/account`}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-border px-6 text-sm font-semibold text-foreground"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-border px-6 text-sm font-medium text-foreground"
           >
             My trips
           </Link>
           <Link
             href={`/${locale}`}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary-500 px-6 text-sm font-semibold text-white"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary-500 px-6 text-sm font-medium text-white"
           >
             {t("bookAnother")}
           </Link>
@@ -245,7 +245,7 @@ export default function TicketPage() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="text-xs text-muted-foreground">From</div>
-                <div className="font-heading text-xl font-extrabold text-foreground">
+                <div className="font-heading text-xl font-medium text-foreground">
                   {originLabel}
                 </div>
                 {firstTicket?.routeCode && (
@@ -257,7 +257,7 @@ export default function TicketPage() {
               {destinationLabel && (
                 <div className="text-right">
                   <div className="text-xs text-muted-foreground">To</div>
-                  <div className="font-heading text-xl font-extrabold text-foreground">
+                  <div className="font-heading text-xl font-medium text-foreground">
                     {destinationLabel}
                   </div>
                   <div className="text-xs capitalize text-emerald-600 dark:text-emerald-400">
@@ -274,26 +274,26 @@ export default function TicketPage() {
             <div className="grid grid-cols-2 gap-3 border-t border-dashed border-border pt-4 text-sm">
               <div>
                 <div className="text-xs text-muted-foreground">{t("departure")}</div>
-                <div className="tabular-nums font-bold text-foreground">
+                <div className="tabular-nums font-medium text-foreground">
                   {formatDate(departureAt, locale)} · {formatTime(departureAt, locale)}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">{t("seats")}</div>
-                <div className="tabular-nums font-bold text-primary-600 dark:text-primary-400">
+                <div className="tabular-nums font-medium text-primary-600 dark:text-primary-400">
                   {seatsList}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">{t("passenger")}</div>
-                <div className="font-bold text-foreground">{customerName}</div>
+                <div className="font-medium text-foreground">{customerName}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">
                   {booking.status === "confirmed" ? t("paid") : t("amount")}
                 </div>
                 <div
-                  className={`tabular-nums font-bold ${
+                  className={`tabular-nums font-medium ${
                     booking.status === "confirmed"
                       ? "text-emerald-600 dark:text-emerald-400"
                       : "text-amber-700 dark:text-amber-400"
@@ -319,12 +319,12 @@ export default function TicketPage() {
                   size={140}
                   level="M"
                 />
-                <span className="tabular-nums mt-2 text-[11px] font-bold text-neutral-700">
+                <span className="tabular-nums mt-2 text-[11px] font-medium text-neutral-700">
                   {firstTicket?.qrCode ?? booking.reference}
                 </span>
               </>
             ) : (
-              <div className="flex h-[140px] w-[140px] flex-col items-center justify-center rounded-xl bg-amber-50 px-3 text-center text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <div className="flex h-[140px] w-[140px] flex-col items-center justify-center rounded-xl bg-amber-50 px-3 text-center text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                 Boarding QR available after payment is confirmed
               </div>
             )}
@@ -334,7 +334,7 @@ export default function TicketPage() {
         {/* Individual per-seat tickets — QR only after booking is confirmed */}
         {booking.tickets.length > 1 && (
           <div className="border-t border-border bg-muted/40 px-6 py-5">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Individual Passenger Tickets ({booking.tickets.length})
             </h2>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -345,11 +345,11 @@ export default function TicketPage() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-bold text-foreground">
+                      <span className="truncate text-sm font-medium text-foreground">
                         {tk.passengerName}
                       </span>
                     </div>
-                    <div className="tabular-nums font-semibold text-primary-600 dark:text-primary-400">
+                    <div className="tabular-nums font-medium text-primary-600 dark:text-primary-400">
                       Seat {tk.seatNumber}
                     </div>
                     {tk.passengerPhone && (
@@ -367,11 +367,11 @@ export default function TicketPage() {
                     {booking.status === "confirmed" ? (
                       <QRCodeSVG value={tk.qrCode} size={64} level="M" />
                     ) : (
-                      <div className="flex h-16 w-16 items-center justify-center rounded bg-amber-50 text-center text-[10px] font-semibold text-amber-800">
+                      <div className="flex h-16 w-16 items-center justify-center rounded bg-amber-50 text-center text-[10px] font-medium text-amber-800">
                         After pay
                       </div>
                     )}
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold capitalize text-emerald-700">
+                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium capitalize text-emerald-700">
                       {tk.status}
                     </span>
                   </div>
@@ -387,7 +387,7 @@ export default function TicketPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white hover:bg-primary-600"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-medium text-white hover:bg-primary-600"
         >
           <DownloadSimple size={18} weight="bold" />
           <span>{t("download")}</span>
@@ -397,7 +397,7 @@ export default function TicketPage() {
           href={`https://wa.me/?text=${whatsappText}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-sm font-semibold text-white hover:bg-[#15803D]"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-sm font-medium text-white hover:bg-[#15803D]"
         >
           <WhatsappLogo size={18} weight="fill" />
           <span>{t("shareWhatsapp")}</span>
@@ -406,7 +406,7 @@ export default function TicketPage() {
         <button
           type="button"
           onClick={handleDownloadCalendar}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted"
         >
           <CalendarPlus size={18} weight="bold" />
           <span>{t("addToCalendar")}</span>
@@ -416,14 +416,14 @@ export default function TicketPage() {
       <div className="no-print mt-6 flex flex-wrap justify-center gap-4 text-sm">
         <Link
           href={`/${locale}/account`}
-          className="font-semibold text-primary-600 hover:underline dark:text-primary-400"
+          className="font-medium text-primary-600 hover:underline dark:text-primary-400"
         >
           {t("manageBooking")}
         </Link>
         <span className="text-muted-foreground">·</span>
         <Link
           href={`/${locale}`}
-          className="font-semibold text-muted-foreground hover:text-foreground"
+          className="font-medium text-muted-foreground hover:text-foreground"
         >
           {t("bookAnother")}
         </Link>

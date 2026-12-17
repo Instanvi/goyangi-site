@@ -24,7 +24,7 @@ export function ConnectionCard({ connection, onSelect }: ConnectionCardProps) {
     <article className="overflow-hidden rounded-[5px] border border-border bg-white shadow-sm dark:border-neutral-800 dark:bg-card">
       <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
         <Path size={16} className="text-primary" weight="bold" />
-        <span className="text-xs font-semibold text-foreground">
+        <span className="text-xs font-medium text-foreground">
           {t("connectionLabel")}
         </span>
         <span className="text-xs text-muted-foreground">
@@ -42,14 +42,14 @@ export function ConnectionCard({ connection, onSelect }: ConnectionCardProps) {
               key={`${connection.connectionKey}-${leg.legSequence}`}
               className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
             >
-              <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+              <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary/10 text-[11px] font-medium text-primary">
                 {leg.legSequence}
               </span>
-              <span className="font-semibold tabular-nums text-foreground">
+              <span className="font-medium tabular-nums text-foreground">
                 {formatTime(leg.departureAt, locale)}
               </span>
               <ArrowRight size={14} className="text-muted-foreground" />
-              <span className="font-semibold tabular-nums text-foreground">
+              <span className="font-medium tabular-nums text-foreground">
                 {formatTime(leg.arrivalAt, locale)}
               </span>
               <span className="text-muted-foreground">
@@ -75,7 +75,7 @@ export function ConnectionCard({ connection, onSelect }: ConnectionCardProps) {
 
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
           <div className="text-right">
-            <div className="text-lg font-bold tabular-nums text-foreground">
+            <div className="text-lg font-medium tabular-nums text-foreground">
               {formatXAF(connection.grandTotalMinor)}
             </div>
             {connection.serviceFeeMinor > 0 ? (

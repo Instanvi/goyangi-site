@@ -180,7 +180,7 @@ export default async function HelpPage() {
             <ChatCircleDots size={18} weight="duotone" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-foreground sm:text-[15px]">
+            <h2 className="text-sm font-medium text-foreground sm:text-[15px]">
               {t("contactTitle")}
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-[13px]">
@@ -194,21 +194,21 @@ export default async function HelpPage() {
             href="https://wa.me/237670000111"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] bg-[#16A34A] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[#15803D]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] bg-[#16A34A] px-4 py-2.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#15803D]"
           >
             <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
             <span>WhatsApp Support</span>
           </a>
           <a
             href="tel:+237699000222"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] border border-border bg-card px-4 py-2.5 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:border-primary-300"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] border border-border bg-card px-4 py-2.5 text-[13px] font-medium text-foreground shadow-sm transition-colors hover:border-primary-300"
           >
             <Phone size={18} weight="duotone" className="text-primary-500" aria-hidden="true" />
             <span>+237 699 000 222</span>
           </a>
           <a
             href="mailto:support@goyanki.cm"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] border border-border bg-card px-4 py-2.5 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:border-primary-300"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] border border-border bg-card px-4 py-2.5 text-[13px] font-medium text-foreground shadow-sm transition-colors hover:border-primary-300"
           >
             <EnvelopeSimple size={18} weight="duotone" className="text-primary-500" aria-hidden="true" />
             <span>support@goyanki.cm</span>
@@ -222,7 +222,7 @@ export default async function HelpPage() {
           const Icon = section.icon;
           return (
             <section key={section.title}>
-              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-foreground">
+              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-medium text-foreground">
                 <span className="flex size-7 items-center justify-center rounded-md bg-muted text-primary-600 dark:text-primary-400">
                   <Icon size={15} weight="duotone" aria-hidden="true" />
                 </span>
@@ -239,7 +239,7 @@ export default async function HelpPage() {
         <div className="mx-auto mb-2 flex size-9 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">
           <Question size={18} weight="duotone" aria-hidden="true" />
         </div>
-        <h3 className="text-sm font-semibold text-foreground sm:text-[15px]">
+        <h3 className="text-sm font-medium text-foreground sm:text-[15px]">
           Still have questions?
         </h3>
         <p className="mx-auto mt-1.5 max-w-md text-xs text-muted-foreground sm:text-[13px]">
@@ -250,7 +250,7 @@ export default async function HelpPage() {
           href="https://wa.me/237670000111"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 inline-flex items-center gap-2 rounded-[5px] bg-primary-500 px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-primary-600"
+          className="mt-4 inline-flex items-center gap-2 rounded-[5px] bg-primary-500 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-primary-600"
         >
           <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
           <span>Chat with us on WhatsApp</span>

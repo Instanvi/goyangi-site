@@ -58,12 +58,12 @@ export function AccountTicketsTab({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-heading text-base font-extrabold text-foreground">
+                  <span className="font-heading text-base font-medium text-foreground">
                     {tk.routeName}
                   </span>
                   <span
                     className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize",
+                      "rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize",
                       accountStatusPill(tk.status)
                     )}
                   >
@@ -73,7 +73,7 @@ export function AccountTicketsTab({
                 <div className="tabular-nums mt-1 text-xs text-muted-foreground">
                   {formatDate(tk.departureAt, locale)} ·{" "}
                   {formatTime(tk.departureAt, locale)} · Seat{" "}
-                  <span className="font-bold text-foreground">
+                  <span className="font-medium text-foreground">
                     {tk.seatNumber}
                   </span>{" "}
                   · {formatXAF(tk.fareMinor, locale)}
@@ -83,7 +83,7 @@ export function AccountTicketsTab({
               <button
                 type="button"
                 onClick={() => setExpandedQrId(isQrOpen ? null : tk.id)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-xs font-semibold text-foreground hover:bg-muted"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-xs font-medium text-foreground hover:bg-muted"
               >
                 <QrCode size={16} weight="bold" className="text-primary-500" />
                 <span>{isQrOpen ? t("hideQr") : t("showQr")}</span>
@@ -95,7 +95,7 @@ export function AccountTicketsTab({
                 <div className="rounded-xl border border-border bg-white p-3">
                   <QRCodeSVG value={tk.qrCode} size={136} level="M" />
                 </div>
-                <span className="tabular-nums mt-2 text-xs font-bold text-foreground">
+                <span className="tabular-nums mt-2 text-xs font-medium text-foreground">
                   {tk.qrCode}
                 </span>
               </div>

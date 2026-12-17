@@ -46,7 +46,7 @@ export function OperatorsDirectory({
           <div className="flex items-center gap-3">
             <OperatorLogo name={op.name} logo={op.logo} size={48} />
             <div className="min-w-0">
-              <h2 className="font-heading truncate text-base font-bold text-foreground">
+              <h2 className="font-heading truncate text-base font-medium text-foreground">
                 {op.name}
               </h2>
               {op.slug ? (
@@ -63,7 +63,7 @@ export function OperatorsDirectory({
             </span>
             <Link
               href={`/${locale}/search?from=${encodeURIComponent(defaultFrom)}&to=${encodeURIComponent(defaultTo)}&date=${today}&pax=1&operator=${encodeURIComponent(op.id)}`}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-primary-600"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 text-xs font-medium text-white transition-colors hover:bg-primary-600"
             >
               <span>View buses</span>
               <ArrowRight size={14} weight="bold" />

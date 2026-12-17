@@ -521,7 +521,7 @@ export default function PassengersPage({
       <div className="mb-4">
         <Link
           href={`/${locale}/booking/${tripId}/seats?pax=${Math.max(1, passengerCount)}`}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
           Back to seats
@@ -536,7 +536,7 @@ export default function PassengersPage({
       />
 
       <div className="mb-4 mt-2">
-        <h1 className="font-heading text-lg font-semibold text-foreground sm:text-xl">
+        <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
           Your details
         </h1>
       </div>
