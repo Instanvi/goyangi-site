@@ -55,6 +55,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
 import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
@@ -190,6 +196,8 @@ export default function PassengersPage({
   const holdStartedRef = useRef(false);
   const tripFetchRef = useRef<string | null>(null);
   const [sameAsContact, setSameAsContact] = useState(storedSameAsContact);
+  /** Open accordion panel for the passenger currently being edited. */
+  const [openPaxPanel, setOpenPaxPanel] = useState<string | undefined>();
 
   const { data: seatMapData } = useQuery({
     queryKey: ["trip-seats-checkout", tripId],
@@ -479,11 +487,29 @@ export default function PassengersPage({
     });
   };
 
+  const editablePaxIndices = useMemo(
+    () =>
+      fields
+        .map((_, index) => index)
+        .filter((index) => !(index === 0 && sameAsContact)),
+    [fields, sameAsContact]
+  );
+
+  useEffect(() => {
+    if (openPaxPanel !== undefined) return;
+    const first = editablePaxIndices[0];
+    if (first !== undefined) setOpenPaxPanel(`pax-${first}`);
+  }, [editablePaxIndices, openPaxPanel]);
+
   const onInvalid = (formErrors: FieldErrors<PassengersFormValues>) => {
     const first = firstPassengersError(formErrors, sameAsContact);
     toast.error(first?.message ?? "Check the form and try again.");
     if (!first) return;
-    setFocus(first.name);
+    const match = /^passengers\.(\d+)\./.exec(first.name);
+    if (match) {
+      setOpenPaxPanel(`pax-${match[1]}`);
+    }
+    requestAnimationFrame(() => setFocus(first.name));
   };
 
   const submitPassengers = handleSubmit(onSubmit, onInvalid);
@@ -703,139 +729,217 @@ export default function PassengersPage({
 
             {fields.length > 1 || showTicketCategoryPicker ? (
               <section className="space-y-5 border-t border-border pt-6">
-                {fields.length > 1 ? (
-                  <h2 className="text-sm font-medium text-foreground">
-                    {sameAsContact ? "Other passengers" : "Passengers"}
-                  </h2>
+                {sameAsContact && showTicketCategoryPicker ? (
+                  <div className="space-y-3">
+                    <h2 className="text-sm font-medium text-foreground">
+                      Seat {fields[0]?.seatNumber} · you
+                    </h2>
+                    <FormField
+                      control={control}
+                      name="passengers.0.ticketCategoryId"
+                      render={({ field: catField }) => (
+                        <FormItem>
+                          <FormLabel>Ticket</FormLabel>
+                          <Select
+                            value={catField.value || defaultTicketCategoryId}
+                            onValueChange={catField.onChange}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="h-11 rounded-md text-sm">
+                                <SelectValue placeholder="Select" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {ticketCategories.map((cat) => (
+                                <SelectItem key={cat.id} value={cat.id}>
+                                  {cat.name} ·{" "}
+                                  {formatXAF(cat.priceMinor, locale)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 ) : null}
 
-                <div className="space-y-6">
-                  {fields.map((field, index) => {
-                    const hidePaxFields = index === 0 && sameAsContact;
-                    if (hidePaxFields && !showTicketCategoryPicker) {
-                      return null;
-                    }
-                    return (
-                      <div key={field.id} className="space-y-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-medium text-foreground">
-                            Seat {field.seatNumber}
-                            {sameAsContact && index === 0
-                              ? " · you"
-                              : ` · passenger ${index + 1}`}
-                          </span>
-                        </div>
+                {editablePaxIndices.length > 0 ? (
+                  <div className="space-y-4">
+                    <h2 className="text-sm font-medium text-foreground">
+                      {sameAsContact ? "Other passengers" : "Passengers"}
+                    </h2>
 
-                        {showTicketCategoryPicker ? (
-                          <FormField
-                            control={control}
-                            name={`passengers.${index}.ticketCategoryId`}
-                            render={({ field: catField }) => (
-                              <FormItem>
-                                <FormLabel>Ticket</FormLabel>
-                                <Select
-                                  value={
-                                    catField.value || defaultTicketCategoryId
-                                  }
-                                  onValueChange={catField.onChange}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="h-11 rounded-md text-sm">
-                                      <SelectValue placeholder="Select" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {ticketCategories.map((cat) => (
-                                      <SelectItem key={cat.id} value={cat.id}>
-                                        {cat.name} ·{" "}
-                                        {formatXAF(cat.priceMinor, locale)}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        ) : null}
+                    <Accordion
+                      type="single"
+                      collapsible
+                      value={openPaxPanel}
+                      onValueChange={setOpenPaxPanel}
+                      className="divide-y divide-border border-y border-border"
+                    >
+                      {fields.map((field, index) => {
+                        if (index === 0 && sameAsContact) return null;
 
-                        {!hidePaxFields ? (
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            <FormField
-                              control={control}
-                              name={`passengers.${index}.firstName`}
-                              render={({ field: paxField }) => (
-                                <FormItem>
-                                  <FormLabel
-                                    required
-                                    className="text-sm font-medium"
-                                  >
-                                    First name
-                                  </FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      type="text"
-                                      className="h-12 rounded-md text-base"
-                                      {...paxField}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={control}
-                              name={`passengers.${index}.lastName`}
-                              render={({ field: paxField }) => (
-                                <FormItem>
-                                  <FormLabel
-                                    required
-                                    className="text-sm font-medium"
-                                  >
-                                    Last name
-                                  </FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      type="text"
-                                      className="h-12 rounded-md text-base"
-                                      {...paxField}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={control}
-                              name={`passengers.${index}.phone`}
-                              render={({ field: paxField, fieldState }) => (
-                                <FormItem>
-                                  <FormLabel
-                                    required
-                                    className="text-sm font-medium"
-                                  >
-                                    Phone
-                                  </FormLabel>
-                                  <FormControl>
-                                    <CheckoutPhoneField
-                                      id={`pax-phone-${index}`}
-                                      value={paxField.value}
-                                      onChange={paxField.onChange}
-                                      onBlur={paxField.onBlur}
-                                      error={Boolean(fieldState.error)}
-                                      className="h-12"
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
+                        const p = watchedPassengers?.[index];
+                        const filled = Boolean(
+                          p &&
+                            p.firstName.trim().length >= 2 &&
+                            p.lastName.trim().length >= 2 &&
+                            isValidPhone(p.phone)
+                        );
+                        const summaryName = [p?.firstName, p?.lastName]
+                          .map((part) => part?.trim())
+                          .filter(Boolean)
+                          .join(" ");
+
+                        return (
+                          <AccordionItem
+                            key={field.id}
+                            value={`pax-${index}`}
+                            className="border-0"
+                          >
+                            <AccordionTrigger className="px-0 hover:bg-transparent sm:px-0">
+                              <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                                <span className="truncate font-medium text-foreground">
+                                  Seat {field.seatNumber} · passenger{" "}
+                                  {index + 1}
+                                </span>
+                                {filled ? (
+                                  <span className="truncate text-xs font-normal text-muted-foreground">
+                                    {summaryName}
+                                  </span>
+                                ) : (
+                                  <span className="text-xs font-normal text-muted-foreground">
+                                    Add details
+                                  </span>
+                                )}
+                              </span>
+                            </AccordionTrigger>
+                            <AccordionContent className="px-0 text-foreground sm:px-0">
+                              <div className="space-y-3 pb-2">
+                                {showTicketCategoryPicker ? (
+                                  <FormField
+                                    control={control}
+                                    name={`passengers.${index}.ticketCategoryId`}
+                                    render={({ field: catField }) => (
+                                      <FormItem>
+                                        <FormLabel>Ticket</FormLabel>
+                                        <Select
+                                          value={
+                                            catField.value ||
+                                            defaultTicketCategoryId
+                                          }
+                                          onValueChange={catField.onChange}
+                                        >
+                                          <FormControl>
+                                            <SelectTrigger className="h-11 rounded-md text-sm">
+                                              <SelectValue placeholder="Select" />
+                                            </SelectTrigger>
+                                          </FormControl>
+                                          <SelectContent>
+                                            {ticketCategories.map((cat) => (
+                                              <SelectItem
+                                                key={cat.id}
+                                                value={cat.id}
+                                              >
+                                                {cat.name} ·{" "}
+                                                {formatXAF(
+                                                  cat.priceMinor,
+                                                  locale
+                                                )}
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                ) : null}
+
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                  <FormField
+                                    control={control}
+                                    name={`passengers.${index}.firstName`}
+                                    render={({ field: paxField }) => (
+                                      <FormItem>
+                                        <FormLabel
+                                          required
+                                          className="text-sm font-medium"
+                                        >
+                                          First name
+                                        </FormLabel>
+                                        <FormControl>
+                                          <Input
+                                            type="text"
+                                            className="h-12 rounded-md text-base"
+                                            {...paxField}
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                  <FormField
+                                    control={control}
+                                    name={`passengers.${index}.lastName`}
+                                    render={({ field: paxField }) => (
+                                      <FormItem>
+                                        <FormLabel
+                                          required
+                                          className="text-sm font-medium"
+                                        >
+                                          Last name
+                                        </FormLabel>
+                                        <FormControl>
+                                          <Input
+                                            type="text"
+                                            className="h-12 rounded-md text-base"
+                                            {...paxField}
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                  <FormField
+                                    control={control}
+                                    name={`passengers.${index}.phone`}
+                                    render={({
+                                      field: paxField,
+                                      fieldState,
+                                    }) => (
+                                      <FormItem className="sm:col-span-2">
+                                        <FormLabel
+                                          required
+                                          className="text-sm font-medium"
+                                        >
+                                          Phone
+                                        </FormLabel>
+                                        <FormControl>
+                                          <CheckoutPhoneField
+                                            id={`pax-phone-${index}`}
+                                            value={paxField.value}
+                                            onChange={paxField.onChange}
+                                            onBlur={paxField.onBlur}
+                                            error={Boolean(fieldState.error)}
+                                            className="h-12"
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                </div>
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        );
+                      })}
+                    </Accordion>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
