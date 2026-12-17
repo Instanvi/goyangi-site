@@ -99,13 +99,13 @@ export function TripCard({
               {shortName}
             </span>
             <div>
-              <div className="text-sm font-semibold text-foreground">
+              <div className="text-sm font-medium text-foreground">
                 {trip.organizationName}
               </div>
               {trip.organizationRating && (
                 <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                   <Star size={12} weight="fill" className="text-amber-500" />
-                  <span className="tabular-nums font-semibold text-foreground">
+                  <span className="tabular-nums font-medium text-foreground">
                     {trip.organizationRating}
                   </span>
                   {trip.organizationReviewCount && (
@@ -118,17 +118,17 @@ export function TripCard({
 
           <div className="flex flex-wrap gap-1 lg:hidden">
             {isCheapest && (
-              <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-neutral-900 dark:bg-emerald-950/40 dark:text-neutral-100">
                 {t("cheapestBadge")}
               </span>
             )}
             {isFastest && (
-              <span className="rounded-full bg-primary-500 px-2.5 py-1 text-xs font-semibold text-white">
+              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-neutral-900 dark:bg-primary-950/40 dark:text-neutral-100">
                 {t("fastestBadge")}
               </span>
             )}
             {reserveOnly ? (
-              <span className="rounded-full bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white">
+              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-neutral-900 dark:bg-amber-950/40 dark:text-neutral-100">
                 {t("reserveOnlyBadge")}
               </span>
             ) : null}
@@ -138,10 +138,10 @@ export function TripCard({
         {/* Center: Departure -> Bus Duration Line -> Arrival */}
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 lg:px-5">
           <div className="min-w-0">
-            <div className="tabular-nums font-heading text-base font-semibold text-foreground sm:text-lg">
+            <div className="tabular-nums font-heading text-base font-medium text-foreground sm:text-lg">
               {formatTime(trip.departureAt, locale)}
             </div>
-            <div className="text-sm font-medium text-foreground">
+            <div className="text-sm font-normal text-foreground">
               {trip.originCity}
             </div>
             {trip.originName && trip.originName !== trip.originCity ? (
@@ -178,12 +178,12 @@ export function TripCard({
             </div>
             <span
               className={cn(
-                "inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold",
+                "inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-neutral-900 dark:text-neutral-100",
                 isSoldOut
-                  ? "bg-red-600 text-white"
+                  ? "bg-red-50 dark:bg-red-950/40"
                   : isLowSeats
-                    ? "bg-amber-500 text-white"
-                    : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    ? "bg-amber-50 dark:bg-amber-950/40"
+                    : "bg-slate-100 dark:bg-slate-800"
               )}
             >
               <Users size={12} weight="bold" aria-hidden="true" />
@@ -196,10 +196,10 @@ export function TripCard({
           </div>
 
           <div className="min-w-0 text-right">
-            <div className="tabular-nums font-heading text-base font-semibold text-foreground sm:text-lg">
+            <div className="tabular-nums font-heading text-base font-medium text-foreground sm:text-lg">
               {formatTime(trip.estimatedArrivalAt, locale)}
             </div>
-            <div className="text-sm font-medium text-foreground">
+            <div className="text-sm font-normal text-foreground">
               {trip.destinationCity}
             </div>
             {trip.destinationName &&
@@ -218,7 +218,7 @@ export function TripCard({
         <div className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch lg:justify-center lg:gap-2.5 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
           <div className="text-left sm:text-right lg:text-right">
             <div className="flex items-baseline gap-1 sm:justify-end lg:justify-end">
-              <span className="tabular-nums font-heading text-base font-semibold text-foreground sm:text-lg">
+              <span className="tabular-nums font-heading text-base font-medium text-foreground sm:text-lg">
                 {formatXAF(trip.priceMinor, locale)}
               </span>
             </div>
@@ -233,7 +233,7 @@ export function TripCard({
               prefetchTrip();
               startSelect(() => onSelect(trip));
             }}
-            className="min-h-[48px] w-full rounded-[5px] bg-primary-500 px-4 text-sm font-semibold shadow-xs hover:bg-primary-600 sm:w-auto lg:w-full"
+            className="min-h-[48px] w-full rounded-[5px] bg-primary-500 px-4 text-sm font-medium shadow-xs hover:bg-primary-600 sm:w-auto lg:w-full"
           >
             <span>{reserveOnly ? t("selectReserveTrip") : t("selectTrip")}</span>
             {!isSelecting && (
@@ -253,7 +253,7 @@ export function TripCard({
             />
           )}
           {reserveOnly ? (
-            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-neutral-900 dark:bg-amber-950/40 dark:text-neutral-100">
               {t("reserveOnlyBadge")}
             </span>
           ) : null}
@@ -262,7 +262,7 @@ export function TripCard({
         <div className="flex shrink-0 items-center gap-2">
           <span
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-semibold",
+              "rounded-full px-2.5 py-1 text-xs font-medium",
               busClassBadgeClass(trip.busClass)
             )}
           >
@@ -273,7 +273,7 @@ export function TripCard({
             type="button"
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
-            className="inline-flex min-h-[44px] items-center gap-1 px-1 text-sm font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400"
+            className="inline-flex min-h-[44px] items-center gap-1 px-1 text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
           >
             <span>{expanded ? t("hideDetails") : t("details")}</span>
             <CaretDown
@@ -321,7 +321,7 @@ export function TripCard({
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <h4 className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
                   {t("stops")}
                   {trip.routeCode ? ` · ${trip.routeCode}` : ""}
                 </h4>
@@ -331,7 +331,7 @@ export function TripCard({
                       key={stop.id ?? i}
                       className="flex items-start gap-2.5 text-sm text-foreground"
                     >
-                      <span className="tabular-nums w-11 shrink-0 pt-0.5 font-semibold">
+                      <span className="tabular-nums w-11 shrink-0 pt-0.5 font-medium">
                         {formatTime(stop.time, locale)}
                       </span>
                       <MapPin
@@ -348,7 +348,7 @@ export function TripCard({
               <div className="space-y-4">
                 {trip.amenities.length > 0 ? (
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <h4 className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
                       {t("amenities")}
                     </h4>
                     <ul className="mt-2.5 flex flex-wrap gap-2">
@@ -370,7 +370,7 @@ export function TripCard({
                 ) : null}
 
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <h4 className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
                     {t("policies")}
                   </h4>
                   <div className="mt-2.5 space-y-2">
@@ -401,7 +401,7 @@ export function TripCard({
                     ) : null}
                     {trip.busModel ? (
                       <p className="text-sm text-muted-foreground">
-                        <span className="font-semibold text-foreground">
+                        <span className="font-medium text-foreground">
                           {trip.busModel}
                         </span>
                         {" · "}

@@ -39,12 +39,12 @@ export function StationStatusBadge({
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
       <Badge
         className={cn(
-          "rounded-full border-0 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+          "rounded-full border-0 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-neutral-900 dark:text-neutral-100",
           operatingStatus === "active"
-            ? "bg-emerald-50 text-emerald-700"
+            ? "bg-emerald-50"
             : operatingStatus === "closed"
-              ? "bg-amber-50 text-amber-800"
-              : "bg-neutral-100 text-neutral-600"
+              ? "bg-amber-50"
+              : "bg-neutral-100 dark:bg-neutral-800"
         )}
       >
         {statusLabel}
@@ -52,10 +52,10 @@ export function StationStatusBadge({
       {connLabel ? (
         <Badge
           className={cn(
-            "rounded-full border-0 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+            "rounded-full border-0 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-neutral-900 dark:text-neutral-100",
             connectivity === "online"
-              ? "bg-sky-50 text-sky-700"
-              : "bg-neutral-100 text-neutral-500"
+              ? "bg-sky-50 dark:bg-sky-950/40"
+              : "bg-neutral-100 dark:bg-neutral-800"
           )}
         >
           {connLabel}
