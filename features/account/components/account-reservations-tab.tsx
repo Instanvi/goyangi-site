@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { AccountReservationItem } from "@/lib/api/auth";
 import { EmptyAccountState } from "@/features/account/components/empty-account-state";
+import { useAuthStore } from "@/store/auth";
 import { formatDate, formatTime, formatXAF } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -33,9 +34,12 @@ function ReservationCard({ item }: { item: AccountReservationItem }) {
   const t = useTranslations("account");
   const locale = useLocale();
   const router = useRouter();
+  const user = useAuthStore((s) => s.user);
   const seconds = useCountdown(item.expiresAt);
   const mm = Math.floor(seconds / 60);
   const ss = seconds % 60;
+
+  const contact = user?.phoneNumber || user?.email || "";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
@@ -62,9 +66,14 @@ function ReservationCard({ item }: { item: AccountReservationItem }) {
         <Button
           type="button"
           disabled={!item.canBook || seconds <= 0}
-          onClick={() =>
-            router.push(`/${locale}/manage?ref=${encodeURIComponent(item.reference)}`)
-          }
+          onClick={() => {
+            const params = new URLSearchParams({
+              ref: item.reference,
+              action: "confirm",
+            });
+            if (contact) params.set("contact", contact);
+            router.push(`/${locale}/manage?${params.toString()}`);
+          }}
         >
           {t("bookReservation") ?? "Book"}
         </Button>

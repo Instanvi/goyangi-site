@@ -19,14 +19,19 @@ import {
   DIRECTORY_QUERY_GC_MS,
   DIRECTORY_QUERY_STALE_MS,
 } from "@/lib/cache/query-defaults";
-import type { City } from "@/lib/types";
+import type { City, ExploreDestination } from "@/lib/types";
 import { formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
 
 interface RoutesDirectoryProps {
   cities: City[];
+  /** SSR-seeded explore rows keyed by origin city id (top corridors). */
+  initialExplore?: Record<string, ExploreDestination[]>;
 }
 
-export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
+export function RoutesDirectory({
+  cities,
+  initialExplore = {},
+}: RoutesDirectoryProps) {
   const locale = useLocale();
   const [selectedFrom, setSelectedFrom] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -44,6 +49,7 @@ export function RoutesDirectory({ cities }: RoutesDirectoryProps) {
     queries: origins.map((origin) => ({
       queryKey: ["explore-destinations", origin.id],
       queryFn: () => getExploreDestinations(origin.id),
+      initialData: initialExplore[origin.id],
       staleTime: DIRECTORY_QUERY_STALE_MS,
       gcTime: DIRECTORY_QUERY_GC_MS,
     })),

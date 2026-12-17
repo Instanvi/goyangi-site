@@ -2,12 +2,14 @@ import { unstable_cache } from "next/cache";
 import { listAmenities } from "@/features/amenities/api/amenities.service";
 import {
   getCities,
+  getExploreDestinations,
   getOperators,
   getPopularRoutes,
 } from "@/lib/api/trips";
 import type {
   AmenityCatalogItem,
   City,
+  ExploreDestination,
   Operator,
   PopularRoute,
 } from "@/lib/types";
@@ -77,3 +79,14 @@ export const getCachedPopularRoutes: () => Promise<PopularRoute[]> =
     ["directory-popular-routes"],
     { revalidate: ROUTES_REVALIDATE_SECONDS }
   );
+
+/** Explore destinations from a given origin — 10 minute TTL, keyed by fromCityId. */
+export function getCachedExploreDestinations(
+  fromCityId: string
+): Promise<ExploreDestination[]> {
+  return unstable_cache(
+    async () => getExploreDestinations(fromCityId),
+    ["directory-explore-destinations", fromCityId],
+    { revalidate: ROUTES_REVALIDATE_SECONDS }
+  )();
+}

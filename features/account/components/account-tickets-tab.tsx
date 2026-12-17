@@ -41,7 +41,7 @@ export function AccountTicketsTab({
         title={t("emptyTickets")}
         subtitle={t("emptyTicketsHint")}
         ctaLabel={t("claimTicket")}
-        href={`/${locale}/manage`}
+        href={`/${locale}/manage?action=verify`}
       />
     );
   }

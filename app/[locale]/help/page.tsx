@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import {
   WhatsappLogo,
@@ -12,6 +13,22 @@ import {
   ChatCircleDots,
 } from "@phosphor-icons/react/dist/ssr";
 import { Accordion } from "@/components/ui/faq-accordion";
+import { jsonLdScript, localeAlternates } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "help" });
+
+  return {
+    title: t("title"),
+    description: t("subtitle"),
+    alternates: localeAlternates("/help", locale),
+  };
+}
 
 export default async function HelpPage() {
   const t = await getTranslations("help");
@@ -115,8 +132,33 @@ export default async function HelpPage() {
     },
   ] as const;
 
+  const allFaqs = [
+    ...bookingFaqs,
+    ...paymentFaqs,
+    ...ticketFaqs,
+    ...changesFaqs,
+  ];
+
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: allFaqs.map((item) => ({
+      "@type": "Question",
+      name: item.title,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.content,
+      },
+    })),
+  };
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }}
+      />
+
       {/* Header */}
       <div className="text-center">
         <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">

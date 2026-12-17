@@ -1,5 +1,24 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
+import { localeAlternates } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const isFr = locale === "fr";
+
+  return {
+    title: isFr ? "Politique de confidentialité" : "Privacy Policy",
+    description: isFr
+      ? "Comment Goyanki collecte, utilise et protège vos données personnelles lors de la réservation de bus au Cameroun."
+      : "How Goyanki collects, uses, and protects your personal information when you book buses in Cameroon.",
+    alternates: localeAlternates("/privacy", locale),
+  };
+}
 
 export default async function PrivacyPage() {
   const t = await getTranslations("privacy");

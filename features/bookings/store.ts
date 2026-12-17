@@ -110,7 +110,8 @@ interface BookingState {
   resetFlow: () => void;
 }
 
-const DEFAULT_HOLD_MINUTES = 15; // Matches backend default holdMinutes: 15
+/** Matches Redis soft-hold TTL in core SeatSoftHoldService (20 min). */
+const DEFAULT_HOLD_MINUTES = 20;
 
 function defaultStops(trip: OnlineTrip) {
   const stops = trip.stops ?? [];

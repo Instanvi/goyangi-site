@@ -138,7 +138,7 @@ export default function ConnectionSeatsPage() {
 
       toggleConnectionSeat(activeConnectionLeg, normalized);
       patchSeatOptimistic(normalized, "hold");
-      startHoldTimer(15);
+      startHoldTimer();
 
       void holdSeat(normalized).then((result) => {
         if (seatOpGenRef.current.get(normalized) !== gen) return;
@@ -255,7 +255,7 @@ export default function ConnectionSeatsPage() {
           aria-busy={isContinuing}
           onClick={() => {
             if (!canContinue || isContinuing) return;
-            startHoldTimer(15);
+            startHoldTimer();
             startContinueTransition(() => {
               router.push(`/${locale}/booking/connection/passengers`);
             });

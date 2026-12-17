@@ -9,14 +9,18 @@ import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  CheckCircle,
   MagnifyingGlass,
   Ticket,
+  WarningCircle,
   XCircle,
   QrCode,
 } from "@phosphor-icons/react";
 import {
   cancelOnlineBooking,
+  confirmOnlineReservation,
   lookupOnlineBooking,
+  verifyOnlineBookingCode,
 } from "@/features/bookings/api/bookings.service";
 import {
   cancelItinerary,
@@ -24,6 +28,7 @@ import {
 } from "@/features/itineraries/api/itineraries.service";
 import type { ItineraryDetail } from "@/features/itineraries/types";
 import { useBookingStore } from "@/store/booking";
+import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -35,8 +40,19 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { OnlineBookingDetail } from "@/lib/types";
-import { cn, formatDate, formatTime, formatXAF, isValidEmail, isValidPhone } from "@/lib/utils";
+import type {
+  OnlineBookingDetail,
+  OnlineBookingVerifyResult,
+} from "@/lib/types";
+import {
+  cn,
+  formatDate,
+  formatTime,
+  formatXAF,
+  isValidEmail,
+  isValidPhone,
+  normalizePhone,
+} from "@/lib/utils";
 
 const lookupSchema = z.object({
   reference: z.string().trim().min(4, "Enter a booking or itinerary reference"),
@@ -50,7 +66,13 @@ const lookupSchema = z.object({
     ),
 });
 
+const verifySchema = z.object({
+  code: z.string().trim().min(4, "Enter a BK- or TKT- code"),
+});
+
 type LookupValues = z.infer<typeof lookupSchema>;
+type VerifyValues = z.infer<typeof verifySchema>;
+type ManageMode = "lookup" | "verify";
 
 async function lookupByRef(reference: string, contact: string) {
   if (reference.startsWith("IT-")) {
@@ -66,6 +88,7 @@ export default function ManageBookingPage() {
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const authUser = useAuthStore((s) => s.user);
   const {
     savedBookings,
     setLatestBookingResponse,
@@ -73,12 +96,30 @@ export default function ManageBookingPage() {
   } = useBookingStore();
 
   const urlRef = (searchParams.get("ref") ?? "").trim().toUpperCase();
-  const urlContact = (searchParams.get("contact") ?? "").trim();
+  const urlCode = (searchParams.get("code") ?? "").trim().toUpperCase();
+  const urlContact = (
+    searchParams.get("contact") ??
+    authUser?.phoneNumber ??
+    authUser?.email ??
+    ""
+  ).trim();
+  const urlAction = (searchParams.get("action") ?? "").trim().toLowerCase();
+  const initialMode: ManageMode =
+    urlCode || (!urlRef && !urlContact && urlAction === "verify")
+      ? "verify"
+      : "lookup";
 
+  const [mode, setMode] = useState<ManageMode>(initialMode);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmPhone, setConfirmPhone] = useState(
+    authUser?.phoneNumber ?? ""
+  );
   const [booking, setBooking] = useState<OnlineBookingDetail | null>(null);
   const [itinerary, setItinerary] = useState<ItineraryDetail | null>(null);
+  const [verifyResult, setVerifyResult] =
+    useState<OnlineBookingVerifyResult | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
 
   const form = useForm<LookupValues>({
@@ -89,7 +130,13 @@ export default function ManageBookingPage() {
     },
   });
 
+  const verifyForm = useForm<VerifyValues>({
+    resolver: zodResolver(verifySchema),
+    defaultValues: { code: urlCode || urlRef },
+  });
+
   const autoLookupEnabled =
+    mode === "lookup" &&
     urlRef.length >= 4 &&
     urlContact.length >= 5 &&
     (isValidPhone(urlContact) || isValidEmail(urlContact));
@@ -102,19 +149,36 @@ export default function ManageBookingPage() {
     staleTime: 30_000,
   });
 
+  const autoVerifyEnabled =
+    mode === "verify" && (urlCode.length >= 4 || (urlRef.startsWith("TKT-") && urlRef.length >= 4));
+
+  const autoVerify = useQuery({
+    queryKey: ["manage-verify", urlCode || urlRef],
+    queryFn: () => verifyOnlineBookingCode(urlCode || urlRef),
+    enabled: autoVerifyEnabled,
+    retry: false,
+    staleTime: 15_000,
+  });
+
   const resolvedBooking =
     booking ??
     (autoLookup.data?.kind === "booking" ? autoLookup.data.found : null);
   const resolvedItinerary =
     itinerary ??
     (autoLookup.data?.kind === "itinerary" ? autoLookup.data.found : null);
+  const resolvedVerify = verifyResult ?? autoVerify.data ?? null;
 
-  const loading = form.formState.isSubmitting || autoLookup.isFetching;
+  const loading =
+    form.formState.isSubmitting ||
+    verifyForm.formState.isSubmitting ||
+    autoLookup.isFetching ||
+    autoVerify.isFetching;
 
   const onLookup = form.handleSubmit(async (values) => {
     setNotFound(null);
     setBooking(null);
     setItinerary(null);
+    setVerifyResult(null);
     try {
       const result = await lookupByRef(
         values.reference.trim().toUpperCase(),
@@ -133,6 +197,65 @@ export default function ManageBookingPage() {
       setNotFound(err instanceof Error ? err.message : t("notFound"));
     }
   });
+
+  const onVerify = verifyForm.handleSubmit(async (values) => {
+    setNotFound(null);
+    setVerifyResult(null);
+    setBooking(null);
+    setItinerary(null);
+    try {
+      const result = await verifyOnlineBookingCode(values.code);
+      setVerifyResult(result);
+      if (!result.found) {
+        setNotFound(t("verifyNotFound"));
+      }
+    } catch (err) {
+      setNotFound(err instanceof Error ? err.message : t("verifyNotFound"));
+    }
+  });
+
+  const handleConfirmReservation = async () => {
+    if (!resolvedBooking?.reservationActive) return;
+    const contact =
+      form.getValues("contact").trim() ||
+      resolvedBooking.customer?.phone ||
+      resolvedBooking.customer?.email ||
+      "";
+    const phone = normalizePhone(confirmPhone.trim());
+    if (!isValidPhone(phone)) {
+      toast.error(t("confirmPhoneInvalid"));
+      return;
+    }
+    setConfirming(true);
+    try {
+      const response = await confirmOnlineReservation(resolvedBooking.reference, {
+        contact,
+        payment: {
+          method: "mobile_money",
+          provider: "mtn_momo",
+          phoneNumber: phone,
+          returnUrl:
+            typeof window !== "undefined"
+              ? `${window.location.origin}/${locale}/booking/${resolvedBooking.tickets[0]?.tripId ?? "trip"}/ticket`
+              : undefined,
+        },
+      });
+      setLatestBookingResponse(response);
+      setBooking(response.booking);
+      upsertSavedBooking(response.booking);
+      toast.success(t("confirmStarted"));
+      const tripId = response.booking.tickets[0]?.tripId;
+      if (tripId) {
+        router.push(`/${locale}/booking/${tripId}/ticket`);
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : t("confirmFailed")
+      );
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   const handleCancel = async () => {
     if (!resolvedBooking && !resolvedItinerary) return;
@@ -206,73 +329,229 @@ export default function ManageBookingPage() {
         <p className="mt-1.5 text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
 
-      <Form {...form}>
-        <form
-          onSubmit={onLookup}
-          className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
-          noValidate
+      <div
+        role="tablist"
+        aria-label={t("modeLabel")}
+        className="mb-4 flex gap-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "lookup"}
+          onClick={() => {
+            setMode("lookup");
+            setNotFound(null);
+            setVerifyResult(null);
+          }}
+          className={cn(
+            "min-h-10 rounded-lg border px-4 text-sm font-medium",
+            mode === "lookup"
+              ? "border-black bg-black text-white"
+              : "border-border text-black hover:border-neutral-400"
+          )}
         >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="reference"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="font-semibold">{t("codeLabel")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      placeholder="e.g. BK-XXXXXX"
-                      className="min-h-[48px] uppercase"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          {t("modeLookup")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "verify"}
+          onClick={() => {
+            setMode("verify");
+            setNotFound(null);
+            setBooking(null);
+            setItinerary(null);
+          }}
+          className={cn(
+            "min-h-10 rounded-lg border px-4 text-sm font-medium",
+            mode === "verify"
+              ? "border-black bg-black text-white"
+              : "border-border text-black hover:border-neutral-400"
+          )}
+        >
+          {t("modeVerify")}
+        </button>
+      </div>
 
+      {mode === "lookup" ? (
+        <Form {...form}>
+          <form
+            onSubmit={onLookup}
+            className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+            noValidate
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="reference"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="font-semibold">
+                      {t("codeLabel")}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        placeholder={t("codePlaceholder")}
+                        className="min-h-[48px] uppercase"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="contact"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="font-semibold">
+                      {t("phoneLabel")}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        placeholder="+237677123456 or marie@example.com"
+                        className="min-h-[48px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <Button
+                type="submit"
+                disabled={loading}
+                loading={loading}
+                className="min-h-[48px] w-full sm:w-auto"
+              >
+                <MagnifyingGlass size={18} weight="bold" />
+                <span>{t("lookupCta")}</span>
+              </Button>
+            </div>
+          </form>
+        </Form>
+      ) : (
+        <Form {...verifyForm}>
+          <form
+            onSubmit={onVerify}
+            className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
+            noValidate
+          >
             <FormField
-              control={form.control}
-              name="contact"
+              control={verifyForm.control}
+              name="code"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="font-semibold">
-                    Phone number or email
+                    {t("verifyCodeLabel")}
                   </FormLabel>
                   <FormControl>
                     <Input
                       type="text"
-                      placeholder="+237677123456 or marie@example.com"
-                      className="min-h-[48px]"
+                      placeholder={t("verifyCodePlaceholder")}
+                      className="min-h-[48px] uppercase"
                       {...field}
                     />
                   </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    {t("verifyHint")}
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          </div>
-
-          <div className="mt-4 flex justify-end">
-            <Button
-              type="submit"
-              disabled={loading}
-              loading={loading}
-              className="min-h-[48px] w-full sm:w-auto"
-            >
-              <MagnifyingGlass size={18} weight="bold" />
-              <span>{t("lookupCta")}</span>
-            </Button>
-          </div>
-        </form>
-      </Form>
+            <div className="mt-4 flex justify-end">
+              <Button
+                type="submit"
+                disabled={loading}
+                loading={loading}
+                className="min-h-[48px] w-full sm:w-auto"
+              >
+                <MagnifyingGlass size={18} weight="bold" />
+                <span>{t("verifyCta")}</span>
+              </Button>
+            </div>
+          </form>
+        </Form>
+      )}
 
       {notFound && (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           {notFound}
         </div>
       )}
+
+      {resolvedVerify?.found ? (
+        <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3">
+            {resolvedVerify.valid ? (
+              <CheckCircle
+                size={28}
+                weight="fill"
+                className="shrink-0 text-emerald-600"
+              />
+            ) : (
+              <WarningCircle
+                size={28}
+                weight="fill"
+                className="shrink-0 text-amber-600"
+              />
+            )}
+            <div>
+              <p className="text-base font-medium text-black">
+                {resolvedVerify.valid
+                  ? resolvedVerify.kind === "reservation"
+                    ? t("verifyReservationOk")
+                    : t("verifyConfirmedOk")
+                  : t("verifyInvalid")}
+              </p>
+              {resolvedVerify.reason ? (
+                <p className="mt-1 text-sm text-neutral-600">
+                  {t(`verifyReason_${resolvedVerify.reason}`)}
+                </p>
+              ) : null}
+              {resolvedVerify.reference ? (
+                <p className="mt-2 tabular-nums text-sm font-medium text-black">
+                  {resolvedVerify.reference}
+                </p>
+              ) : null}
+              {resolvedVerify.tripSummary ? (
+                <p className="mt-1 text-sm text-neutral-600">
+                  {resolvedVerify.tripSummary.origin}
+                  {resolvedVerify.tripSummary.destination
+                    ? ` → ${resolvedVerify.tripSummary.destination}`
+                    : ""}
+                  {" · "}
+                  {formatDate(resolvedVerify.tripSummary.departureAt, locale)}{" "}
+                  {formatTime(resolvedVerify.tripSummary.departureAt, locale)}
+                </p>
+              ) : null}
+              {resolvedVerify.seats.length > 0 ? (
+                <p className="mt-1 text-sm text-neutral-600">
+                  {t("verifySeats", {
+                    seats: resolvedVerify.seats.join(", "),
+                  })}
+                </p>
+              ) : null}
+              {resolvedVerify.expiresAt &&
+              resolvedVerify.kind === "reservation" ? (
+                <p className="mt-1 text-sm text-amber-700">
+                  {t("verifyExpires", {
+                    time: `${formatDate(resolvedVerify.expiresAt, locale)} ${formatTime(resolvedVerify.expiresAt, locale)}`,
+                  })}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {resolvedItinerary && (
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
@@ -399,6 +678,37 @@ export default function ManageBookingPage() {
               </div>
             </div>
           </div>
+
+          {resolvedBooking.reservationActive ? (
+            <div className="mt-4 space-y-3 border-t border-border pt-4">
+              <p className="text-sm font-medium text-black">
+                {t("confirmTitle")}
+              </p>
+              <p className="text-sm text-neutral-600">{t("confirmSubtitle")}</p>
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPhone" className="text-sm font-medium">
+                  {t("confirmPhoneLabel")}
+                </Label>
+                <Input
+                  id="confirmPhone"
+                  type="tel"
+                  value={confirmPhone}
+                  onChange={(e) => setConfirmPhone(e.target.value)}
+                  placeholder="+2376XXXXXXXX"
+                  className="min-h-[42px] text-sm"
+                />
+              </div>
+              <Button
+                type="button"
+                disabled={confirming}
+                loading={confirming}
+                onClick={() => void handleConfirmReservation()}
+                className="min-h-[44px] w-full sm:w-auto"
+              >
+                {t("confirmCta")}
+              </Button>
+            </div>
+          ) : null}
 
           {(resolvedBooking.status === "confirmed" ||
             resolvedBooking.status === "pending") && (

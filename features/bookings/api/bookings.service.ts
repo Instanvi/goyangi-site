@@ -6,6 +6,7 @@ import type {
   CreateOnlineBookingInput,
   CreateOnlineBookingResponse,
   OnlineBookingDetail,
+  OnlineBookingVerifyResult,
   UpdateOnlinePendingBookingInput,
 } from "@/lib/types";
 
@@ -69,6 +70,26 @@ export async function confirmOnlineReservation(
 }
 
 /**
+ * GET /api/v1/online/bookings/verify?code= — BK- or TKT-, no contact.
+ */
+export async function verifyOnlineBookingCode(
+  code: string
+): Promise<OnlineBookingVerifyResult> {
+  const normalized = code.trim().toUpperCase();
+  try {
+    const res = await coreApi.get<ApiSuccessResponse<OnlineBookingVerifyResult>>(
+      "/online/bookings/verify",
+      { params: { code: normalized } }
+    );
+    return res.data.data;
+  } catch (error) {
+    throw new Error(
+      extractApiErrorMessage(error, "Could not verify this code.")
+    );
+  }
+}
+
+/**
  * GET /api/v1/online/bookings/:reference?contact=
  */
 export async function lookupOnlineBooking(
@@ -121,5 +142,6 @@ export const bookingsService = {
   updatePending: updateOnlinePendingBooking,
   confirm: confirmOnlineReservation,
   lookup: lookupOnlineBooking,
+  verify: verifyOnlineBookingCode,
   cancel: cancelOnlineBooking,
 };

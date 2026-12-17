@@ -325,6 +325,35 @@ export interface ConfirmOnlineReservationInput {
   payment: OnlinePaymentInput;
 }
 
+/** GET /online/bookings/verify — read-only, no contact / PII. */
+export type BookingVerifyKind = "reservation" | "confirmed" | "invalid";
+export type BookingVerifyReason =
+  | "not_found"
+  | "fee_unpaid"
+  | "expired"
+  | "cancelled"
+  | "refunded"
+  | "not_boardable";
+
+export interface OnlineBookingVerifyResult {
+  code: string;
+  found: boolean;
+  valid: boolean;
+  kind: BookingVerifyKind;
+  reason: BookingVerifyReason | null;
+  reference: string | null;
+  reservationActive: boolean;
+  bookingStatus: BookingStatus | null;
+  expiresAt: string | null;
+  tripSummary: {
+    origin: string;
+    destination: string | null;
+    departureAt: string;
+    routeName: string;
+  } | null;
+  seats: string[];
+}
+
 export interface OnlineCustomer {
   id: string;
   organizationId: string;

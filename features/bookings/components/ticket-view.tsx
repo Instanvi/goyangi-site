@@ -330,7 +330,7 @@ export default function TicketPage() {
           </div>
         </div>
 
-        {/* Individual Per-Seat Tickets List if > 1 passenger */}
+        {/* Individual per-seat tickets — QR only after booking is confirmed */}
         {booking.tickets.length > 1 && (
           <div className="border-t border-border bg-muted/40 px-6 py-5">
             <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
@@ -356,12 +356,20 @@ export default function TicketPage() {
                         {tk.passengerPhone}
                       </div>
                     )}
-                    <div className="tabular-nums font-mono text-[11px] text-muted-foreground">
-                      {tk.qrCode}
-                    </div>
+                    {booking.status === "confirmed" ? (
+                      <div className="tabular-nums font-mono text-[11px] text-muted-foreground">
+                        {tk.qrCode}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 flex-col items-center gap-1.5 rounded-lg border border-border bg-white p-2">
-                    <QRCodeSVG value={tk.qrCode} size={64} level="M" />
+                    {booking.status === "confirmed" ? (
+                      <QRCodeSVG value={tk.qrCode} size={64} level="M" />
+                    ) : (
+                      <div className="flex h-16 w-16 items-center justify-center rounded bg-amber-50 text-center text-[10px] font-semibold text-amber-800">
+                        After pay
+                      </div>
+                    )}
                     <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold capitalize text-emerald-700">
                       {tk.status}
                     </span>

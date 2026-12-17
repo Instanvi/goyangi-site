@@ -1,11 +1,22 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import ManageBookingPage from "@/features/manage/components/manage-view";
 
-/** Legacy lookup page — trips live on the signed-in account. */
-export default async function ManageRedirectPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  redirect(`/${locale}/account`);
+export const metadata: Metadata = {
+  title: "Manage booking",
+  robots: { index: false, follow: false },
+};
+
+export default function ManagePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto w-full max-w-3xl px-4 py-16 text-sm text-muted-foreground">
+          Loading…
+        </main>
+      }
+    >
+      <ManageBookingPage />
+    </Suspense>
+  );
 }

@@ -42,13 +42,17 @@ export type SoftHoldResult = {
   released?: boolean;
 };
 
-export function useTripSeatMap(tripId: string | null, enabled = true) {
+export function useTripSeatMap(
+  tripId: string | null,
+  enabled = true,
+  opts?: { refetchInterval?: number | false }
+) {
   return useQuery({
     queryKey: SEAT_KEYS.map(tripId ?? ""),
     queryFn: () => getTripSeats(tripId!),
     enabled: enabled && Boolean(tripId),
     staleTime: 15_000,
-    refetchInterval: 45_000,
+    refetchInterval: opts?.refetchInterval ?? 45_000,
   });
 }
 
@@ -152,9 +156,11 @@ export function useTripSeatsLive(
   enabled = true,
   holderId?: string | null
 ) {
-  const query = useTripSeatMap(tripId, enabled);
   const queryClient = useQueryClient();
   const [liveConnected, setLiveConnected] = useState(false);
+  const query = useTripSeatMap(tripId, enabled, {
+    refetchInterval: liveConnected ? false : 45_000,
+  });
   const socketRef = useRef<LiveSocket | null>(null);
   const holderIdRef = useRef(holderId ?? null);
   holderIdRef.current = holderId ?? null;
@@ -210,10 +216,6 @@ export function useTripSeatsLive(
             (current) =>
               current ? mergeSeatMapPatch(current, event) : current
           );
-
-          void queryClient.invalidateQueries({
-            queryKey: SEAT_KEYS.map(tripId!),
-          });
         };
 
         socket.on("seat.booked", onSeatEvent);

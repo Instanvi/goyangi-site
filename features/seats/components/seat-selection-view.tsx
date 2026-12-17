@@ -219,7 +219,7 @@ export default function SeatSelectionPage({
 
       toggleSeat(normalized);
       patchSeatOptimistic(normalized, "hold");
-      startHoldTimer(15);
+      startHoldTimer();
 
       void holdSeat(normalized).then((result) => {
         if (seatOpGenRef.current.get(normalized) !== gen) return;
@@ -245,7 +245,7 @@ export default function SeatSelectionPage({
 
   const handleContinue = () => {
     if (!canContinue || !trip || tripDeparted || isContinuing) return;
-    startHoldTimer(15);
+    startHoldTimer();
     const board = routeStopId(boardingStopId);
     const alight = routeStopId(alightingStopId);
     void prefetchSeatQuote(queryClient, {

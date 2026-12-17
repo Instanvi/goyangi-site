@@ -465,16 +465,24 @@ function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
 /**
  * Passenger segment search: GET /api/v1/online/search.
  * Accepts town UUID, slug, or name; resolves to seeded town UUID before the call.
+ * Pass `townIdsResolved: true` when fromTownId/toTownId are already town UUIDs
+ * (e.g. getDatePrices) to skip the per-call cities fetch.
  * Each result is the boarding and drop-off for the chosen towns, with real stop ids.
  */
 export async function searchOnlineSegments(params: {
   fromTownId: string;
   toTownId: string;
   date: string;
+  /** Skip fetchCities; treat fromTownId/toTownId as resolved town UUIDs. */
+  townIdsResolved?: boolean;
 }): Promise<OnlineTrip[]> {
-  const cities = await fetchCities();
-  const fromTownId = cityTownIdForApi(cities, params.fromTownId);
-  const toTownId = cityTownIdForApi(cities, params.toTownId);
+  let fromTownId = params.fromTownId.trim();
+  let toTownId = params.toTownId.trim();
+  if (!params.townIdsResolved) {
+    const cities = await fetchCities();
+    fromTownId = cityTownIdForApi(cities, params.fromTownId);
+    toTownId = cityTownIdForApi(cities, params.toTownId);
+  }
   const date = toISODateString(params.date);
   if (!fromTownId || !toTownId || fromTownId === toTownId) return [];
 
@@ -508,9 +516,12 @@ export async function getDatePrices(
   const settled = await Promise.allSettled(
     Array.from({ length: 14 }, (_, offset) => {
       const date = addDaysISO(today, offset);
-      return searchOnlineSegments({ fromTownId, toTownId, date }).then(
-        (trips) => ({ date, trips })
-      );
+      return searchOnlineSegments({
+        fromTownId,
+        toTownId,
+        date,
+        townIdsResolved: true,
+      }).then((trips) => ({ date, trips }));
     })
   );
 
@@ -533,12 +544,16 @@ export async function getDatePrices(
 }
 
 /**
- * Fetches a single trip by ID from live upcoming trips.
+ * Fetches a single trip by ID: GET /api/v1/online/trips/:tripId.
  */
 export async function getTripById(tripId: string): Promise<OnlineTrip | null> {
   try {
-    const trips = await fetchUpcomingTrips(100);
-    return trips.find((t) => t.id === tripId) ?? null;
+    const res = await coreApi.get<ApiSuccessResponse<OnlineTrip>>(
+      `/online/trips/${encodeURIComponent(tripId)}`
+    );
+    const trip = res.data?.data;
+    if (!trip?.id) return null;
+    return trip;
   } catch {
     return null;
   }

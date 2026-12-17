@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import {
   ArrowRight,
@@ -21,7 +22,30 @@ import { StickyHomeSearch } from "@/components/home/StickyHomeSearch";
 import { HomeOperators } from "@/features/organizations/components/home-operators";
 import { BrandMark } from "@/components/brand/BrandMark";
 import type { City, Operator, PopularRoute } from "@/lib/types";
+import { jsonLdScript, localeAlternates, siteUrl } from "@/lib/seo";
 import { formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
+
+export const revalidate = 600;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "home" });
+  const isFr = locale === "fr";
+
+  return {
+    title: {
+      absolute: isFr
+        ? "Goyanki | Réservation de bus interurbains au Cameroun"
+        : "Goyanki | Intercity Bus Booking in Cameroon",
+    },
+    description: t("heroSubtitle"),
+    alternates: localeAlternates("/", locale),
+  };
+}
 
 export default async function HomePage({
   params,
@@ -38,6 +62,54 @@ export default async function HomePage({
   ]);
 
   const today = getTodayISO();
+  const origin = siteUrl();
+
+  const faqItems = Array.from({ length: 10 }, (_, i) => {
+    const n = i + 1;
+    return {
+      question: t(`faq${n}Q` as "faq1Q"),
+      answer: t(`faq${n}A` as "faq1A"),
+    };
+  });
+
+  const organizationLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Goyanki",
+    url: origin,
+    logo: `${origin}/brand/goyankilogo.png`,
+    description: t("heroSubtitle"),
+    areaServed: "CM",
+  };
+
+  const websiteLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Goyanki",
+    url: origin,
+    inLanguage: locale === "fr" ? "fr-CM" : "en-CM",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${origin}/${locale}/search?from={from}&to={to}&date={date}`,
+      },
+      "query-input": "required name=from",
+    },
+  };
+
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqItems.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
 
   const whyItems = [
     { icon: Seat, title: t("why1Title"), desc: t("why1Desc") },
@@ -69,6 +141,19 @@ export default async function HomePage({
 
   return (
     <main className="flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(organizationLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(websiteLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }}
+      />
+
       <section className="relative isolate min-h-[min(72vh,560px)] overflow-hidden bg-primary-950 text-white">
         <Image
           src="/images/hero-bus-right.jpg"
@@ -95,7 +180,10 @@ export default async function HomePage({
                 {tBrand("name")}
               </span>
             </div>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+            <h1 className="mt-4 max-w-xl font-heading text-xl font-medium leading-snug tracking-tight text-white sm:text-2xl">
+              {t("heroTitle")}
+            </h1>
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
               {t("heroSubtitle")}
             </p>
           </div>

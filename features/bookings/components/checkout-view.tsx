@@ -171,7 +171,7 @@ export default function CheckoutPage({
   useEffect(() => {
     if (!hydrated || holdStartedRef.current) return;
     holdStartedRef.current = true;
-    if (!holdExpiresAt) startHoldTimer(15);
+    if (!holdExpiresAt) startHoldTimer();
   }, [hydrated, holdExpiresAt, startHoldTimer]);
 
   const markHoldExpired = useCallback(() => {
