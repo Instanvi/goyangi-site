@@ -16,7 +16,12 @@ function HomeVerifySkeleton() {
       <Skeleton className="h-11 w-full max-w-md rounded-full" />
       <div className="space-y-2">
         <Skeleton className="h-3.5 w-44" />
-        <Skeleton className="h-12 w-full rounded-lg" />
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-12 w-14 rounded-xl" />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-10 rounded-xl sm:w-11" />
+          ))}
+        </div>
       </div>
       <div className="flex justify-end">
         <Skeleton className="h-12 w-full rounded-lg sm:w-36" />

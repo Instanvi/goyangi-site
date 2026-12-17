@@ -40,6 +40,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  BK_CODE_RE,
+  TKT_CODE_RE,
+  VerifyCodeOtpInput,
+  isCompleteVerifyCode,
+} from "@/components/manage/VerifyCodeOtpInput";
 import type {
   OnlineBookingDetail,
   OnlineBookingVerifyResult,
@@ -67,7 +73,14 @@ const lookupSchema = z.object({
 });
 
 const verifySchema = z.object({
-  code: z.string().trim().min(4, "Enter a BK- or TKT- code"),
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine(
+      (v) => BK_CODE_RE.test(v) || TKT_CODE_RE.test(v),
+      "Enter the full BK- or TKT- code"
+    ),
 });
 
 type LookupValues = z.infer<typeof lookupSchema>;
@@ -163,16 +176,24 @@ export default function ManageBookingPage({
     staleTime: 30_000,
   });
 
+  const autoVerifyCode = (urlCode || urlRef).trim().toUpperCase();
+  const autoVerifyKind = autoVerifyCode.startsWith("TKT-")
+    ? "booking"
+    : "reservation";
   const autoVerifyEnabled =
-    mode === "verify" && (urlCode.length >= 4 || (urlRef.startsWith("TKT-") && urlRef.length >= 4));
+    mode === "verify" &&
+    isCompleteVerifyCode(autoVerifyKind, autoVerifyCode);
 
   const autoVerify = useQuery({
-    queryKey: ["manage-verify", urlCode || urlRef],
-    queryFn: () => verifyOnlineBookingCode(urlCode || urlRef),
+    queryKey: ["manage-verify", autoVerifyCode],
+    queryFn: () => verifyOnlineBookingCode(autoVerifyCode),
     enabled: autoVerifyEnabled,
     retry: false,
     staleTime: 15_000,
   });
+
+  const watchedVerifyCode = verifyForm.watch("code");
+  const verifyCodeReady = isCompleteVerifyCode(verifyKind, watchedVerifyCode ?? "");
 
   const resolvedBooking =
     booking ??
@@ -476,6 +497,7 @@ export default function ManageBookingPage({
               aria-selected={verifyKind === "reservation"}
               onClick={() => {
                 setVerifyKind("reservation");
+                verifyForm.reset({ code: "" });
                 setNotFound(null);
                 setVerifyResult(null);
               }}
@@ -494,6 +516,7 @@ export default function ManageBookingPage({
               aria-selected={verifyKind === "booking"}
               onClick={() => {
                 setVerifyKind("booking");
+                verifyForm.reset({ code: "" });
                 setNotFound(null);
                 setVerifyResult(null);
               }}
@@ -513,7 +536,7 @@ export default function ManageBookingPage({
               <FormField
                 control={verifyForm.control}
                 name="code"
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <FormItem>
                     <FormLabel className="font-medium">
                       {verifyKind === "reservation"
@@ -521,15 +544,15 @@ export default function ManageBookingPage({
                         : t("verifyBookingLabel")}
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        type="text"
-                        placeholder={
-                          verifyKind === "reservation"
-                            ? t("verifyReservationPlaceholder")
-                            : t("verifyBookingPlaceholder")
-                        }
-                        className="min-h-[48px] uppercase"
-                        {...field}
+                      <VerifyCodeOtpInput
+                        kind={verifyKind}
+                        value={field.value}
+                        disabled={loading}
+                        error={Boolean(fieldState.error)}
+                        onChange={field.onChange}
+                        onComplete={() => {
+                          void onVerify();
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
@@ -539,7 +562,7 @@ export default function ManageBookingPage({
               <div className="flex justify-end">
                 <Button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !verifyCodeReady}
                   loading={loading}
                   className="min-h-[48px] w-full sm:w-auto"
                 >
