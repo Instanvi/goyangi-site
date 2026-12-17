@@ -359,7 +359,7 @@ export default function ShowcasePage() {
               <h6>Heading 6 - Plus Jakarta Sans</h6>
               
               <p className="text-lg">
-                Large paragraph text - Inter font family with fluid sizing that
+                Large paragraph text - Instrument Sans with fluid sizing that
                 adapts from mobile (360px) to desktop seamlessly.
               </p>
               

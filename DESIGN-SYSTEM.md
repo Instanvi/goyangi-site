@@ -50,10 +50,9 @@ Used for text, backgrounds, and UI elements.
 ### Typography
 
 #### Font Families
-- **Sans Serif**: Inter (body text)
-- **Heading**: Plus Jakarta Sans (headings)
+- **Sans / Heading**: Instrument Sans (same body font as the Laravel marketing site)
 
-Both are loaded via Next.js Google Fonts with `display: swap` for optimal performance.
+Loaded via Next.js `next/font/google` (`Instrument_Sans`, variable 400–700, `display: swap`).
 
 #### Fluid Typography Scale
 All text sizes use `clamp()` for responsive scaling:
@@ -348,12 +347,13 @@ Example - Changing to green:
 
 Update font imports in `app/[locale]/layout.tsx`:
 ```tsx
-import { Roboto, Poppins } from "next/font/google";
+import { Instrument_Sans } from "next/font/google";
 
-const roboto = Roboto({
-  variable: "--font-sans",
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: "variable",
+  variable: "--font-instrument-sans",
+  display: "swap",
 });
 ```
 
@@ -384,8 +384,7 @@ Visit `/showcase` to see all components in action with various states and config
 - [Tailwind CSS v4 Docs](https://tailwindcss.com)
 - [Next.js 15 Docs](https://nextjs.org/docs)
 - [next-intl Docs](https://next-intl-docs.vercel.app)
-- [Inter Font](https://fonts.google.com/specimen/Inter)
-- [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans)
+- [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans)
 
 ## ✅ Phase 1 Complete
 

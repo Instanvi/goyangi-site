@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
-import { Inter } from "next/font/google";
+import { Instrument_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -10,10 +10,11 @@ import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { LocaleFooter } from "@/components/layout/LocaleFooter";
 import { AuthModal } from "@/components/auth/AuthModal";
 
-const inter = Inter({
+/** Same body font as the Laravel marketing site (Google Fonts Instrument Sans). */
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-inter",
+  weight: "variable",
+  variable: "--font-instrument-sans",
   display: "swap",
 });
 
@@ -34,10 +35,10 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={inter.variable} suppressHydrationWarning>
+    <html lang={locale} className={instrumentSans.variable} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${inter.className} flex min-h-dvh flex-col bg-background font-sans font-normal text-foreground antialiased`}
+        className={`${instrumentSans.className} flex min-h-dvh flex-col bg-background font-sans font-normal text-foreground antialiased`}
       >
         <NextIntlClientProvider messages={messages}>
           <Providers>
