@@ -213,6 +213,7 @@ export default function TicketPage() {
         })}
         reserveMode={(booking.reservationFeeMinor ?? 0) > 0}
         failureReason={latestResponse?.payment?.failureReason ?? null}
+        instructions={latestResponse?.instructions ?? null}
       />
 
       {/* Ticket Card with Motion Reveal */}

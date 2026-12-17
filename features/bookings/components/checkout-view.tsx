@@ -19,7 +19,10 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, Lock } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createOnlineBooking } from "@/features/bookings/api/bookings.service";
+import {
+  createOnlineBooking,
+  lookupOnlineBooking,
+} from "@/features/bookings/api/bookings.service";
 import { getTripById } from "@/features/trips/api/trips.service";
 import { getTripSeats } from "@/features/seats/api/seats.service";
 import { getAccountPromocodes } from "@/lib/api/auth";
@@ -30,6 +33,7 @@ import { BookingTripSummary } from "@/features/bookings/components/booking-trip-
 import { CheckoutPaymentSection } from "@/features/bookings/components/checkout-payment-section";
 import {
   PaymentProgressDialog,
+  resolvePaymentProgressPhase,
   type PaymentProgressPhase,
 } from "@/features/bookings/components/payment-progress";
 import {
@@ -120,10 +124,18 @@ export default function CheckoutPage({
   const [paymentFailureReason, setPaymentFailureReason] = useState<
     string | null
   >(null);
+  const [paymentStatusPhone, setPaymentStatusPhone] = useState<string | null>(
+    null
+  );
+  const [paymentInstructions, setPaymentInstructions] = useState<string | null>(
+    null
+  );
   const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(
     null
   );
   const [selectedPromoCode, setSelectedPromoCode] = useState<string>("");
+  const navigateAfterSuccessRef = useRef(false);
+  const latestResponse = useBookingStore((s) => s.latestBookingResponse);
 
   const { data: seatMapData } = useQuery({
     queryKey: ["trip-seats-checkout", tripId],
@@ -273,6 +285,121 @@ export default function CheckoutPage({
     : Math.max(0, amountDueToBookMinor - discountMinor);
   const summaryTotalMinor = Math.max(0, totalMinor - discountMinor);
 
+  const paymentLookupContact =
+    latestResponse?.booking?.customer?.phone ||
+    latestResponse?.booking?.customer?.email ||
+    paymentStatusPhone ||
+    undefined;
+  const shouldPollPayment =
+    paymentPhase === "awaiting" || paymentPhase === "paid";
+
+  const { data: polledBooking } = useQuery({
+    queryKey: [
+      "checkout-payment-status",
+      latestResponse?.booking?.reference,
+      paymentLookupContact,
+    ],
+    queryFn: () =>
+      lookupOnlineBooking(
+        latestResponse!.booking.reference,
+        paymentLookupContact
+      ),
+    enabled: Boolean(
+      shouldPollPayment && latestResponse?.booking?.reference
+    ),
+    refetchInterval: shouldPollPayment ? 3000 : false,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (!polledBooking || !latestResponse?.booking) return;
+
+    const polledPayment = polledBooking.payments?.[0] ?? null;
+    const statusChanged =
+      polledBooking.status !== latestResponse.booking.status;
+    const paymentChanged =
+      polledPayment &&
+      polledPayment.status !== latestResponse.payment?.status;
+
+    if (statusChanged || paymentChanged) {
+      setLatestBookingResponse({
+        booking: polledBooking,
+        payment: polledPayment
+          ? {
+              id: polledPayment.id,
+              status: polledPayment.status,
+              method: polledPayment.method,
+              amountMinor: polledPayment.amountMinor,
+              currency: polledPayment.currency,
+              provider: polledPayment.provider,
+              providerReference: polledPayment.providerReference,
+              failureReason: polledPayment.failureReason ?? null,
+            }
+          : latestResponse.payment ?? null,
+        checkoutUrl: latestResponse.checkoutUrl ?? null,
+        instructions:
+          polledBooking.status === "confirmed"
+            ? null
+            : latestResponse.instructions ?? null,
+      });
+    }
+
+    const nextPhase = resolvePaymentProgressPhase({
+      bookingStatus: polledBooking.status,
+      paymentStatus: polledPayment?.status ?? latestResponse.payment?.status,
+      reservationActive: Boolean(polledBooking.reservationActive),
+      reserveMode: reserveOnly,
+    });
+
+    if (nextPhase === "failed") {
+      setPaymentPhase("failed");
+      setPaymentFailureReason(
+        polledPayment?.failureReason ||
+          "Payment failed. No reservation was created."
+      );
+      return;
+    }
+
+    if (nextPhase === "complete" || nextPhase === "paid") {
+      setPaymentPhase(nextPhase);
+    }
+  }, [polledBooking, latestResponse, reserveOnly, setLatestBookingResponse]);
+
+  const goToSuccessDestination = useCallback(() => {
+    if (!selectedTrip) return;
+    const reservationActive = Boolean(
+      (latestResponse?.booking as { reservationActive?: boolean } | undefined)
+        ?.reservationActive
+    );
+    startTicketTransition(() => {
+      router.push(
+        reserveOnly && reservationActive
+          ? `/${locale}/account`
+          : `/${locale}/booking/${selectedTrip.id}/ticket`
+      );
+    });
+  }, [
+    selectedTrip,
+    latestResponse,
+    reserveOnly,
+    locale,
+    router,
+    startTicketTransition,
+  ]);
+
+  useEffect(() => {
+    if (paymentPhase !== "complete") {
+      navigateAfterSuccessRef.current = false;
+      return;
+    }
+    if (navigateAfterSuccessRef.current) return;
+    navigateAfterSuccessRef.current = true;
+    const timer = window.setTimeout(() => {
+      goToSuccessDestination();
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [paymentPhase, goToSuccessDestination]);
+
   const onSubmit = async (data: PaymentFormValues) => {
     if (!selectedTrip || !customer || holdExpired || tripDeparted) {
       if (tripDeparted) toast.error(t("tripDeparted"));
@@ -345,6 +472,7 @@ export default function CheckoutPage({
 
     setSubmitting(true);
     setPaymentFailureReason(null);
+    setPaymentInstructions(null);
     setPaymentPhase("creating");
     try {
       const passengersPayload = passengersDraft.map((p) => ({
@@ -372,6 +500,7 @@ export default function CheckoutPage({
       const paymentPhone = isMobileMoney
         ? normalizePhone((data.paymentPhone || "").trim())
         : undefined;
+      setPaymentStatusPhone(paymentPhone ?? null);
 
       const payment = {
         method: paymentMethod,
@@ -409,6 +538,7 @@ export default function CheckoutPage({
       }
 
       setLatestBookingResponse(response);
+      setPaymentInstructions(response.instructions ?? null);
       if (authUser?.id) {
         const accountBooking: AccountBookingItem = {
           id: response.booking.id,
@@ -454,41 +584,25 @@ export default function CheckoutPage({
 
       if (paymentStatus === "pending") {
         setPaymentPhase("awaiting");
-        toast.message(
-          response.instructions ||
-            (reserveOnly
-              ? "Approve the payment prompt to activate your reservation."
-              : "Approve the payment prompt to confirm your ticket.")
-        );
-      } else if (reserveOnly && reservationActive) {
-        setPaymentPhase("complete");
-        toast.success(
-          response.instructions ||
-            t("reserveSuccess")
-        );
-      } else if (!reserveOnly && bookingConfirmed) {
-        setPaymentPhase("complete");
-        toast.success(
-          response.instructions || "Booking confirmed! Check your ticket."
-        );
-      } else if (!reserveOnly && paymentStatus === "paid") {
-        setPaymentPhase("paid");
-        toast.success("Payment received. Confirming your ticket…");
-      } else {
-        setPaymentPhase("awaiting");
-        toast.message(
-          response.instructions ||
-            "Continue on the ticket page to track payment status."
-        );
+        return;
       }
 
-      startTicketTransition(() => {
-        router.push(
-          reserveOnly && reservationActive
-            ? `/${locale}/account`
-            : `/${locale}/booking/${selectedTrip.id}/ticket`
-        );
-      });
+      if (reserveOnly && reservationActive) {
+        setPaymentPhase("complete");
+        return;
+      }
+
+      if (!reserveOnly && bookingConfirmed) {
+        setPaymentPhase("complete");
+        return;
+      }
+
+      if (!reserveOnly && paymentStatus === "paid") {
+        setPaymentPhase("paid");
+        return;
+      }
+
+      setPaymentPhase("awaiting");
     } catch (err) {
       const message =
         err instanceof Error
@@ -504,6 +618,7 @@ export default function CheckoutPage({
   const dismissPaymentDialog = useCallback(() => {
     setPaymentPhase("idle");
     setPaymentFailureReason(null);
+    setPaymentInstructions(null);
   }, []);
 
   const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -860,6 +975,8 @@ export default function CheckoutPage({
         phase={paymentPhase}
         reserveMode={reserveOnly}
         failureReason={paymentFailureReason}
+        paymentPhone={paymentStatusPhone}
+        instructions={paymentInstructions}
         onDismiss={dismissPaymentDialog}
         onRetry={dismissPaymentDialog}
         onSearchAgain={() => router.push(`/${locale}/search`)}

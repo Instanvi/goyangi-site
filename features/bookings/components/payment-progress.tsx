@@ -1,16 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Check, CircleNotch, X } from "@phosphor-icons/react";
+import { Check, X } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-
-export type PaymentProgressStepId =
-  | "created"
-  | "initializing"
-  | "awaiting"
-  | "settled"
-  | "complete";
 
 export type PaymentProgressPhase =
   | "idle"
@@ -22,136 +16,193 @@ export type PaymentProgressPhase =
   | "failed"
   | "complete";
 
-const STEP_ORDER: PaymentProgressStepId[] = [
-  "created",
-  "initializing",
-  "awaiting",
-  "settled",
-  "complete",
-];
-
-function phaseToActiveIndex(phase: PaymentProgressPhase): number {
-  switch (phase) {
-    case "creating":
-    case "created":
-      return 0;
-    case "initializing":
-      return 1;
-    case "awaiting":
-      return 2;
-    case "paid":
-      return 3;
-    case "complete":
-      return 4;
-    case "failed":
-      return 2;
-    default:
-      return -1;
-  }
+function isBusyPhase(phase: PaymentProgressPhase) {
+  return (
+    phase === "creating" ||
+    phase === "created" ||
+    phase === "initializing" ||
+    phase === "awaiting" ||
+    phase === "paid"
+  );
 }
 
-type PaymentProgressBodyProps = {
+type StatusCopy = {
+  title: string;
+  detail: string | null;
+};
+
+function usePaymentStatusCopy(input: {
   phase: PaymentProgressPhase;
   reserveMode?: boolean;
   failureReason?: string | null;
+  paymentPhone?: string | null;
+  instructions?: string | null;
+}): StatusCopy {
+  const t = useTranslations("checkout");
+  const { phase, reserveMode = false, failureReason, paymentPhone, instructions } =
+    input;
+
+  switch (phase) {
+    case "creating":
+    case "created":
+    case "initializing":
+      return {
+        title: t("progressProcessing"),
+        detail: t("progressProcessingDetail"),
+      };
+    case "awaiting":
+      return {
+        title: t("progressApproveTitle"),
+        detail:
+          instructions ||
+          (paymentPhone
+            ? t("progressApproveWithPhone", { phone: paymentPhone })
+            : t("progressApproveDetail")),
+      };
+    case "paid":
+      return {
+        title: t("progressSettled"),
+        detail: t("progressConfirmingDetail"),
+      };
+    case "complete":
+      return {
+        title: reserveMode
+          ? t("progressReservationActive")
+          : t("progressConfirmed"),
+        detail: reserveMode
+          ? t("progressReservationDetail")
+          : t("progressConfirmedDetail"),
+      };
+    case "failed":
+      return {
+        title: t("progressFailed"),
+        detail: failureReason || t("progressFailedDetail"),
+      };
+    default:
+      return { title: t("progressTitle"), detail: null };
+  }
+}
+
+type PaymentStatusVisualProps = {
+  phase: PaymentProgressPhase;
+  reserveMode?: boolean;
+  failureReason?: string | null;
+  paymentPhone?: string | null;
+  instructions?: string | null;
   className?: string;
+  compact?: boolean;
 };
 
-function PaymentProgressBody({
+function PaymentStatusVisual({
   phase,
   reserveMode = false,
   failureReason,
+  paymentPhone,
+  instructions,
   className,
-}: PaymentProgressBodyProps) {
-  const t = useTranslations("checkout");
-  const activeIndex = phaseToActiveIndex(phase);
+  compact = false,
+}: PaymentStatusVisualProps) {
+  const { title, detail } = usePaymentStatusCopy({
+    phase,
+    reserveMode,
+    failureReason,
+    paymentPhone,
+    instructions,
+  });
   const failed = phase === "failed";
-
-  const labels: Record<PaymentProgressStepId, string> = {
-    created: t("progressCreated"),
-    initializing: t("progressInitializing"),
-    awaiting: t("progressAwaiting"),
-    settled: t("progressSettled"),
-    complete: reserveMode
-      ? t("progressReservationActive")
-      : t("progressConfirmed"),
-  };
+  const complete = phase === "complete";
+  const busy = isBusyPhase(phase);
 
   return (
-    <div className={cn(className)}>
-      <p className="text-base font-medium text-black">
-        {failed
-          ? t("progressFailed")
-          : phase === "complete"
-            ? labels.complete
-            : t("progressTitle")}
-      </p>
-      {failed && failureReason ? (
-        <p className="mt-2 text-sm font-normal text-black">{failureReason}</p>
-      ) : null}
+    <div
+      className={cn(
+        "flex flex-col items-center text-center",
+        compact ? "gap-3" : "gap-4",
+        className
+      )}
+    >
+      <div
+        className={cn(
+          "inline-flex items-center justify-center rounded-full",
+          compact ? "size-12" : "size-16",
+          failed
+            ? "bg-red-50 text-red-600"
+            : complete
+              ? "bg-emerald-50 text-emerald-600"
+              : "bg-neutral-100 text-black"
+        )}
+        aria-hidden="true"
+      >
+        {busy ? (
+          <Spinner
+            size={compact ? "md" : "lg"}
+            variant="muted"
+            className="text-black"
+          />
+        ) : complete ? (
+          <Check size={compact ? 24 : 32} weight="bold" />
+        ) : (
+          <X size={compact ? 24 : 32} weight="bold" />
+        )}
+      </div>
 
-      <ol className="mt-5 space-y-2.5">
-        {STEP_ORDER.map((stepId, index) => {
-          const done = !failed && index < activeIndex;
-          const current = !failed && index === activeIndex;
-          const isFailedStep = failed && index === activeIndex;
-
-          return (
-            <li key={stepId} className="flex items-center gap-2.5">
-              <span
-                className={cn(
-                  "inline-flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px]",
-                  done || current
-                    ? "border-black bg-black text-white"
-                    : isFailedStep
-                      ? "border-black bg-neutral-100 text-black"
-                      : "border-neutral-300 text-neutral-400"
-                )}
-              >
-                {done ? (
-                  <Check size={12} weight="bold" aria-hidden="true" />
-                ) : current ? (
-                  <CircleNotch
-                    size={12}
-                    weight="bold"
-                    className="animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  index + 1
-                )}
-              </span>
-              <span
-                className={cn(
-                  "text-sm",
-                  done || current || isFailedStep
-                    ? "font-medium text-black"
-                    : "font-normal text-neutral-400"
-                )}
-              >
-                {labels[stepId]}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="w-full space-y-1.5">
+        <p
+          id="payment-progress-title"
+          className={cn(
+            "font-medium text-black",
+            compact ? "text-base" : "text-lg"
+          )}
+        >
+          {title}
+        </p>
+        {detail ? (
+          <p className="text-sm font-normal leading-relaxed text-neutral-600">
+            {detail}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-/** Inline progress (ticket / status pages). */
-export function PaymentProgress(props: PaymentProgressBodyProps) {
-  if (props.phase === "idle") return null;
+type PaymentProgressProps = {
+  phase: PaymentProgressPhase;
+  reserveMode?: boolean;
+  failureReason?: string | null;
+  paymentPhone?: string | null;
+  instructions?: string | null;
+  className?: string;
+};
+
+/** Inline status card (ticket / pending pages). Hidden when idle or complete. */
+export function PaymentProgress({
+  phase,
+  reserveMode = false,
+  failureReason,
+  paymentPhone,
+  instructions,
+  className,
+}: PaymentProgressProps) {
+  if (phase === "idle" || phase === "complete") return null;
+
   return (
     <div
       role="status"
       aria-live="polite"
       className={cn(
-        "rounded-md border border-border p-4",
-        props.className
+        "rounded-2xl border border-border bg-background px-5 py-6",
+        className
       )}
     >
-      <PaymentProgressBody {...props} className={undefined} />
+      <PaymentStatusVisual
+        phase={phase}
+        reserveMode={reserveMode}
+        failureReason={failureReason}
+        paymentPhone={paymentPhone}
+        instructions={instructions}
+        compact
+      />
     </div>
   );
 }
@@ -160,16 +211,20 @@ type PaymentProgressDialogProps = {
   phase: PaymentProgressPhase;
   reserveMode?: boolean;
   failureReason?: string | null;
+  paymentPhone?: string | null;
+  instructions?: string | null;
   onDismiss?: () => void;
   onRetry?: () => void;
   onSearchAgain?: () => void;
 };
 
-/** Modal progress / failure dialog for checkout. */
+/** Stripe-style focused payment status modal for checkout. */
 export function PaymentProgressDialog({
   phase,
   reserveMode = false,
   failureReason,
+  paymentPhone,
+  instructions,
   onDismiss,
   onRetry,
   onSearchAgain,
@@ -178,64 +233,49 @@ export function PaymentProgressDialog({
   if (phase === "idle") return null;
 
   const failed = phase === "failed";
-  const busy =
-    phase === "creating" ||
-    phase === "created" ||
-    phase === "initializing" ||
-    phase === "awaiting" ||
-    phase === "paid";
+  const complete = phase === "complete";
+  const busy = isBusyPhase(phase);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
       role="presentation"
-      onClick={failed || phase === "complete" ? onDismiss : undefined}
+      onClick={failed ? onDismiss : undefined}
     >
+      <div className="fixed inset-0 bg-black/45 backdrop-blur-xs" />
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="payment-progress-title"
-        className="w-full max-w-md rounded-md border border-border bg-background p-5 shadow-lg"
+        aria-busy={busy}
+        className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card px-6 py-8 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-1 flex items-start justify-between gap-3">
-          <h2
-            id="payment-progress-title"
-            className="text-base font-medium text-black"
+        {failed ? (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={t("dismissBanner")}
+            className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-black"
           >
-            {failed
-              ? t("progressFailed")
-              : phase === "complete"
-                ? reserveMode
-                  ? t("progressReservationActive")
-                  : t("progressConfirmed")
-                : t("progressTitle")}
-          </h2>
-          {failed || phase === "complete" ? (
-            <button
-              type="button"
-              onClick={onDismiss}
-              aria-label={t("dismissBanner")}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-black hover:bg-neutral-100"
-            >
-              <X size={16} weight="bold" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
+            <X size={16} weight="bold" aria-hidden="true" />
+          </button>
+        ) : null}
 
-        <PaymentProgressBody
+        <PaymentStatusVisual
           phase={phase}
           reserveMode={reserveMode}
           failureReason={failureReason}
-          className="[&>p:first-child]:hidden"
+          paymentPhone={paymentPhone}
+          instructions={instructions}
         />
 
         {failed ? (
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-6 flex flex-col gap-2">
             {onRetry ? (
               <Button
                 type="button"
-                className="h-11 flex-1 rounded-md bg-primary-500 font-medium text-white hover:bg-primary-600"
+                className="h-11 w-full rounded-lg bg-primary-500 font-medium text-white hover:bg-primary-600"
                 onClick={onRetry}
               >
                 {t("progressRetry")}
@@ -245,7 +285,7 @@ export function PaymentProgressDialog({
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 flex-1 rounded-md font-medium text-black"
+                className="h-11 w-full rounded-lg font-medium text-black"
                 onClick={onSearchAgain}
               >
                 {t("findAnotherTrip")}
@@ -255,8 +295,14 @@ export function PaymentProgressDialog({
         ) : null}
 
         {busy ? (
-          <p className="mt-4 text-sm font-normal text-neutral-600">
+          <p className="mt-6 text-center text-xs font-normal text-neutral-500">
             {t("progressStayOnPage")}
+          </p>
+        ) : null}
+
+        {complete ? (
+          <p className="mt-6 text-center text-xs font-normal text-neutral-500">
+            {t("progressRedirecting")}
           </p>
         ) : null}
       </div>
