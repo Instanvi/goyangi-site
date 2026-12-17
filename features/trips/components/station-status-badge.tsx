@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type {
   StationConnectivity,
@@ -13,6 +12,9 @@ interface StationStatusBadgeProps {
   connectivity?: StationConnectivity;
   className?: string;
 }
+
+const chipClass =
+  "inline-flex items-center rounded-full border-0 bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-black";
 
 export function StationStatusBadge({
   operatingStatus = "active",
@@ -37,30 +39,8 @@ export function StationStatusBadge({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      <Badge
-        className={cn(
-          "rounded-full border-0 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-neutral-900 dark:text-neutral-100",
-          operatingStatus === "active"
-            ? "bg-emerald-50"
-            : operatingStatus === "closed"
-              ? "bg-amber-50"
-              : "bg-neutral-100 dark:bg-neutral-800"
-        )}
-      >
-        {statusLabel}
-      </Badge>
-      {connLabel ? (
-        <Badge
-          className={cn(
-            "rounded-full border-0 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-neutral-900 dark:text-neutral-100",
-            connectivity === "online"
-              ? "bg-sky-50 dark:bg-sky-950/40"
-              : "bg-neutral-100 dark:bg-neutral-800"
-          )}
-        >
-          {connLabel}
-        </Badge>
-      ) : null}
+      <span className={chipClass}>{statusLabel}</span>
+      {connLabel ? <span className={chipClass}>{connLabel}</span> : null}
     </div>
   );
 }

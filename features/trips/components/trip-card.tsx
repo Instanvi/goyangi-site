@@ -118,17 +118,17 @@ export function TripCard({
 
           <div className="flex flex-wrap gap-1 lg:hidden">
             {isCheapest && (
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-neutral-900 dark:bg-emerald-950/40 dark:text-neutral-100">
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
                 {t("cheapestBadge")}
               </span>
             )}
             {isFastest && (
-              <span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-neutral-900 dark:bg-primary-950/40 dark:text-neutral-100">
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
                 {t("fastestBadge")}
               </span>
             )}
             {reserveOnly ? (
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-neutral-900 dark:bg-amber-950/40 dark:text-neutral-100">
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
                 {t("reserveOnlyBadge")}
               </span>
             ) : null}
@@ -176,16 +176,7 @@ export function TripCard({
               <span className="h-[1.5px] flex-1 bg-border" />
               <span className="h-2 w-2 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600" />
             </div>
-            <span
-              className={cn(
-                "inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-neutral-900 dark:text-neutral-100",
-                isSoldOut
-                  ? "bg-red-50 dark:bg-red-950/40"
-                  : isLowSeats
-                    ? "bg-amber-50 dark:bg-amber-950/40"
-                    : "bg-slate-100 dark:bg-slate-800"
-              )}
-            >
+            <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
               <Users size={12} weight="bold" aria-hidden="true" />
               {isSoldOut
                 ? t("soldOut")
@@ -253,7 +244,7 @@ export function TripCard({
             />
           )}
           {reserveOnly ? (
-            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-neutral-900 dark:bg-amber-950/40 dark:text-neutral-100">
+            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-black">
               {t("reserveOnlyBadge")}
             </span>
           ) : null}
@@ -273,7 +264,7 @@ export function TripCard({
             type="button"
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
-            className="inline-flex min-h-[44px] items-center gap-1 px-1 text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
+            className="inline-flex min-h-[44px] items-center gap-1 px-1 text-sm font-medium text-black hover:text-neutral-700"
           >
             <span>{expanded ? t("hideDetails") : t("details")}</span>
             <CaretDown
