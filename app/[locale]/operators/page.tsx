@@ -4,7 +4,7 @@ import {
   getCachedOrganizations,
 } from "@/lib/cache/directory";
 import { OperatorsDirectory } from "@/features/organizations/components/operators-directory";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, operatorsSeoCopy, seoKeywords } from "@/lib/seo";
 import type { City, Operator } from "@/lib/types";
 import { getTodayISO } from "@/lib/utils";
 
@@ -16,13 +16,12 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isFr = locale === "fr";
+  const copy = operatorsSeoCopy(locale);
 
   return {
-    title: isFr ? "Compagnies de bus" : "Bus Operators",
-    description: isFr
-      ? "Agences partenaires ouvertes à la réservation en ligne au Cameroun. Choisissez-en une pour voir les départs."
-      : "Partner agencies open for online booking in Cameroon. Pick one to search live departures.",
+    title: copy.title,
+    description: copy.description,
+    keywords: seoKeywords(locale),
     alternates: localeAlternates("/operators", locale),
   };
 }

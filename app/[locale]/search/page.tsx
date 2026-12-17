@@ -7,7 +7,7 @@ import {
 } from "@/lib/cache/directory";
 import { ResultsClient } from "@/components/results/ResultsClient";
 import { findCity } from "@/lib/cities";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, searchSeoCopy, seoKeywords } from "@/lib/seo";
 import type { AmenityCatalogItem, City, Operator } from "@/lib/types";
 
 export async function generateMetadata({
@@ -19,18 +19,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const { from, to, date } = await searchParams;
-  const isFr = locale === "fr";
   const alternates = localeAlternates("/search", locale);
-
-  const defaultTitle = isFr ? "Rechercher des bus" : "Search buses";
-  const defaultDescription = isFr
-    ? "Comparez les départs interurbains au Cameroun, choisissez votre siège et payez avec MTN MoMo ou Orange Money."
-    : "Compare intercity bus departures across Cameroon, pick your seat, and pay with MTN MoMo or Orange Money.";
+  const keywords = seoKeywords(locale);
 
   if (!from && !to) {
+    const copy = searchSeoCopy(locale);
     return {
-      title: defaultTitle,
-      description: defaultDescription,
+      title: copy.title,
+      description: copy.description,
+      keywords,
       alternates,
     };
   }
@@ -40,26 +37,31 @@ export async function generateMetadata({
   const toCity = findCity(cities, to);
 
   if (fromCity && toCity) {
-    const route = `${fromCity.name} → ${toCity.name}`;
-    const title = date
-      ? isFr
-        ? `Bus ${route} · ${date}`
-        : `Buses ${route} · ${date}`
-      : isFr
-        ? `Bus ${route}`
-        : `Buses ${route}`;
+    const copy = searchSeoCopy(locale, {
+      fromName: fromCity.name,
+      toName: toCity.name,
+      date,
+    });
     return {
-      title,
-      description: isFr
-        ? `Horaires et prix pour ${route}. Réservez en ligne sur Goyanki.`
-        : `Schedules and fares for ${route}. Book online with Goyanki.`,
+      title: copy.title,
+      description: copy.description,
+      keywords: [
+        ...keywords,
+        `${fromCity.name} ${toCity.name} bus`,
+        `bus ${fromCity.name} ${toCity.name}`,
+        locale === "fr"
+          ? `billet bus ${fromCity.name} ${toCity.name}`
+          : `${fromCity.name} to ${toCity.name} bus ticket`,
+      ],
       alternates,
     };
   }
 
+  const copy = searchSeoCopy(locale);
   return {
-    title: defaultTitle,
-    description: defaultDescription,
+    title: copy.title,
+    description: copy.description,
+    keywords,
     alternates,
   };
 }

@@ -13,7 +13,7 @@ import {
   ChatCircleDots,
 } from "@phosphor-icons/react/dist/ssr";
 import { Accordion } from "@/components/ui/faq-accordion";
-import { jsonLdScript, localeAlternates } from "@/lib/seo";
+import { jsonLdScript, localeAlternates, seoKeywords } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -26,6 +26,7 @@ export async function generateMetadata({
   return {
     title: t("title"),
     description: t("subtitle"),
+    keywords: seoKeywords(locale),
     alternates: localeAlternates("/help", locale),
   };
 }

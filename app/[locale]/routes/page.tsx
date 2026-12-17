@@ -4,7 +4,7 @@ import {
   getCachedExploreDestinations,
 } from "@/lib/cache/directory";
 import { RoutesDirectory } from "@/components/routes/RoutesDirectory";
-import { localeAlternates } from "@/lib/seo";
+import { localeAlternates, routesSeoCopy, seoKeywords } from "@/lib/seo";
 import type { City, ExploreDestination } from "@/lib/types";
 
 export const revalidate = 600;
@@ -15,15 +15,12 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isFr = locale === "fr";
+  const copy = routesSeoCopy(locale);
 
   return {
-    title: isFr
-      ? "Itinéraires de bus interurbains"
-      : "Intercity Bus Routes",
-    description: isFr
-      ? "Parcourez les corridors actifs au Cameroun, comparez les tarifs XAF et consultez les places disponibles."
-      : "Browse active corridors across Cameroon, compare XAF fares, and jump to live seat availability.",
+    title: copy.title,
+    description: copy.description,
+    keywords: seoKeywords(locale),
     alternates: localeAlternates("/routes", locale),
   };
 }

@@ -22,7 +22,13 @@ import { StickyHomeSearch } from "@/components/home/StickyHomeSearch";
 import { HomeOperators } from "@/features/organizations/components/home-operators";
 import { BrandMark } from "@/components/brand/BrandMark";
 import type { City, Operator, PopularRoute } from "@/lib/types";
-import { jsonLdScript, localeAlternates, siteUrl } from "@/lib/seo";
+import {
+  homeSeoCopy,
+  jsonLdScript,
+  localeAlternates,
+  seoKeywords,
+  siteUrl,
+} from "@/lib/seo";
 import { formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
 
 export const revalidate = 600;
@@ -33,17 +39,19 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "home" });
-  const isFr = locale === "fr";
+  const copy = homeSeoCopy(locale);
 
   return {
-    title: {
-      absolute: isFr
-        ? "Goyanki | Réservation de bus interurbains au Cameroun"
-        : "Goyanki | Intercity Bus Booking in Cameroon",
-    },
-    description: t("heroSubtitle"),
+    title: { absolute: copy.title },
+    description: copy.description,
+    keywords: seoKeywords(locale),
     alternates: localeAlternates("/", locale),
+    openGraph: {
+      title: copy.title,
+      description: copy.description,
+      locale: locale === "fr" ? "fr_CM" : "en_CM",
+      type: "website",
+    },
   };
 }
 
