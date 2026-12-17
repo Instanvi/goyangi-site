@@ -165,6 +165,32 @@ export async function getAccountTickets(): Promise<AccountTicketItem[]> {
   return data.data ?? [];
 }
 
+export interface AccountReservationItem {
+  bookingId: string;
+  reference: string;
+  status: string;
+  reservationActive: boolean;
+  expiresAt: string;
+  secondsRemaining: number;
+  routeName: string | null;
+  departureAt: string | null;
+  seatNumbers: string[];
+  currency: string;
+  reservationFeeMinor: number;
+  bookingFeeMinor: number;
+  amountDueToBookMinor: number;
+  canBook: boolean;
+}
+
+export async function getAccountReservations(): Promise<
+  AccountReservationItem[]
+> {
+  const { data } = await coreApi.get<
+    ApiSuccessResponse<AccountReservationItem[]>
+  >("/account/reservations");
+  return data.data ?? [];
+}
+
 export async function getAccountPayments(): Promise<AccountPaymentItem[]> {
   const { data } =
     await coreApi.get<ApiSuccessResponse<AccountPaymentItem[]>>(

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  ClockCountdown,
   CreditCard,
   Percent,
   Receipt,
@@ -15,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const ACCOUNT_TAB_ICONS = {
+  reservations: ClockCountdown,
   bookings: Receipt,
   tickets: Ticket,
   payments: CreditCard,
@@ -34,7 +36,7 @@ export function AccountTabs({ activeTab, onChange, counts }: AccountTabsProps) {
     <div
       role="tablist"
       aria-label="Account sections"
-      className="mt-6 grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1.5 sm:grid-cols-4"
+      className="mt-6 grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1.5 sm:grid-cols-5"
     >
       {ACCOUNT_TABS.map((tabId) => {
         const Icon = ACCOUNT_TAB_ICONS[tabId];

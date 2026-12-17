@@ -19,6 +19,12 @@ interface BookingTripSummaryProps {
   appliedRules?: PricingAppliedRule[];
   passengers?: PassengerDraft[];
   editPassengersHref?: string;
+  /** Shown when reserving: reservation fee charged now. */
+  reservationFeeMinor?: number;
+  /** Booking/ticket fee portion (fare book path). */
+  bookingFeeMinor?: number;
+  /** When true, highlight reservation fee as due now; fare paid later. */
+  reserveMode?: boolean;
   cta?: React.ReactNode;
 }
 
@@ -33,10 +39,16 @@ export function BookingTripSummary({
   appliedRules = [],
   passengers,
   editPassengersHref,
+  reservationFeeMinor = 0,
+  bookingFeeMinor,
+  reserveMode = false,
   cta,
 }: BookingTripSummaryProps) {
   const t = useTranslations("checkout");
   const locale = useLocale();
+  const resolvedBookingFee =
+    bookingFeeMinor ??
+    Math.max(0, serviceFeeMinor - Math.max(0, reservationFeeMinor));
 
   return (
     <div className="sticky top-24 space-y-5 rounded-md border border-border p-6">
@@ -113,13 +125,23 @@ export function BookingTripSummary({
             </span>
           </div>
         ))}
-        {serviceFeeMinor > 0 ? (
+        {resolvedBookingFee > 0 ? (
           <div className="flex justify-between">
             <span className="text-neutral-600 dark:text-neutral-400">
               {t("serviceFee")}
             </span>
             <span className="tabular-nums font-medium text-foreground">
-              {formatXAF(serviceFeeMinor, locale)}
+              {formatXAF(resolvedBookingFee, locale)}
+            </span>
+          </div>
+        ) : null}
+        {reservationFeeMinor > 0 ? (
+          <div className="flex justify-between">
+            <span className="text-neutral-600 dark:text-neutral-400">
+              {t("reservationFee")}
+            </span>
+            <span className="tabular-nums font-medium text-foreground">
+              {formatXAF(reservationFeeMinor, locale)}
             </span>
           </div>
         ) : null}
@@ -134,12 +156,31 @@ export function BookingTripSummary({
             </span>
           </div>
         ) : null}
-        <div className="flex justify-between border-t border-border pt-4 text-base font-medium">
-          <span>{t("totalToPay")}</span>
-          <span className="tabular-nums text-primary-600 dark:text-primary-400">
-            {formatXAF(totalMinor, locale)}
-          </span>
-        </div>
+        {reserveMode ? (
+          <>
+            <div className="flex justify-between border-t border-border pt-4 text-base font-medium">
+              <span>{t("dueNowReserve")}</span>
+              <span className="tabular-nums text-primary-600 dark:text-primary-400">
+                {formatXAF(reservationFeeMinor, locale)}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("fareDueLater", {
+                amount: formatXAF(
+                  Math.max(0, totalMinor - reservationFeeMinor),
+                  locale
+                ),
+              })}
+            </p>
+          </>
+        ) : (
+          <div className="flex justify-between border-t border-border pt-4 text-base font-medium">
+            <span>{t("totalToPay")}</span>
+            <span className="tabular-nums text-primary-600 dark:text-primary-400">
+              {formatXAF(totalMinor, locale)}
+            </span>
+          </div>
+        )}
       </div>
 
       {cta}

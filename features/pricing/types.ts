@@ -42,6 +42,13 @@ export interface PricingQuoteResult {
   subtotalMinor: number;
   serviceFeeMinor: number;
   unitServiceFeeMinor?: number;
+  unitBookingFeeMinor?: number;
+  reservationFeeMinor?: number;
+  bookingFeeMinor?: number;
   discountMinor?: number;
   totalMinor: number;
+  /** Fare + booking fee (pay now when booking immediately). */
+  amountDueToBookMinor?: number;
+  /** Reservation fee only (pay to activate a hold). */
+  amountDueToReserveMinor?: number;
 }

@@ -25,6 +25,10 @@ export function computeBookingFare(opts: {
   return {
     subtotalMinor,
     serviceFeeMinor,
+    reservationFeeMinor: 0,
+    bookingFeeMinor: serviceFeeMinor,
+    amountDueToBookMinor: subtotalMinor + serviceFeeMinor,
+    amountDueToReserveMinor: 0,
     totalMinor: subtotalMinor + serviceFeeMinor,
     appliedRules: [] as PricingAppliedRule[],
   };
@@ -38,9 +42,28 @@ export function resolveQuotedFare(opts: {
   if (!opts.quote) return opts.fallback;
 
   const appliedRules = mergeAppliedRules(opts.quote);
+  const reservationFeeMinor = Math.max(
+    0,
+    opts.quote.reservationFeeMinor ?? 0
+  );
+  const bookingFeeMinor = Math.max(
+    0,
+    opts.quote.bookingFeeMinor ??
+      Math.max(0, opts.quote.serviceFeeMinor - reservationFeeMinor)
+  );
+  const amountDueToBookMinor =
+    opts.quote.amountDueToBookMinor ??
+    Math.max(0, opts.quote.subtotalMinor + bookingFeeMinor - (opts.quote.discountMinor ?? 0));
+  const amountDueToReserveMinor =
+    opts.quote.amountDueToReserveMinor ?? reservationFeeMinor;
+
   return {
     subtotalMinor: opts.quote.subtotalMinor,
     serviceFeeMinor: opts.quote.serviceFeeMinor,
+    reservationFeeMinor,
+    bookingFeeMinor,
+    amountDueToBookMinor,
+    amountDueToReserveMinor,
     totalMinor: opts.quote.totalMinor,
     appliedRules,
   };

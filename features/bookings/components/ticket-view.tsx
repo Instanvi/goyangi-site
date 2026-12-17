@@ -254,13 +254,21 @@ export default function TicketPage() {
                 <div className="font-bold text-foreground">{customerName}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">{t("paid")}</div>
-                <div className="tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="text-xs text-muted-foreground">
+                  {booking.status === "confirmed" ? t("paid") : t("amount")}
+                </div>
+                <div
+                  className={`tabular-nums font-bold ${
+                    booking.status === "confirmed"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-amber-700 dark:text-amber-400"
+                  }`}
+                >
                   {formatXAF(booking.totalMinor, locale)}
                 </div>
                 {booking.serviceFeeMinor > 0 ? (
                   <div className="tabular-nums text-[11px] text-muted-foreground">
-                    Incl. {formatXAF(booking.serviceFeeMinor, locale)} service fee
+                    Incl. {formatXAF(booking.serviceFeeMinor, locale)} fees
                   </div>
                 ) : null}
               </div>
@@ -268,14 +276,22 @@ export default function TicketPage() {
           </div>
 
           <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white p-4">
-            <QRCodeSVG
-              value={firstTicket?.qrCode ?? booking.reference}
-              size={140}
-              level="M"
-            />
-            <span className="tabular-nums mt-2 text-[11px] font-bold text-neutral-700">
-              {firstTicket?.qrCode ?? booking.reference}
-            </span>
+            {booking.status === "confirmed" ? (
+              <>
+                <QRCodeSVG
+                  value={firstTicket?.qrCode ?? booking.reference}
+                  size={140}
+                  level="M"
+                />
+                <span className="tabular-nums mt-2 text-[11px] font-bold text-neutral-700">
+                  {firstTicket?.qrCode ?? booking.reference}
+                </span>
+              </>
+            ) : (
+              <div className="flex h-[140px] w-[140px] flex-col items-center justify-center rounded-xl bg-amber-50 px-3 text-center text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                Boarding QR available after payment is confirmed
+              </div>
+            )}
           </div>
         </div>
 

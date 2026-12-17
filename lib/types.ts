@@ -417,6 +417,7 @@ export interface OnlinePaymentSummary {
   currency: string;
   provider: PaymentProvider | null;
   providerReference: string | null;
+  failureReason?: string | null;
 }
 
 export interface CreateOnlineBookingResponse {

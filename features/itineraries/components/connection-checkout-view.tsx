@@ -8,25 +8,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowLeft, CreditCard } from "@phosphor-icons/react";
-import Image from "next/image";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCreateItinerary } from "@/features/itineraries/hooks/use-itineraries";
+import { CheckoutPaymentSection } from "@/features/bookings/components/checkout-payment-section";
 import { getTripSeats } from "@/features/seats/api/seats.service";
 import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
-import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form } from "@/components/ui/form";
 import { getAccountPromocodes } from "@/lib/api/auth";
 import type { PassengerDraft } from "@/store/booking";
 import { useBookingStore } from "@/store/booking";
@@ -244,38 +234,44 @@ export default function ConnectionCheckoutPage() {
         }
       | undefined;
 
-    if (!reserveOnly) {
-      if (isMobileMoney) {
-        const payerPhone = (data.paymentPhone || "").trim();
-        if (!isValidCameroonPhone(payerPhone)) {
-          const message = `Enter a valid ${
-            paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"
-          } number (+237 6XX XXX XXX)`;
-          setPaymentPhoneError(message);
-          toast.error(message);
-          return;
-        }
-      }
+    if (reserveOnly && !authUser?.id) {
+      toast.error(
+        "Sign in to reserve seats. Your hold starts after the reservation fee is paid."
+      );
+      router.push(`/${locale}/account`);
+      return;
+    }
 
-      if (isCard) {
-        const number = digitsOnly(data.cardNumber ?? "");
-        const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
-          2,
-          "0"
-        );
-        const expiry_year = digitsOnly(data.cardExpiryYear ?? "");
-        const cvv = digitsOnly(data.cardCvv ?? "");
-        if (
-          number.length < 13 ||
-          expiry_month.length !== 2 ||
-          expiry_year.length < 2 ||
-          cvv.length < 3
-        ) {
-          toast.error("Enter a valid card number, expiry, and CVV.");
-          return;
-        }
-        cardPayload = { number, expiry_month, expiry_year, cvv };
+    if (isMobileMoney) {
+      const payerPhone = (data.paymentPhone || "").trim();
+      if (!isValidCameroonPhone(payerPhone)) {
+        const message = `Enter a valid ${
+          paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"
+        } number (+237 6XX XXX XXX)`;
+        setPaymentPhoneError(message);
+        toast.error(message);
+        return;
       }
+    }
+
+    if (isCard) {
+      const number = digitsOnly(data.cardNumber ?? "");
+      const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
+        2,
+        "0"
+      );
+      const expiry_year = digitsOnly(data.cardExpiryYear ?? "");
+      const cvv = digitsOnly(data.cardCvv ?? "");
+      if (
+        number.length < 13 ||
+        expiry_month.length !== 2 ||
+        expiry_year.length < 2 ||
+        cvv.length < 3
+      ) {
+        toast.error("Enter a valid card number, expiry, and CVV.");
+        return;
+      }
+      cardPayload = { number, expiry_month, expiry_year, cvv };
     }
 
     const buildPassengers = (seats: string[]) =>
@@ -291,7 +287,7 @@ export default function ConnectionCheckoutPage() {
     // MoMo payer field only — never silently substitute booking contact.
     const paymentPhone = isMobileMoney
       ? normalizePhone((data.paymentPhone || "").trim())
-      : contactPhone;
+      : undefined;
 
     try {
       const response = await createItinerary.mutateAsync({
@@ -318,23 +314,19 @@ export default function ConnectionCheckoutPage() {
             passengers: buildPassengers(leg2Seats),
           },
         ],
-        ...(reserveOnly
-          ? {}
-          : {
-              payment: {
-                method: paymentMethod,
-                provider: paymentProvider,
-                phoneNumber: paymentPhone,
-                email: customer.email || undefined,
-                customerName: `${customer.firstName} ${customer.lastName}`.trim(),
-                ...(cardPayload ? { card: cardPayload } : {}),
-                returnUrl,
-              },
-            }),
+        payment: {
+          method: paymentMethod,
+          provider: paymentProvider,
+          phoneNumber: paymentPhone,
+          email: customer.email || undefined,
+          customerName: `${customer.firstName} ${customer.lastName}`.trim(),
+          ...(cardPayload ? { card: cardPayload } : {}),
+          returnUrl,
+        },
         ...(selectedPromoCode ? { promoCode: selectedPromoCode } : {}),
       });
 
-      if (!reserveOnly && !response.payment && !response.checkoutUrl) {
+      if (!response.payment && !response.checkoutUrl) {
         toast.error(
           response.instructions ||
             "Payment could not be started. Please try again."
@@ -514,196 +506,21 @@ export default function ConnectionCheckoutPage() {
             )}
           </div>
 
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">
-              {reserveOnly ? t("modeHold") : t("paymentTitle")}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {reserveOnly ? t("reserveOnlyNotice") : t("payToConfirm")}
-            </p>
-            {!reserveOnly ? (
-              <>
-                <div className="mt-3 flex flex-wrap items-center gap-4">
-                  {paymentOptions.map((opt) => {
-                    const active =
-                      paymentMethod === opt.method &&
-                      paymentProvider === opt.provider;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => {
-                          setPaymentSelection(opt.method, opt.provider);
-                          setPaymentPhoneError(null);
-                        }}
-                        aria-pressed={active}
-                        aria-label={opt.title}
-                        className={cn(
-                          "flex items-center gap-2 rounded-sm p-1 transition-opacity",
-                          active
-                            ? "opacity-100"
-                            : "opacity-45 hover:opacity-80"
-                        )}
-                      >
-                        {opt.logos.map((logo) => (
-                          <Image
-                            key={logo.src}
-                            src={logo.src}
-                            alt={logo.alt}
-                            width={56}
-                            height={24}
-                            className="h-6 w-auto object-contain"
-                          />
-                        ))}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {isMobileMoney ? (
-                  <FormField
-                    control={control}
-                    name="paymentPhone"
-                    render={({ field, fieldState }) => (
-                      <FormItem>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <FormLabel required>
-                            {paymentProvider === "orange_money"
-                              ? "Orange Money phone number"
-                              : "MTN MoMo phone number"}
-                          </FormLabel>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setValue("paymentPhone", customer?.phone ?? "");
-                              setPaymentPhoneError(null);
-                            }}
-                            className="text-xs font-medium text-primary-600 hover:underline"
-                          >
-                            Use booking contact number
-                          </button>
-                        </div>
-                        <FormControl>
-                          <CheckoutPhoneField
-                            id="connectionPaymentPhone"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
-                            error={
-                              Boolean(fieldState.error) ||
-                              Boolean(paymentPhoneError)
-                            }
-                            onValueChange={() => setPaymentPhoneError(null)}
-                          />
-                        </FormControl>
-                        {paymentPhoneError || fieldState.error ? (
-                          <FormMessage>
-                            {paymentPhoneError || undefined}
-                          </FormMessage>
-                        ) : (
-                          <FormDescription>
-                            Approve the USSD prompt on this number to confirm.
-                          </FormDescription>
-                        )}
-                      </FormItem>
-                    )}
-                  />
-                ) : isCard ? (
-                  <div className="space-y-3 rounded-md border border-border bg-muted/20 p-4">
-                    <div className="flex items-start gap-3 text-sm text-muted-foreground">
-                      <CreditCard
-                        size={20}
-                        weight="duotone"
-                        className="mt-0.5 shrink-0 text-primary-500"
-                      />
-                      <span>
-                        Enter your Visa or Mastercard details. You may be
-                        redirected for 3-D Secure.
-                      </span>
-                    </div>
-                    <FormField
-                      control={control}
-                      name="cardNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel required>Card number</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              inputMode="numeric"
-                              autoComplete="cc-number"
-                              placeholder="5531 8866 5214 2950"
-                              className="rounded-md"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="grid grid-cols-3 gap-2">
-                      <FormField
-                        control={control}
-                        name="cardExpiryMonth"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel required>MM</FormLabel>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                inputMode="numeric"
-                                autoComplete="cc-exp-month"
-                                placeholder="09"
-                                maxLength={2}
-                                className="rounded-md"
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={control}
-                        name="cardExpiryYear"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel required>YY</FormLabel>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                inputMode="numeric"
-                                autoComplete="cc-exp-year"
-                                placeholder="32"
-                                maxLength={4}
-                                className="rounded-md"
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={control}
-                        name="cardCvv"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel required>CVV</FormLabel>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                inputMode="numeric"
-                                autoComplete="cc-csc"
-                                placeholder="564"
-                                maxLength={4}
-                                className="rounded-md"
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-          </div>
+          <CheckoutPaymentSection
+            control={control}
+            setValue={setValue}
+            paymentMethod={paymentMethod}
+            paymentProvider={paymentProvider}
+            paymentOptions={paymentOptions}
+            onSelect={setPaymentSelection}
+            paymentPhoneError={paymentPhoneError}
+            onClearPhoneError={() => setPaymentPhoneError(null)}
+            contactPhone={customer?.phone}
+            payableMinor={payableMinor}
+            locale={locale}
+            reserveMode={reserveOnly}
+            paymentPhoneInputId="connectionPaymentPhone"
+          />
 
           <Button
             type="submit"
@@ -716,7 +533,7 @@ export default function ConnectionCheckoutPage() {
                 ? t("processingHold")
                 : t("processing")
               : reserveOnly
-                ? t("holdNow", {
+                ? t("payReservationNow", {
                     amount: formatXAF(payableMinor, locale),
                   })
                 : t("payNow", {

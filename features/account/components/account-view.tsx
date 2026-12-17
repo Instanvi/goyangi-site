@@ -7,6 +7,7 @@ import {
   getAccountPayments,
   getAccountProfile,
   getAccountPromocodes,
+  getAccountReservations,
   getAccountTickets,
 } from "@/lib/api/auth";
 import type { AccountTab } from "@/features/account/constants";
@@ -14,6 +15,7 @@ import { AccountBookingsTab } from "@/features/account/components/account-bookin
 import { AccountPaymentsTab } from "@/features/account/components/account-payments-tab";
 import { AccountProfileHeader } from "@/features/account/components/account-profile-header";
 import { AccountPromocodesTab } from "@/features/account/components/account-promocodes-tab";
+import { AccountReservationsTab } from "@/features/account/components/account-reservations-tab";
 import { AccountTabs } from "@/features/account/components/account-tabs";
 import { AccountTicketsTab } from "@/features/account/components/account-tickets-tab";
 import { useAuthStore } from "@/store/auth";
@@ -21,7 +23,7 @@ import { AuthForm } from "@/components/auth/AuthForm";
 
 export default function AccountPage() {
   const { user, isOfflineDemo, setSession } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<AccountTab>("bookings");
+  const [activeTab, setActiveTab] = useState<AccountTab>("reservations");
 
   const sessionQuery = useQuery({
     queryKey: ["account-session"],
@@ -36,6 +38,13 @@ export default function AccountPage() {
   });
 
   const checkingSession = sessionQuery.isPending && !user;
+
+  const { data: reservations = [], isLoading: reservationsLoading } = useQuery({
+    queryKey: ["account-reservations", user?.id],
+    queryFn: getAccountReservations,
+    enabled: Boolean(user),
+    refetchInterval: 15_000,
+  });
 
   const { data: bookings = [], isLoading: bookingsLoading } = useQuery({
     queryKey: ["account-bookings", user?.id],
@@ -88,6 +97,7 @@ export default function AccountPage() {
         activeTab={activeTab}
         onChange={setActiveTab}
         counts={{
+          reservations: reservations.length,
           bookings: bookings.length,
           tickets: tickets.length,
           payments: payments.length,
@@ -96,6 +106,13 @@ export default function AccountPage() {
       />
 
       <div className="mt-5">
+        {activeTab === "reservations" ? (
+          <AccountReservationsTab
+            reservations={reservations}
+            isLoading={reservationsLoading}
+          />
+        ) : null}
+
         {activeTab === "bookings" ? (
           <AccountBookingsTab
             bookings={bookings}
