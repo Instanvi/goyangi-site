@@ -1,9 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import {
-  ArrowRight,
   CalendarCheck,
   Seat,
   Wallet,
@@ -12,16 +10,16 @@ import {
 import {
   getCachedCities,
   getCachedOrganizations,
-  getCachedPopularRoutes,
 } from "@/lib/cache/directory";
 import { ExploreDestinations } from "@/components/home/ExploreDestinations";
 import { AppDownloadSection } from "@/components/home/AppDownloadSection";
+import { HomeBookingVerify } from "@/components/home/HomeBookingVerify";
 import { HomeFaq } from "@/components/home/HomeFaq";
 import { ReviewsCarousel } from "@/components/home/ReviewsCarousel";
 import { StickyHomeSearch } from "@/components/home/StickyHomeSearch";
 import { HomeOperators } from "@/features/organizations/components/home-operators";
 import { BrandMark } from "@/components/brand/BrandMark";
-import type { City, Operator, PopularRoute } from "@/lib/types";
+import type { City, Operator } from "@/lib/types";
 import {
   homeSeoCopy,
   jsonLdScript,
@@ -29,7 +27,6 @@ import {
   seoKeywords,
   siteUrl,
 } from "@/lib/seo";
-import { formatDuration, formatXAF, getTodayISO } from "@/lib/utils";
 
 export const revalidate = 600;
 
@@ -61,15 +58,13 @@ export default async function HomePage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const [t, tBrand, cities, popularRoutes, operators] = await Promise.all([
+  const [t, tBrand, cities, operators] = await Promise.all([
     getTranslations("home"),
     getTranslations("brand"),
     getCachedCities().catch(() => [] as City[]),
-    getCachedPopularRoutes() as Promise<PopularRoute[]>,
     getCachedOrganizations().catch(() => [] as Operator[]),
   ]);
 
-  const today = getTodayISO();
   const origin = siteUrl();
 
   const faqItems = Array.from({ length: 10 }, (_, i) => {
@@ -199,52 +194,7 @@ export default async function HomePage({
       <div className="relative z-10">
         <StickyHomeSearch cities={cities} />
 
-        <section
-          id="popular-routes"
-          className="mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8"
-        >
-          <h2 className="font-heading text-lg font-medium tracking-tight text-foreground sm:text-xl">
-            {t("popularRoutesTitle")}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-            {t("popularRoutesSubtitle")}
-          </p>
-
-          <div className="mt-8 divide-y divide-border border-t border-border">
-            {popularRoutes.map((route) => (
-              <Link
-                key={route.id}
-                href={`/${locale}/search?from=${route.fromCityId}&to=${route.toCityId}&date=${today}&pax=1`}
-                className="group flex items-center justify-between gap-4 py-4 transition-colors sm:py-5"
-              >
-                <div className="min-w-0">
-                  <div className="font-heading text-lg font-medium text-foreground transition-colors group-hover:text-primary-600 dark:group-hover:text-primary-400">
-                    {route.fromCityName} → {route.toCityName}
-                  </div>
-                  <div className="mt-1 text-xs text-neutral-600 sm:text-sm dark:text-neutral-400">
-                    {route.durationMinutes > 0
-                      ? `${formatDuration(route.durationMinutes, locale)} · `
-                      : ""}
-                    {route.dailyDepartures} daily buses
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
-                    {t("fromPrice", {
-                      price: formatXAF(route.fromPriceMinor, locale),
-                    })}
-                  </span>
-                  <ArrowRight
-                    size={18}
-                    weight="bold"
-                    className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600"
-                    aria-hidden="true"
-                  />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <HomeBookingVerify />
 
         <ExploreDestinations cities={cities} />
 

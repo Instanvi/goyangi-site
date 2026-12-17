@@ -17,7 +17,7 @@ export function HomeOperators({ initialOperators = [] }: HomeOperatorsProps) {
 
   return (
     <section id="operators" className="py-20 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2 className="font-heading text-lg font-medium text-foreground sm:text-xl">
           {t("operatorsTitle")}
         </h2>

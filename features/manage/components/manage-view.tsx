@@ -73,6 +73,7 @@ const verifySchema = z.object({
 type LookupValues = z.infer<typeof lookupSchema>;
 type VerifyValues = z.infer<typeof verifySchema>;
 type ManageMode = "lookup" | "verify";
+type VerifyKind = "reservation" | "booking";
 
 async function lookupByRef(reference: string, contact: string) {
   if (reference.startsWith("IT-")) {
@@ -85,9 +86,12 @@ async function lookupByRef(reference: string, contact: string) {
 
 export default function ManageBookingPage({
   forcedMode,
+  embedded = false,
 }: {
   /** When set (e.g. /verify page), lock UI to that mode. */
   forcedMode?: ManageMode;
+  /** Home (or other) embed: no page shell/title; parent owns width. */
+  embedded?: boolean;
 } = {}) {
   const t = useTranslations("manage");
   const locale = useLocale();
@@ -116,6 +120,10 @@ export default function ManageBookingPage({
       : "lookup");
 
   const [mode, setMode] = useState<ManageMode>(initialMode);
+  const [verifyKind, setVerifyKind] = useState<VerifyKind>(() => {
+    const seed = (urlCode || urlRef).toUpperCase();
+    return seed.startsWith("TKT-") ? "booking" : "reservation";
+  });
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -326,22 +334,34 @@ export default function ManageBookingPage({
     return "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300";
   };
 
+  const Shell = embedded ? "div" : "main";
+
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
-      <div className="mb-6">
-        <h1 className="font-heading text-xl font-medium text-foreground">
-          {forcedMode === "verify" ? t("verifyPageTitle") : t("title")}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {forcedMode === "verify" ? t("verifyPageSubtitle") : t("subtitle")}
-        </p>
-      </div>
+    <Shell
+      className={
+        embedded
+          ? "w-full"
+          : "mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 lg:px-8"
+      }
+    >
+      {!embedded ? (
+        <div className="mb-6">
+          <h1 className="font-heading text-xl font-medium text-foreground">
+            {forcedMode === "verify" ? t("verifyPageTitle") : t("title")}
+          </h1>
+          {forcedMode === "verify" ? null : (
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {t("subtitle")}
+            </p>
+          )}
+        </div>
+      ) : null}
 
       {!forcedMode ? (
         <div
           role="tablist"
           aria-label={t("modeLabel")}
-          className="mb-4 flex gap-2"
+          className="mb-6 inline-flex w-full max-w-md rounded-full border border-border bg-muted p-1 sm:w-auto"
         >
           <button
             type="button"
@@ -353,10 +373,10 @@ export default function ManageBookingPage({
               setVerifyResult(null);
             }}
             className={cn(
-              "min-h-10 rounded-lg border px-4 text-sm font-medium",
+              "min-h-10 flex-1 rounded-full px-4 text-sm font-medium transition-colors sm:flex-none sm:px-5",
               mode === "lookup"
-                ? "border-black bg-black text-white"
-                : "border-border text-black hover:border-neutral-400"
+                ? "bg-foreground text-background shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             {t("modeLookup")}
@@ -372,10 +392,10 @@ export default function ManageBookingPage({
               setItinerary(null);
             }}
             className={cn(
-              "min-h-10 rounded-lg border px-4 text-sm font-medium",
+              "min-h-10 flex-1 rounded-full px-4 text-sm font-medium transition-colors sm:flex-none sm:px-5",
               mode === "verify"
-                ? "border-black bg-black text-white"
-                : "border-border text-black hover:border-neutral-400"
+                ? "bg-foreground text-background shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             {t("modeVerify")}
@@ -385,11 +405,7 @@ export default function ManageBookingPage({
 
       {mode === "lookup" ? (
         <Form {...form}>
-          <form
-            onSubmit={onLookup}
-            className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
-            noValidate
-          >
+          <form onSubmit={onLookup} className="space-y-4" noValidate>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
@@ -434,7 +450,7 @@ export default function ManageBookingPage({
               />
             </div>
 
-            <div className="mt-4 flex justify-end">
+            <div className="flex justify-end">
               <Button
                 type="submit"
                 disabled={loading}
@@ -448,119 +464,169 @@ export default function ManageBookingPage({
           </form>
         </Form>
       ) : (
-        <Form {...verifyForm}>
-          <form
-            onSubmit={onVerify}
-            className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
-            noValidate
+        <div className="space-y-5">
+          <div
+            role="tablist"
+            aria-label={t("verifyKindLabel")}
+            className="inline-flex w-full max-w-md rounded-full border border-border bg-muted p-1 sm:w-auto"
           >
-            <FormField
-              control={verifyForm.control}
-              name="code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="font-medium">
-                    {t("verifyCodeLabel")}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      placeholder={t("verifyCodePlaceholder")}
-                      className="min-h-[48px] uppercase"
-                      {...field}
-                    />
-                  </FormControl>
-                  <p className="text-xs text-muted-foreground">
-                    {t("verifyHint")}
-                  </p>
-                  <FormMessage />
-                </FormItem>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={verifyKind === "reservation"}
+              onClick={() => {
+                setVerifyKind("reservation");
+                setNotFound(null);
+                setVerifyResult(null);
+              }}
+              className={cn(
+                "min-h-10 flex-1 rounded-full px-4 text-sm font-medium transition-colors sm:flex-none sm:px-5",
+                verifyKind === "reservation"
+                  ? "bg-foreground text-background shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
               )}
-            />
-            <div className="mt-4 flex justify-end">
-              <Button
-                type="submit"
-                disabled={loading}
-                loading={loading}
-                className="min-h-[48px] w-full sm:w-auto"
-              >
-                <MagnifyingGlass size={18} weight="bold" />
-                <span>{t("verifyCta")}</span>
-              </Button>
-            </div>
-          </form>
-        </Form>
+            >
+              {t("verifyKindReservation")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={verifyKind === "booking"}
+              onClick={() => {
+                setVerifyKind("booking");
+                setNotFound(null);
+                setVerifyResult(null);
+              }}
+              className={cn(
+                "min-h-10 flex-1 rounded-full px-4 text-sm font-medium transition-colors sm:flex-none sm:px-5",
+                verifyKind === "booking"
+                  ? "bg-foreground text-background shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t("verifyKindBooking")}
+            </button>
+          </div>
+
+          <Form {...verifyForm}>
+            <form onSubmit={onVerify} className="space-y-4" noValidate>
+              <FormField
+                control={verifyForm.control}
+                name="code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="font-medium">
+                      {verifyKind === "reservation"
+                        ? t("verifyReservationLabel")
+                        : t("verifyBookingLabel")}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        placeholder={
+                          verifyKind === "reservation"
+                            ? t("verifyReservationPlaceholder")
+                            : t("verifyBookingPlaceholder")
+                        }
+                        className="min-h-[48px] uppercase"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  loading={loading}
+                  className="min-h-[48px] w-full sm:w-auto"
+                >
+                  <MagnifyingGlass size={18} weight="bold" />
+                  <span>{t("verifyCta")}</span>
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </div>
       )}
 
       {notFound && (
-        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="mt-6 text-sm font-medium text-red-700 dark:text-red-300">
           {notFound}
         </div>
       )}
 
       {resolvedVerify?.found ? (
-        <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-          <div className="flex items-start gap-3">
-            {resolvedVerify.valid ? (
-              <CheckCircle
-                size={28}
-                weight="fill"
-                className="shrink-0 text-emerald-600"
-              />
-            ) : (
-              <WarningCircle
-                size={28}
-                weight="fill"
-                className="shrink-0 text-amber-600"
-              />
-            )}
-            <div>
-              <p className="text-base font-medium text-black">
-                {resolvedVerify.valid
-                  ? resolvedVerify.kind === "reservation"
-                    ? t("verifyReservationOk")
-                    : t("verifyConfirmedOk")
-                  : t("verifyInvalid")}
+        <div className="mt-6 flex items-start gap-3 border-t border-border pt-6">
+          {resolvedVerify.valid ? (
+            <CheckCircle
+              size={28}
+              weight="fill"
+              className="shrink-0 text-emerald-600"
+            />
+          ) : (
+            <WarningCircle
+              size={28}
+              weight="fill"
+              className="shrink-0 text-amber-600"
+            />
+          )}
+          <div>
+            <p className="text-base font-medium text-foreground">
+              {resolvedVerify.valid
+                ? resolvedVerify.kind === "reservation"
+                  ? t("verifyReservationOk")
+                  : t("verifyConfirmedOk")
+                : t("verifyInvalid")}
+            </p>
+            {resolvedVerify.reason ? (
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+                {t(`verifyReason_${resolvedVerify.reason}`)}
               </p>
-              {resolvedVerify.reason ? (
-                <p className="mt-1 text-sm text-neutral-600">
-                  {t(`verifyReason_${resolvedVerify.reason}`)}
-                </p>
-              ) : null}
-              {resolvedVerify.reference ? (
-                <p className="mt-2 tabular-nums text-sm font-medium text-black">
-                  {resolvedVerify.reference}
-                </p>
-              ) : null}
-              {resolvedVerify.tripSummary ? (
-                <p className="mt-1 text-sm text-neutral-600">
-                  {resolvedVerify.tripSummary.origin}
-                  {resolvedVerify.tripSummary.destination
-                    ? ` → ${resolvedVerify.tripSummary.destination}`
-                    : ""}
-                  {" · "}
-                  {formatDate(resolvedVerify.tripSummary.departureAt, locale)}{" "}
-                  {formatTime(resolvedVerify.tripSummary.departureAt, locale)}
-                </p>
-              ) : null}
-              {resolvedVerify.seats.length > 0 ? (
-                <p className="mt-1 text-sm text-neutral-600">
-                  {t("verifySeats", {
-                    seats: resolvedVerify.seats.join(", "),
-                  })}
-                </p>
-              ) : null}
-              {resolvedVerify.expiresAt &&
-              resolvedVerify.kind === "reservation" ? (
-                <p className="mt-1 text-sm text-amber-700">
-                  {t("verifyExpires", {
-                    time: `${formatDate(resolvedVerify.expiresAt, locale)} ${formatTime(resolvedVerify.expiresAt, locale)}`,
-                  })}
-                </p>
-              ) : null}
-            </div>
+            ) : null}
+            {resolvedVerify.reference ? (
+              <p className="mt-2 tabular-nums text-sm font-medium text-foreground">
+                {resolvedVerify.reference}
+              </p>
+            ) : null}
+            {resolvedVerify.tripSummary ? (
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+                {resolvedVerify.tripSummary.origin}
+                {resolvedVerify.tripSummary.destination
+                  ? ` → ${resolvedVerify.tripSummary.destination}`
+                  : ""}
+                {" · "}
+                {formatDate(resolvedVerify.tripSummary.departureAt, locale)}{" "}
+                {formatTime(resolvedVerify.tripSummary.departureAt, locale)}
+              </p>
+            ) : null}
+            {resolvedVerify.seats.length > 0 ? (
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+                {t("verifySeats", {
+                  seats: resolvedVerify.seats.join(", "),
+                })}
+              </p>
+            ) : null}
+            {resolvedVerify.expiresAt &&
+            resolvedVerify.kind === "reservation" ? (
+              <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
+                {t("verifyExpires", {
+                  time: `${formatDate(resolvedVerify.expiresAt, locale)} ${formatTime(resolvedVerify.expiresAt, locale)}`,
+                })}
+              </p>
+            ) : null}
           </div>
         </div>
+      ) : null}
+
+      {mode === "verify" ? (
+        <ul className="mt-10 list-disc space-y-2.5 border-t border-border pt-8 pl-5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+          <li>{t("verifyTip1")}</li>
+          <li>{t("verifyTip2")}</li>
+          <li>{t("verifyTip3")}</li>
+        </ul>
       ) : null}
 
       {resolvedItinerary && (
@@ -768,7 +834,7 @@ export default function ManageBookingPage({
         </div>
       )}
 
-      {savedBookings.length > 0 && (
+      {!embedded && savedBookings.length > 0 && (
         <section id="recent" className="mt-10">
           <h2 className="font-heading text-lg font-medium text-foreground">
             Your recent bookings
@@ -803,6 +869,6 @@ export default function ManageBookingPage({
           </div>
         </section>
       )}
-    </main>
+    </Shell>
   );
 }

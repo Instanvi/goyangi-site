@@ -1,0 +1,49 @@
+"use client";
+
+import { Suspense } from "react";
+import { useTranslations } from "next-intl";
+import ManageBookingPage from "@/features/manage/components/manage-view";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function HomeVerifySkeleton() {
+  return (
+    <div
+      className="space-y-5"
+      role="status"
+      aria-busy="true"
+      aria-label="Loading verify form"
+    >
+      <Skeleton className="h-11 w-full max-w-md rounded-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-3.5 w-44" />
+        <Skeleton className="h-12 w-full rounded-lg" />
+      </div>
+      <div className="flex justify-end">
+        <Skeleton className="h-12 w-full rounded-lg sm:w-36" />
+      </div>
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
+/** Home section: verify a BK-/TKT- booking code (same width as other home blocks). */
+export function HomeBookingVerify() {
+  const t = useTranslations("home");
+
+  return (
+    <section
+      id="verify-booking"
+      className="mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8"
+    >
+      <h2 className="font-heading text-lg font-medium tracking-tight text-foreground sm:text-xl">
+        {t("verifyTitle")}
+      </h2>
+
+      <div className="mt-8">
+        <Suspense fallback={<HomeVerifySkeleton />}>
+          <ManageBookingPage forcedMode="verify" embedded />
+        </Suspense>
+      </div>
+    </section>
+  );
+}
