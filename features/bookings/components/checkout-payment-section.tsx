@@ -1,8 +1,6 @@
 "use client";
 
-import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { CreditCard, DeviceMobile } from "@phosphor-icons/react";
 import type { Control, UseFormSetValue } from "react-hook-form";
 import {
   FormControl,
@@ -15,7 +13,7 @@ import {
 import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
 import { Input } from "@/components/ui/input";
 import type { PaymentMethod, PaymentProvider } from "@/lib/types";
-import { cn, formatXAF } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export type CheckoutPaymentFormValues = {
   paymentPhone?: string;
@@ -66,8 +64,6 @@ export function CheckoutPaymentSection({
   paymentPhoneError,
   onClearPhoneError,
   contactPhone,
-  payableMinor,
-  locale,
   reserveMode = false,
   paymentPhoneInputId = "paymentPhone",
 }: CheckoutPaymentSectionProps) {
@@ -79,10 +75,10 @@ export function CheckoutPaymentSection({
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="font-heading text-base font-semibold text-foreground sm:text-xl">
+        <h2 className="text-base font-medium text-black">
           {reserveMode ? t("modeHold") : t("paymentTitle")}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm font-normal text-neutral-600">
           {reserveMode ? t("payReservationFee") : t("payToConfirm")}
         </p>
       </div>
@@ -90,7 +86,7 @@ export function CheckoutPaymentSection({
       <div
         role="radiogroup"
         aria-label={t("paymentTitle")}
-        className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        className="flex flex-wrap gap-2"
       >
         {paymentOptions.map((opt) => {
           const active =
@@ -106,139 +102,76 @@ export function CheckoutPaymentSection({
                 onClearPhoneError();
               }}
               className={cn(
-                "flex min-h-[72px] flex-col items-start gap-2 rounded-xl border px-3.5 py-3 text-left transition-colors",
+                "rounded-md border px-3 py-2 text-sm font-medium text-black transition-colors",
                 active
-                  ? "border-primary-500 bg-primary-500/5 shadow-xs ring-1 ring-primary-500/30"
-                  : "border-border bg-card hover:border-primary-500/40 hover:bg-muted/40"
+                  ? "border-black"
+                  : "border-border hover:border-neutral-400"
               )}
             >
-              <div className="flex w-full items-center gap-2">
-                {opt.logos.map((logo) => (
-                  <Image
-                    key={logo.src}
-                    src={logo.src}
-                    alt={logo.alt}
-                    width={56}
-                    height={24}
-                    className="h-6 w-auto object-contain"
-                  />
-                ))}
-              </div>
-              <div>
-                <div className="text-[13px] font-semibold text-foreground">
-                  {opt.title}
-                </div>
-                <div className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                  {opt.desc}
-                </div>
-              </div>
+              {opt.title}
             </button>
           );
         })}
       </div>
 
       {isMobileMoney ? (
-        <div
-          className={cn(
-            "space-y-3 rounded-xl border p-4 sm:p-5",
-            isOrange
-              ? "border-orange-200/80 bg-orange-50/50 dark:border-orange-900/50 dark:bg-orange-950/20"
-              : "border-yellow-200/80 bg-yellow-50/40 dark:border-yellow-900/40 dark:bg-yellow-950/20"
-          )}
-        >
-          <div className="flex items-start gap-2.5">
-            <DeviceMobile
-              size={20}
-              weight="duotone"
-              className={cn(
-                "mt-0.5 shrink-0",
-                isOrange ? "text-orange-600" : "text-yellow-700 dark:text-yellow-400"
+        <FormField
+          control={control}
+          name="paymentPhone"
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <FormLabel required className="text-sm font-medium text-black">
+                  {isOrange ? t("orangePhoneLabel") : t("mtnPhoneLabel")}
+                </FormLabel>
+                {contactPhone ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValue("paymentPhone", contactPhone);
+                      onClearPhoneError();
+                    }}
+                    className="text-sm font-medium text-black underline-offset-2 hover:underline"
+                  >
+                    {t("useContactPhone")}
+                  </button>
+                ) : null}
+              </div>
+              <FormControl>
+                <CheckoutPhoneField
+                  id={paymentPhoneInputId}
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  error={
+                    Boolean(fieldState.error) || Boolean(paymentPhoneError)
+                  }
+                  onValueChange={onClearPhoneError}
+                  className="h-12"
+                />
+              </FormControl>
+              {paymentPhoneError || fieldState.error ? (
+                <FormMessage>{paymentPhoneError || undefined}</FormMessage>
+              ) : (
+                <FormDescription className="text-sm font-normal text-neutral-600">
+                  {t("momoPhoneHint")}
+                </FormDescription>
               )}
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">
-                {isOrange ? t("orangeMoney") : t("mtnMomo")}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {t("momoPromptHint", {
-                  amount: formatXAF(payableMinor, locale),
-                  provider: isOrange ? "Orange Money" : "MTN MoMo",
-                })}
-              </p>
-            </div>
-          </div>
-
-          <FormField
-            control={control}
-            name="paymentPhone"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <FormLabel required className="font-medium text-foreground">
-                    {isOrange ? t("orangePhoneLabel") : t("mtnPhoneLabel")}
-                  </FormLabel>
-                  {contactPhone ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setValue("paymentPhone", contactPhone);
-                        onClearPhoneError();
-                      }}
-                      className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
-                    >
-                      {t("useContactPhone")}
-                    </button>
-                  ) : null}
-                </div>
-                <FormControl>
-                  <CheckoutPhoneField
-                    id={paymentPhoneInputId}
-                    value={field.value ?? ""}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    error={
-                      Boolean(fieldState.error) || Boolean(paymentPhoneError)
-                    }
-                    onValueChange={onClearPhoneError}
-                  />
-                </FormControl>
-                {paymentPhoneError || fieldState.error ? (
-                  <FormMessage>{paymentPhoneError || undefined}</FormMessage>
-                ) : (
-                  <FormDescription>{t("momoPhoneHint")}</FormDescription>
-                )}
-              </FormItem>
-            )}
-          />
-        </div>
+            </FormItem>
+          )}
+        />
       ) : null}
 
       {isCard ? (
-        <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-          <div className="flex items-start gap-2.5">
-            <CreditCard
-              size={20}
-              weight="duotone"
-              className="mt-0.5 shrink-0 text-primary-500"
-            />
-            <div>
-              <p className="text-sm font-semibold text-foreground">
-                {t("card")}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {t("cardPayHint", {
-                  amount: formatXAF(payableMinor, locale),
-                })}
-              </p>
-            </div>
-          </div>
-
+        <div className="space-y-4">
           <FormField
             control={control}
             name="cardNumber"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t("cardNumber")}</FormLabel>
+                <FormLabel required className="text-sm font-medium text-black">
+                  {t("cardNumber")}
+                </FormLabel>
                 <FormControl>
                   <Input
                     name={field.name}
@@ -251,7 +184,7 @@ export function CheckoutPaymentSection({
                     inputMode="numeric"
                     autoComplete="cc-number"
                     placeholder="•••• •••• •••• ••••"
-                    className="h-11 rounded-lg font-mono tracking-wider"
+                    className="h-12 rounded-md text-base"
                   />
                 </FormControl>
                 <FormMessage />
@@ -259,13 +192,15 @@ export function CheckoutPaymentSection({
             )}
           />
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-3">
             <FormField
               control={control}
               name="cardExpiryMonth"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>{t("cardExpiryMonth")}</FormLabel>
+                  <FormLabel required className="text-sm font-medium text-black">
+                    {t("cardExpiryMonth")}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -273,7 +208,7 @@ export function CheckoutPaymentSection({
                       autoComplete="cc-exp-month"
                       placeholder="MM"
                       maxLength={2}
-                      className="h-11 rounded-lg text-center font-mono"
+                      className="h-12 rounded-md text-base"
                     />
                   </FormControl>
                 </FormItem>
@@ -284,7 +219,9 @@ export function CheckoutPaymentSection({
               name="cardExpiryYear"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>{t("cardExpiryYear")}</FormLabel>
+                  <FormLabel required className="text-sm font-medium text-black">
+                    {t("cardExpiryYear")}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -292,7 +229,7 @@ export function CheckoutPaymentSection({
                       autoComplete="cc-exp-year"
                       placeholder="YY"
                       maxLength={4}
-                      className="h-11 rounded-lg text-center font-mono"
+                      className="h-12 rounded-md text-base"
                     />
                   </FormControl>
                 </FormItem>
@@ -303,7 +240,9 @@ export function CheckoutPaymentSection({
               name="cardCvv"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>{t("cardCvv")}</FormLabel>
+                  <FormLabel required className="text-sm font-medium text-black">
+                    {t("cardCvv")}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -312,7 +251,7 @@ export function CheckoutPaymentSection({
                       autoComplete="cc-csc"
                       placeholder="•••"
                       maxLength={4}
-                      className="h-11 rounded-lg text-center font-mono"
+                      className="h-12 rounded-md text-base"
                     />
                   </FormControl>
                 </FormItem>
