@@ -146,15 +146,15 @@ export function generateBookingReference(): string {
 }
 
 /**
- * Generate backend-matching ticket QR code: TKT-XXXXXXXXXX
+ * Generate backend-matching ticket slug / QR: TKT-XXXXXXXX-X
  */
 export function generateTicketQrCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
-  let code = "TKT-";
-  for (let i = 0; i < 10; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+  let body = "";
+  for (let i = 0; i < 9; i++) {
+    body += chars[Math.floor(Math.random() * chars.length)];
   }
-  return code;
+  return `TKT-${body.slice(0, 8)}-${body.slice(8)}`;
 }
 
 /**

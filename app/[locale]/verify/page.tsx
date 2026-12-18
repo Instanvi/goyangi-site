@@ -14,8 +14,8 @@ export async function generateMetadata({
   return {
     title: isFr ? "Vérifier un billet" : "Verify ticket",
     description: isFr
-      ? "Vérifiez un code BK- ou TKT- Goyanki sans téléphone."
-      : "Check a Goyanki BK- or TKT- code without a phone number.",
+      ? "Vérifiez un code BK- ou le slug du billet Goyanki sans téléphone."
+      : "Check a Goyanki BK- code or ticket slug without a phone number.",
     keywords: seoKeywords(locale),
     alternates: localeAlternates("/verify", locale),
   };

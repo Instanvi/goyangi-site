@@ -13,8 +13,9 @@ export type VerifyCodeKind = "reservation" | "booking";
 
 /** BK- + 6 alnum (UUID slice). */
 export const BK_CODE_RE = /^BK-[A-Z0-9]{6}$/;
-/** TKT- + 8 alnum + hyphen + 1 alnum (UUID slice(0,10)). */
-export const TKT_CODE_RE = /^TKT-[A-Z0-9]{8}-[A-Z0-9]$/;
+/** Public ticket slug / QR / verify code: `{PREFIX}-XXXXXXXX-X`. */
+export const TKT_CODE_RE =
+  /^(?:[A-Z][A-Z0-9]{1,7}-[A-Z0-9]{8}-[A-Z0-9]|TKT_[A-F0-9]{10})$/;
 
 export function isCompleteVerifyCode(kind: VerifyCodeKind, code: string) {
   const normalized = code.trim().toUpperCase();

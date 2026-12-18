@@ -79,7 +79,7 @@ const verifySchema = z.object({
     .toUpperCase()
     .refine(
       (v) => BK_CODE_RE.test(v) || TKT_CODE_RE.test(v),
-      "Enter the full BK- or TKT- code"
+      "Enter the full BK- code or ticket slug"
     ),
 });
 
@@ -135,7 +135,7 @@ export default function ManageBookingPage({
   const [mode, setMode] = useState<ManageMode>(initialMode);
   const [verifyKind, setVerifyKind] = useState<VerifyKind>(() => {
     const seed = (urlCode || urlRef).toUpperCase();
-    return seed.startsWith("TKT-") ? "booking" : "reservation";
+    return seed.startsWith("BK-") ? "reservation" : seed ? "booking" : "reservation";
   });
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
@@ -177,9 +177,11 @@ export default function ManageBookingPage({
   });
 
   const autoVerifyCode = (urlCode || urlRef).trim().toUpperCase();
-  const autoVerifyKind = autoVerifyCode.startsWith("TKT-")
-    ? "booking"
-    : "reservation";
+  const autoVerifyKind = autoVerifyCode.startsWith("BK-")
+    ? "reservation"
+    : autoVerifyCode
+      ? "booking"
+      : "reservation";
   const autoVerifyEnabled =
     mode === "verify" &&
     isCompleteVerifyCode(autoVerifyKind, autoVerifyCode);
@@ -544,16 +546,32 @@ export default function ManageBookingPage({
                         : t("verifyBookingLabel")}
                     </FormLabel>
                     <FormControl>
-                      <VerifyCodeOtpInput
-                        kind={verifyKind}
-                        value={field.value}
-                        disabled={loading}
-                        error={Boolean(fieldState.error)}
-                        onChange={field.onChange}
-                        onComplete={() => {
-                          void onVerify();
-                        }}
-                      />
+                      {verifyKind === "reservation" ? (
+                        <VerifyCodeOtpInput
+                          kind={verifyKind}
+                          value={field.value}
+                          disabled={loading}
+                          error={Boolean(fieldState.error)}
+                          onChange={field.onChange}
+                          onComplete={() => {
+                            void onVerify();
+                          }}
+                        />
+                      ) : (
+                        <Input
+                          {...field}
+                          value={field.value}
+                          disabled={loading}
+                          autoCapitalize="characters"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          placeholder={t("verifyBookingPlaceholder")}
+                          className="h-12 max-w-md font-mono uppercase"
+                          onChange={(e) =>
+                            field.onChange(e.target.value.toUpperCase())
+                          }
+                        />
+                      )}
                     </FormControl>
                     <FormMessage />
                   </FormItem>
