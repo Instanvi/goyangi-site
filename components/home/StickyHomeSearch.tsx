@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SearchCard } from "@/components/search/SearchCard";
 import type { City } from "@/lib/types";
+import { useHeroChrome } from "@/store/hero-chrome";
 import { cn } from "@/lib/utils";
 
 interface StickyHomeSearchProps {
@@ -12,11 +13,14 @@ interface StickyHomeSearchProps {
 /**
  * Sticky search under the site header.
  * When stuck: full-bleed bar chrome; form fields stay max-w-6xl.
- * When floating: elevated card stays in the page container width.
+ * When floating over the hero: elevated card + negative margin.
+ * Lift-into-hero only while `overHero` so scroll-back doesn’t pad under a solid header.
  */
 export function StickyHomeSearch({ cities = [] }: StickyHomeSearchProps) {
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const [stuck, setStuck] = useState(false);
+  const [pastOrigin, setPastOrigin] = useState(false);
+  const overHero = useHeroChrome((s) => s.overHero);
+  const stuck = pastOrigin && !overHero;
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -24,7 +28,7 @@ export function StickyHomeSearch({ cities = [] }: StickyHomeSearchProps) {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setStuck(!entry.isIntersecting);
+        setPastOrigin(!entry.isIntersecting);
       },
       {
         rootMargin: "-56px 0px 0px 0px",
@@ -44,15 +48,16 @@ export function StickyHomeSearch({ cities = [] }: StickyHomeSearchProps) {
           "sticky top-14 z-30 w-full transition-[box-shadow,background-color,border-color,margin] duration-200 lg:top-[3.75rem]",
           stuck
             ? "border-b border-border bg-background/95 shadow-sm backdrop-blur-md"
-            : "-mt-16 sm:-mt-20"
+            : "bg-transparent",
+          overHero && "-mt-16 sm:-mt-20"
         )}
       >
         <div
           className={cn(
-            "w-full transition-[padding] duration-200",
+            "mx-auto w-full",
             stuck
-              ? "pb-10 pt-3 sm:pb-11"
-              : "mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8"
+              ? "max-w-none px-0 pb-10 pt-3 sm:pb-11"
+              : "max-w-6xl px-4 pb-14 pt-0 sm:px-6 sm:pb-16 lg:px-8"
           )}
         >
           <div

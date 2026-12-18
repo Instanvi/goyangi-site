@@ -31,6 +31,7 @@ import {
   signOutAccount,
 } from "@/lib/api/auth";
 import { useAuthStore } from "@/store/auth";
+import { useHeroChrome } from "@/store/hero-chrome";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
@@ -41,6 +42,7 @@ export function SiteHeader() {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { user, openAuthModal, clearSession } = useAuthStore();
+  const overHero = useHeroChrome((s) => s.overHero);
   const queryClient = useQueryClient();
 
   const prefetchAccount = () => {
@@ -84,12 +86,22 @@ export function SiteHeader() {
   ];
 
   return (
-    <header className="no-print sticky top-0 z-40 w-full border-b border-border bg-background text-foreground">
+    <header
+      className={cn(
+        "no-print sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow,color] duration-200",
+        overHero
+          ? "border-b border-transparent bg-transparent text-white"
+          : "border-b border-border bg-background/90 text-foreground backdrop-blur-md"
+      )}
+    >
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:h-15 lg:px-8">
         {/* Brand Logo */}
         <Link
           href={`/${locale}`}
-          className="flex min-h-[40px] items-center gap-2 text-foreground focus-visible:outline-none"
+          className={cn(
+            "flex min-h-[40px] items-center gap-2 focus-visible:outline-none",
+            overHero ? "text-white" : "text-foreground"
+          )}
         >
           <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary-500 shadow-xs">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -126,9 +138,13 @@ export function SiteHeader() {
                 }
                 className={cn(
                   "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
-                    : "text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  overHero
+                    ? isActive
+                      ? "bg-white/15 text-white"
+                      : "text-white/85 hover:bg-white/10 hover:text-white"
+                    : isActive
+                      ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
+                      : "text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800"
                 )}
               >
                 {item.label}
@@ -147,14 +163,22 @@ export function SiteHeader() {
             size="icon"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             aria-label={t("darkMode")}
-            className="h-9 w-9 shrink-0 rounded-full border border-border bg-card text-foreground hover:bg-muted active:scale-100"
+            className={cn(
+              "h-9 w-9 shrink-0 rounded-full border active:scale-100",
+              overHero
+                ? "border-white/25 bg-white/10 text-white hover:bg-white/15"
+                : "border-border bg-card text-foreground hover:bg-muted"
+            )}
           >
             <Sun size={17} weight="regular" className="hidden dark:block" aria-hidden="true" />
             <Moon size={17} weight="regular" className="block dark:hidden" aria-hidden="true" />
           </Button>
 
           <div
-            className="hidden h-5 w-px bg-border sm:block"
+            className={cn(
+              "hidden h-5 w-px sm:block",
+              overHero ? "bg-white/25" : "bg-border"
+            )}
             aria-hidden="true"
           />
 
@@ -164,7 +188,12 @@ export function SiteHeader() {
                 <button
                   type="button"
                   aria-label={t("account")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card pl-1.5 pr-2 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary-300 hover:bg-muted"
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-full border pl-1.5 pr-2 text-sm font-medium shadow-2xs transition-colors",
+                    overHero
+                      ? "border-white/25 bg-white/10 text-white hover:bg-white/15"
+                      : "border-border bg-card text-foreground hover:border-primary-300 hover:bg-muted"
+                  )}
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-[11px] font-medium uppercase text-white">
                     {initials}
@@ -175,7 +204,10 @@ export function SiteHeader() {
                   <CaretDown
                     size={12}
                     weight="bold"
-                    className="shrink-0 text-muted-foreground"
+                    className={cn(
+                      "shrink-0",
+                      overHero ? "text-white/70" : "text-muted-foreground"
+                    )}
                     aria-hidden="true"
                   />
                 </button>
