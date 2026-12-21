@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import { BrandMark } from "@/components/brand/BrandMark";
 
 export default function NotFound() {
@@ -12,7 +12,7 @@ export default function NotFound() {
         The route or page you&apos;re looking for doesn&apos;t exist. Let&apos;s get you back to searching buses.
       </p>
       <Link
-        href="/en"
+        href="/"
         className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
       >
         Back to Goyanki Home

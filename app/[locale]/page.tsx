@@ -22,9 +22,12 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { HeroHeaderSentinel } from "@/components/layout/HeroHeaderSentinel";
 import type { City, Operator } from "@/lib/types";
 import {
+  SOCIAL_PROFILES,
+  SUPPORT_EMAIL,
+  SUPPORT_PHONE,
+  buildPageMetadata,
   homeSeoCopy,
   jsonLdScript,
-  localeAlternates,
   seoKeywords,
   siteUrl,
 } from "@/lib/seo";
@@ -39,18 +42,14 @@ export async function generateMetadata({
   const { locale } = await params;
   const copy = homeSeoCopy(locale);
 
-  return {
-    title: { absolute: copy.title },
+  return buildPageMetadata({
+    locale,
+    path: "/",
+    title: copy.title,
+    absoluteTitle: true,
     description: copy.description,
     keywords: seoKeywords(locale),
-    alternates: localeAlternates("/", locale),
-    openGraph: {
-      title: copy.title,
-      description: copy.description,
-      locale: locale === "fr" ? "fr_CM" : "en_CM",
-      type: "website",
-    },
-  };
+  });
 }
 
 export default async function HomePage({
@@ -80,16 +79,33 @@ export default async function HomePage({
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "Goyanki",
+    alternateName: "Goyanki Cameroon",
     url: origin,
     logo: `${origin}/brand/goyankilogo.png`,
     description: tBrand("tagline"),
-    areaServed: "CM",
+    areaServed: { "@type": "Country", name: "Cameroon" },
+    sameAs: [...SOCIAL_PROFILES],
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "Bonanjo",
+      addressLocality: "Douala",
+      addressCountry: "CM",
+    },
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      telephone: SUPPORT_PHONE,
+      email: SUPPORT_EMAIL,
+      areaServed: "CM",
+      availableLanguage: ["English", "French"],
+    },
   };
 
   const websiteLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "Goyanki",
+    alternateName: "Goyanki Cameroon",
     url: origin,
     inLanguage: locale === "fr" ? "fr-CM" : "en-CM",
     potentialAction: {
@@ -161,7 +177,11 @@ export default async function HomePage({
       <section className="relative isolate -mt-14 min-h-[min(72vh,560px)] overflow-hidden bg-primary-950 text-white lg:-mt-[3.75rem]">
         <Image
           src="/images/hero-bus-right.jpg"
-          alt=""
+          alt={
+            locale === "fr"
+              ? "Autocar interurbain moderne voyageant au Cameroun"
+              : "Modern intercity coach bus traveling across Cameroon"
+          }
           fill
           priority
           sizes="100vw"

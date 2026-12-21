@@ -15,7 +15,13 @@ import {
   ClockCountdown,
 } from "@phosphor-icons/react/dist/ssr";
 import { Accordion } from "@/components/ui/faq-accordion";
-import { jsonLdScript, localeAlternates, seoKeywords } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildPageMetadata,
+  jsonLdScript,
+  seoKeywords,
+  siteUrl,
+} from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -25,15 +31,23 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "help" });
 
-  return {
+  return buildPageMetadata({
+    locale,
+    path: "/help",
     title: t("title"),
     description: t("subtitle"),
     keywords: seoKeywords(locale),
-    alternates: localeAlternates("/help", locale),
-  };
+  });
 }
 
-export default async function HelpPage() {
+export default async function HelpPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const isFr = locale === "fr";
+  const base = siteUrl();
   const t = await getTranslations("help");
 
   const bookingFaqs = [
@@ -175,8 +189,17 @@ export default async function HelpPage() {
     })),
   };
 
+  const breadcrumbLd = breadcrumbJsonLd([
+    { name: isFr ? "Accueil" : "Home", url: `${base}/${locale}` },
+    { name: t("title"), url: `${base}/${locale}/help` },
+  ]);
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }}

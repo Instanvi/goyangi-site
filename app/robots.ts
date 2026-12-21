@@ -32,10 +32,14 @@ export default function robots(): MetadataRoute.Robots {
           path === "/" ? `/${locale}` : `/${locale}${path}`,
         ),
       ),
-      disallow: LOCALES.flatMap((locale) =>
-        DISALLOW_PATHS.map((path) => `/${locale}${path}`),
-      ),
+      disallow: [
+        "/api/",
+        ...LOCALES.flatMap((locale) =>
+          DISALLOW_PATHS.map((path) => `/${locale}${path}`),
+        ),
+      ],
     },
     sitemap: `${base}/sitemap.xml`,
+    host: base,
   };
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
-import { localeAlternates } from "@/lib/seo";
+import { buildPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -11,13 +11,14 @@ export async function generateMetadata({
   const { locale } = await params;
   const isFr = locale === "fr";
 
-  return {
+  return buildPageMetadata({
+    locale,
+    path: "/terms",
     title: isFr ? "Conditions générales" : "Terms and Conditions",
     description: isFr
       ? "Conditions d'utilisation de la plateforme Goyanki pour la réservation de bus interurbains au Cameroun."
       : "Terms governing your use of the Goyanki platform for intercity bus booking in Cameroon.",
-    alternates: localeAlternates("/terms", locale),
-  };
+  });
 }
 
 export default async function TermsPage() {

@@ -11,7 +11,13 @@ import {
   ResultsListSkeleton,
 } from "@/features/trips/components/trip-results-skeleton";
 import { findCity } from "@/lib/cities";
-import { localeAlternates, searchSeoCopy, seoKeywords } from "@/lib/seo";
+import {
+  buildPageMetadata,
+  findSeoCorridorByPair,
+  localeAlternates,
+  searchSeoCopy,
+  seoKeywords,
+} from "@/lib/seo";
 import type { AmenityCatalogItem, City, Operator } from "@/lib/types";
 
 export async function generateMetadata({
@@ -23,22 +29,28 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const { from, to, date } = await searchParams;
-  const alternates = localeAlternates("/search", locale);
   const keywords = seoKeywords(locale);
+  const hasFilterParams = Boolean(from || to || date);
 
   if (!from && !to) {
     const copy = searchSeoCopy(locale);
-    return {
+    return buildPageMetadata({
+      locale,
+      path: "/search",
       title: copy.title,
       description: copy.description,
       keywords,
-      alternates,
-    };
+      robots: date ? { index: false, follow: true } : undefined,
+    });
   }
 
   const cities = await getCachedCities().catch(() => [] as City[]);
   const fromCity = findCity(cities, from);
   const toCity = findCity(cities, to);
+  const corridor = findSeoCorridorByPair(
+    fromCity?.slug ?? from,
+    toCity?.slug ?? to
+  );
 
   if (fromCity && toCity) {
     const copy = searchSeoCopy(locale, {
@@ -46,7 +58,14 @@ export async function generateMetadata({
       toName: toCity.name,
       date,
     });
-    return {
+    // Consolidate corridor search URLs onto the clean /routes/:slug landing page when available.
+    const alternates = corridor
+      ? localeAlternates(`/routes/${corridor.slug}`, locale)
+      : localeAlternates("/search", locale);
+
+    return buildPageMetadata({
+      locale,
+      path: corridor ? `/routes/${corridor.slug}` : "/search",
       title: copy.title,
       description: copy.description,
       keywords: [
@@ -58,16 +77,19 @@ export async function generateMetadata({
           : `${fromCity.name} to ${toCity.name} bus ticket`,
       ],
       alternates,
-    };
+      robots: hasFilterParams ? { index: false, follow: true } : undefined,
+    });
   }
 
   const copy = searchSeoCopy(locale);
-  return {
+  return buildPageMetadata({
+    locale,
+    path: "/search",
     title: copy.title,
     description: copy.description,
     keywords,
-    alternates,
-  };
+    robots: hasFilterParams ? { index: false, follow: true } : undefined,
+  });
 }
 
 export default async function SearchPage() {

@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import ManageBookingPage from "@/features/manage/components/manage-view";
 import { Skeleton } from "@/components/ui/skeleton";
-import { localeAlternates, seoKeywords } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildPageMetadata,
+  jsonLdScript,
+  seoKeywords,
+  siteUrl,
+} from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -11,14 +17,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isFr = locale.startsWith("fr");
-  return {
+  return buildPageMetadata({
+    locale,
+    path: "/verify",
     title: isFr ? "Vérifier un billet" : "Verify ticket",
     description: isFr
       ? "Vérifiez un code BK- ou le slug du billet Goyanki sans téléphone."
       : "Check a Goyanki BK- code or ticket slug without a phone number.",
     keywords: seoKeywords(locale),
-    alternates: localeAlternates("/verify", locale),
-  };
+  });
 }
 
 function VerifyPageSkeleton() {
@@ -55,10 +62,31 @@ function VerifyPageSkeleton() {
   );
 }
 
-export default function VerifyTicketsPage() {
+export default async function VerifyTicketsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const isFr = locale.startsWith("fr");
+  const base = siteUrl();
+  const breadcrumbLd = breadcrumbJsonLd([
+    { name: isFr ? "Accueil" : "Home", url: `${base}/${locale}` },
+    {
+      name: isFr ? "Vérifier un billet" : "Verify ticket",
+      url: `${base}/${locale}/verify`,
+    },
+  ]);
+
   return (
-    <Suspense fallback={<VerifyPageSkeleton />}>
-      <ManageBookingPage forcedMode="verify" />
-    </Suspense>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }}
+      />
+      <Suspense fallback={<VerifyPageSkeleton />}>
+        <ManageBookingPage forcedMode="verify" />
+      </Suspense>
+    </>
   );
 }
