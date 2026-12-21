@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { AccountReservationItem } from "@/lib/api/auth";
+import { CountdownPill } from "@/components/checkout/CountdownPill";
+import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
+import { useCountdown } from "@/lib/hooks/use-countdown";
 import { EmptyAccountState } from "@/features/account/components/empty-account-state";
 import { useAuthStore } from "@/store/auth";
 import { cn, formatDate, formatTime, formatXAF } from "@/lib/utils";
@@ -14,38 +17,27 @@ interface AccountReservationsTabProps {
   isLoading: boolean;
 }
 
-function useCountdown(expiresAt: string | null) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!expiresAt) return;
-    const tick = () => {
-      setSeconds(
-        Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000))
-      );
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [expiresAt]);
-  return seconds;
-}
-
-function ReservationRow({ item }: { item: AccountReservationItem }) {
+const ReservationRow = memo(function ReservationRow({
+  item,
+}: {
+  item: AccountReservationItem;
+}) {
   const t = useTranslations("account");
   const locale = useLocale();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const seconds = useCountdown(item.expiresAt);
-  const mm = Math.floor(seconds / 60);
-  const ss = seconds % 60;
-  const expired = seconds <= 0;
+  const expired = seconds !== null && seconds <= 0;
   const contact = user?.phoneNumber || user?.email || "";
 
   return (
     <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
       <div className="min-w-0 flex-1">
-        <div className="font-heading text-base font-medium text-foreground">
-          {item.routeName ?? item.reference}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="font-heading text-base font-medium text-foreground">
+            {item.routeName ?? item.reference}
+          </div>
+          <BookingKindBadge kind="reservation" label={t("kindReservation")} />
         </div>
         <div className="mt-1 text-xs text-muted-foreground">
           {item.departureAt
@@ -61,18 +53,12 @@ function ReservationRow({ item }: { item: AccountReservationItem }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-        <span
-          className={cn(
-            "tabular-nums inline-flex rounded-md px-2.5 py-1 text-xs font-medium",
-            expired
-              ? "bg-muted text-muted-foreground"
-              : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
-          )}
-        >
-          {expired
-            ? "Hold expired"
-            : `Expires ${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`}
-        </span>
+        <CountdownPill
+          expiresAt={item.expiresAt}
+          label={(time) => `Expires in ${time}`}
+          expiredLabel="Hold expired"
+          className="py-1 text-xs"
+        />
 
         <div className="text-right">
           <div className="tabular-nums text-sm font-medium text-foreground">
@@ -99,7 +85,7 @@ function ReservationRow({ item }: { item: AccountReservationItem }) {
       </div>
     </li>
   );
-}
+});
 
 export function AccountReservationsTab({
   reservations,

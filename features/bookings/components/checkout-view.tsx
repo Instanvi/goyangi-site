@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, Lock } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,6 +39,13 @@ import {
   computeBookingFare,
   resolveQuotedFare,
 } from "@/features/bookings/lib/fare";
+import { isUnder24HoursToDeparture } from "@/features/bookings/lib/kind";
+import {
+  buildPaymentOptions,
+  checkoutPaymentSchema,
+  validatePaymentInput,
+  type CheckoutPaymentValues,
+} from "@/features/bookings/lib/payment-options";
 import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
 import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
 import type { AccountBookingItem, TripTicketCategory } from "@/lib/types";
@@ -49,8 +55,6 @@ import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
 import type {
   IdDocType,
-  PaymentMethod,
-  PaymentProvider,
   PassengerGender,
 } from "@/lib/types";
 import {
@@ -58,24 +62,9 @@ import {
   formatXAF,
   generateIdempotencyKey,
   hasDeparted,
-  isValidCameroonPhone,
   normalizePhone,
   routeStopId,
 } from "@/lib/utils";
-
-const paymentSchema = z.object({
-  paymentPhone: z.string().optional(),
-  cardNumber: z.string().optional(),
-  cardExpiryMonth: z.string().optional(),
-  cardExpiryYear: z.string().optional(),
-  cardCvv: z.string().optional(),
-});
-
-type PaymentFormValues = z.infer<typeof paymentSchema>;
-
-function digitsOnly(value: string) {
-  return value.replace(/\D/g, "");
-}
 
 export default function CheckoutPage({
   params,
@@ -118,6 +107,7 @@ export default function CheckoutPage({
   const [holdExpired, setHoldExpired] = useState(false);
   const holdStartedRef = useRef(false);
   const tripFetchRef = useRef<string | null>(null);
+  const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [paymentPhase, setPaymentPhase] =
     useState<PaymentProgressPhase>("idle");
@@ -209,8 +199,8 @@ export default function CheckoutPage({
     router,
   ]);
 
-  const form = useForm<PaymentFormValues>({
-    resolver: zodResolver(paymentSchema),
+  const form = useForm<CheckoutPaymentValues>({
+    resolver: zodResolver(checkoutPaymentSchema),
     defaultValues: {
       paymentPhone: customer?.phone ?? "",
       cardNumber: "",
@@ -257,6 +247,7 @@ export default function CheckoutPage({
     subtotalMinor,
     serviceFeeMinor,
     reservationFeeMinor,
+    reservationFeeIsDefaultPercent,
     bookingFeeMinor,
     amountDueToBookMinor,
     amountDueToReserveMinor,
@@ -277,8 +268,13 @@ export default function CheckoutPage({
       connectivity: selectedTrip?.originConnectivity,
     }
   );
+  const reserveBlockedUnder24h = Boolean(
+    reserveOnly &&
+      selectedTrip &&
+      isUnder24HoursToDeparture(selectedTrip.departureAt)
+  );
+  const paymentOptions = useMemo(() => buildPaymentOptions(t), [t]);
   const isMobileMoney = paymentMethod === "mobile_money";
-  const isCard = paymentMethod === "card";
   const payableMinor = reserveOnly
     ? Math.max(0, amountDueToReserveMinor)
     : Math.max(0, amountDueToBookMinor - discountMinor);
@@ -346,18 +342,24 @@ export default function CheckoutPage({
       });
     }
 
+    const polledKind = polledBooking.kind ?? latestResponse.booking.kind;
+    const isPolledReservation = polledKind
+      ? polledKind === "reservation"
+      : reserveOnly;
     const nextPhase = resolvePaymentProgressPhase({
       bookingStatus: polledBooking.status,
       paymentStatus: polledPayment?.status ?? latestResponse.payment?.status,
       reservationActive: Boolean(polledBooking.reservationActive),
-      reserveMode: reserveOnly,
+      reserveMode: isPolledReservation,
     });
 
     if (nextPhase === "failed") {
       setPaymentPhase("failed");
       setPaymentFailureReason(
         polledPayment?.failureReason ||
-          "Payment failed. No reservation was created."
+          (isPolledReservation
+            ? t("progressReserveFailedDetail")
+            : t("progressBookingFailedDetail"))
       );
       return;
     }
@@ -365,7 +367,7 @@ export default function CheckoutPage({
     if (nextPhase === "complete" || nextPhase === "paid") {
       setPaymentPhase(nextPhase);
     }
-  }, [polledBooking, latestResponse, reserveOnly, setLatestBookingResponse]);
+  }, [polledBooking, latestResponse, reserveOnly, setLatestBookingResponse, t]);
 
   const goToSuccessDestination = useCallback(() => {
     if (!selectedTrip) return;
@@ -402,9 +404,11 @@ export default function CheckoutPage({
     return () => window.clearTimeout(timer);
   }, [paymentPhase, goToSuccessDestination]);
 
-  const onSubmit = async (data: PaymentFormValues) => {
-    if (!selectedTrip || !customer || holdExpired || tripDeparted) {
+  const onSubmit = async (data: CheckoutPaymentValues) => {
+    if (submittingRef.current) return;
+    if (!selectedTrip || !customer || holdExpired || tripDeparted || reserveBlockedUnder24h) {
       if (tripDeparted) toast.error(t("tripDeparted"));
+      if (reserveBlockedUnder24h) toast.error(t("reserveBlockedUnder24h"));
       return;
     }
     if (passengersDraft.length === 0 || selectedSeats.length === 0) {
@@ -417,61 +421,36 @@ export default function CheckoutPage({
 
     setPaymentPhoneError(null);
 
-    let cardPayload:
-      | {
-          number: string;
-          expiry_month: string;
-          expiry_year: string;
-          cvv: string;
-        }
-      | undefined;
-
     if (reserveOnly && !authUser?.id) {
       toast.error("Sign in to reserve seats. Your hold starts after the reservation fee is paid.");
       router.push(`/${locale}/account`);
       return;
     }
 
-    if (reserveOnly && payableMinor <= 0) {
-      toast.error(t("zeroReservationFee"));
-      return;
-    }
-
-    if (isMobileMoney) {
-      const payerPhone = (data.paymentPhone || "").trim();
-      if (!isValidCameroonPhone(payerPhone)) {
-        const message = `Enter a valid ${
-          paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"
-        } number (+237 6XX XXX XXX)`;
-        setPaymentPhoneError(message);
-        toast.error(message);
-        document
-          .getElementById("paymentPhone")
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const needsPayment = !(reserveOnly && payableMinor <= 0);
+    let cardPayload:
+      | { number: string; expiry_month: string; expiry_year: string; cvv: string }
+      | undefined;
+    if (needsPayment) {
+      const check = validatePaymentInput({
+        values: data,
+        paymentMethod,
+        paymentProvider,
+      });
+      if (!check.ok) {
+        if (check.field === "phone") {
+          setPaymentPhoneError(check.message);
+          document
+            .getElementById("paymentPhone")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        toast.error(check.message);
         return;
       }
+      cardPayload = check.cardPayload;
     }
 
-    if (isCard) {
-      const number = digitsOnly(data.cardNumber ?? "");
-      const expiry_month = digitsOnly(data.cardExpiryMonth ?? "").padStart(
-        2,
-        "0"
-      );
-      const expiry_year = digitsOnly(data.cardExpiryYear ?? "");
-      const cvv = digitsOnly(data.cardCvv ?? "");
-      if (
-        number.length < 13 ||
-        expiry_month.length !== 2 ||
-        expiry_year.length < 2 ||
-        cvv.length < 3
-      ) {
-        toast.error("Enter a valid card number, expiry, and CVV.");
-        return;
-      }
-      cardPayload = { number, expiry_month, expiry_year, cvv };
-    }
-
+    submittingRef.current = true;
     setSubmitting(true);
     setPaymentFailureReason(null);
     setPaymentInstructions(null);
@@ -499,20 +478,23 @@ export default function CheckoutPage({
           : undefined;
 
       // MoMo must use the payer field only — never silently substitute contact.
-      const paymentPhone = isMobileMoney
-        ? normalizePhone((data.paymentPhone || "").trim())
-        : undefined;
+      const paymentPhone =
+        needsPayment && isMobileMoney
+          ? normalizePhone((data.paymentPhone || "").trim())
+          : undefined;
       setPaymentStatusPhone(paymentPhone ?? null);
 
-      const payment = {
-        method: paymentMethod,
-        provider: paymentProvider,
-        phoneNumber: paymentPhone,
-        email: customer.email || undefined,
-        customerName: `${customer.firstName} ${customer.lastName}`.trim(),
-        ...(cardPayload ? { card: cardPayload } : {}),
-        returnUrl,
-      };
+      const payment = needsPayment
+        ? {
+            method: paymentMethod,
+            provider: paymentProvider,
+            phoneNumber: paymentPhone,
+            email: customer.email || undefined,
+            customerName: `${customer.firstName} ${customer.lastName}`.trim(),
+            ...(cardPayload ? { card: cardPayload } : {}),
+            returnUrl,
+          }
+        : undefined;
 
       setPaymentPhase("initializing");
       const response = await createOnlineBooking({
@@ -521,16 +503,22 @@ export default function CheckoutPage({
         channel: "online",
         customer,
         passengers: passengersPayload,
-        payment,
+        ...(payment ? { payment } : {}),
         mode: reserveOnly ? "reserve" : "book",
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
         softHoldHolderId:
           softHoldHolderId ?? ensureSoftHoldHolderId(),
         notes: bookingNotes?.trim() || undefined,
-        ...(selectedPromoCode ? { promoCode: selectedPromoCode } : {}),
+        ...(!reserveOnly && selectedPromoCode
+          ? { promoCode: selectedPromoCode }
+          : {}),
       });
 
-      if (!response.payment && !response.checkoutUrl) {
+      if (
+        !response.payment &&
+        !response.checkoutUrl &&
+        !(reserveOnly && response.booking.reservationActive)
+      ) {
         setPaymentPhase("failed");
         setPaymentFailureReason(
           response.instructions ||
@@ -545,7 +533,9 @@ export default function CheckoutPage({
         const accountBooking: AccountBookingItem = {
           id: response.booking.id,
           reference: response.booking.reference,
+          kind: response.booking.kind ?? (reserveOnly ? "reservation" : "booking"),
           status: response.booking.status,
+          expiresAt: response.booking.expiresAt ?? null,
           channel: response.booking.channel,
           totalMinor: response.booking.totalMinor,
           currency: response.booking.currency,
@@ -578,7 +568,9 @@ export default function CheckoutPage({
         const reason =
           response.payment?.failureReason ||
           response.instructions ||
-          "Payment failed. No reservation was created.";
+          (reserveOnly
+            ? t("progressReserveFailedDetail")
+            : t("progressBookingFailedDetail"));
         setPaymentPhase("failed");
         setPaymentFailureReason(reason);
         return;
@@ -613,6 +605,7 @@ export default function CheckoutPage({
       setPaymentPhase("failed");
       setPaymentFailureReason(message);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -643,43 +636,6 @@ export default function CheckoutPage({
       </main>
     );
   }
-
-  const paymentOptions: {
-    key: string;
-    method: PaymentMethod;
-    provider: PaymentProvider;
-    title: string;
-    desc: string;
-    logos: { src: string; alt: string }[];
-  }[] = [
-    {
-      key: "mtn_momo",
-      method: "mobile_money",
-      provider: "mtn_momo",
-      title: t("mtnMomo"),
-      desc: t("mtnDesc"),
-      logos: [{ src: "/images/payments/mtn.png", alt: "MTN Mobile Money" }],
-    },
-    {
-      key: "orange_money",
-      method: "mobile_money",
-      provider: "orange_money",
-      title: t("orangeMoney"),
-      desc: t("orangeDesc"),
-      logos: [{ src: "/images/payments/orange.png", alt: "Orange Money" }],
-    },
-    {
-      key: "flutterwave",
-      method: "card",
-      provider: "flutterwave",
-      title: t("card"),
-      desc: t("cardDesc"),
-      logos: [
-        { src: "/images/payments/visa.png", alt: "Visa" },
-        { src: "/images/payments/card.png", alt: "Mastercard / Debit Card" },
-      ],
-    },
-  ];
 
   const passengersHref = `/${locale}/booking/${tripId}/passengers`;
 
@@ -713,6 +669,23 @@ export default function CheckoutPage({
           {reserveOnly ? t("checkoutSubtitleReserve") : t("checkoutSubtitlePay")}
         </p>
       </div>
+
+      {reserveBlockedUnder24h && (
+        <div
+          role="alert"
+          className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+        >
+          <span>{t("reserveBlockedUnder24h")}</span>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => router.push(`/${locale}/search`)}
+          >
+            {t("findAnotherTrip")}
+          </Button>
+        </div>
+      )}
 
       {tripDeparted && (
         <div
@@ -786,78 +759,80 @@ export default function CheckoutPage({
               </ul>
             </section>
 
-            <section className="space-y-3 border-b border-border pb-10">
-              <div>
-                <h2 className="font-heading text-base font-medium text-foreground sm:text-lg">
-                  {t("promoTitle")}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("promoHint")}
-                </p>
-              </div>
-              {authUser?.id ? (
-                accountPromos.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    <label className="flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2.5 text-sm">
-                      <input
-                        type="radio"
-                        name="promoCode"
-                        checked={!selectedPromoCode}
-                        onChange={() => setSelectedPromoCode("")}
-                        className="accent-primary-500"
-                      />
-                      <span>{t("promoNone")}</span>
-                    </label>
-                    {accountPromos.map((p) => (
-                      <label
-                        key={p.assignmentId}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors",
-                          selectedPromoCode === p.code
-                            ? "border-primary-500 bg-primary-500/5"
-                            : "border-border"
-                        )}
-                      >
-                        <span className="flex items-center gap-3">
-                          <input
-                            type="radio"
-                            name="promoCode"
-                            checked={selectedPromoCode === p.code}
-                            onChange={() => setSelectedPromoCode(p.code)}
-                            className="accent-primary-500"
-                          />
-                          <span>
-                            <span className="font-medium tracking-wide">
-                              {p.code}
-                            </span>
-                            {p.label ? (
-                              <span className="ml-2 text-muted-foreground">
-                                {p.label}
-                              </span>
-                            ) : null}
-                          </span>
-                        </span>
-                        <span className="tabular-nums font-medium text-emerald-700 dark:text-emerald-400">
-                          −{formatXAF(p.discountMinor, locale)}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {t("promoNone")}
+            {!reserveOnly ? (
+              <section className="space-y-3 border-b border-border pb-10">
+                <div>
+                  <h2 className="font-heading text-base font-medium text-foreground sm:text-lg">
+                    {t("promoTitle")}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t("promoHint")}
                   </p>
-                )
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openAuthModal()}
-                  className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
-                >
-                  {t("promoSignIn")}
-                </button>
-              )}
-            </section>
+                </div>
+                {authUser?.id ? (
+                  accountPromos.length > 0 ? (
+                    <div className="flex flex-col gap-2">
+                      <label className="flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2.5 text-sm">
+                        <input
+                          type="radio"
+                          name="promoCode"
+                          checked={!selectedPromoCode}
+                          onChange={() => setSelectedPromoCode("")}
+                          className="accent-primary-500"
+                        />
+                        <span>{t("promoNone")}</span>
+                      </label>
+                      {accountPromos.map((p) => (
+                        <label
+                          key={p.assignmentId}
+                          className={cn(
+                            "flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors",
+                            selectedPromoCode === p.code
+                              ? "border-primary-500 bg-primary-500/5"
+                              : "border-border"
+                          )}
+                        >
+                          <span className="flex items-center gap-3">
+                            <input
+                              type="radio"
+                              name="promoCode"
+                              checked={selectedPromoCode === p.code}
+                              onChange={() => setSelectedPromoCode(p.code)}
+                              className="accent-primary-500"
+                            />
+                            <span>
+                              <span className="font-medium tracking-wide">
+                                {p.code}
+                              </span>
+                              {p.label ? (
+                                <span className="ml-2 text-muted-foreground">
+                                  {p.label}
+                                </span>
+                              ) : null}
+                            </span>
+                          </span>
+                          <span className="tabular-nums font-medium text-emerald-700 dark:text-emerald-400">
+                            −{formatXAF(p.discountMinor, locale)}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {t("promoNone")}
+                    </p>
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal()}
+                    className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+                  >
+                    {t("promoSignIn")}
+                  </button>
+                )}
+              </section>
+            ) : null}
 
             <CheckoutPaymentSection
               control={control}
@@ -890,6 +865,9 @@ export default function CheckoutPage({
                 passengers={passengersDraft}
                 editPassengersHref={passengersHref}
                 reservationFeeMinor={reserveOnly ? reservationFeeMinor : 0}
+                reservationFeeIsDefaultPercent={
+                  reserveOnly && reservationFeeIsDefaultPercent
+                }
                 bookingFeeMinor={reserveOnly ? 0 : bookingFeeMinor}
                 reserveMode={reserveOnly}
                 cta={
@@ -899,7 +877,9 @@ export default function CheckoutPage({
                       size="lg"
                       fullWidth
                       loading={submitting}
-                      disabled={holdExpired || tripDeparted}
+                      disabled={
+                        holdExpired || tripDeparted || reserveBlockedUnder24h
+                      }
                       className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
                     >
                       {!submitting && (
@@ -948,7 +928,9 @@ export default function CheckoutPage({
                 type="submit"
                 size="lg"
                 loading={submitting}
-                disabled={holdExpired || tripDeparted}
+                disabled={
+                  holdExpired || tripDeparted || reserveBlockedUnder24h
+                }
                 className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
               >
                 {!submitting && (

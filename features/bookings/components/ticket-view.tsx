@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +14,13 @@ import {
   CalendarPlus,
 } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { CountdownPill } from "@/components/checkout/CountdownPill";
+import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
+import {
+  isAwaitingPayment,
+  isFeeUnpaidReservation,
+  resolveBookingKind,
+} from "@/features/bookings/lib/kind";
 import {
   PaymentProgress,
   resolvePaymentProgressPhase,
@@ -35,6 +43,14 @@ export default function TicketPage() {
   const booking = latestResponse?.booking ?? null;
   const contact =
     booking?.customer?.phone || booking?.customer?.email || undefined;
+  const isReservation = booking
+    ? resolveBookingKind(booking) === "reservation"
+    : false;
+  const isAwaiting = booking ? isAwaitingPayment(booking) : false;
+  const isFeeUnpaid = booking ? isFeeUnpaidReservation(booking) : false;
+  const paymentWindowIso =
+    booking?.paymentWindowExpiresAt ??
+    (isAwaiting ? booking?.expiresAt ?? null : null);
 
   const { data: polledBooking } = useQuery({
     queryKey: ["ticket-status", booking?.reference, contact],
@@ -48,35 +64,38 @@ export default function TicketPage() {
     retry: false,
   });
 
-  if (booking && polledBooking) {
+  // Sync polled booking status inside useEffect (never mutate store during render).
+  useEffect(() => {
+    if (!booking || !polledBooking) return;
     const statusChanged = polledBooking.status !== booking.status;
     const polledPayment = polledBooking.payments?.[0] ?? null;
     const paymentChanged =
       polledPayment &&
       polledPayment.status !== latestResponse?.payment?.status;
-    if (statusChanged || paymentChanged) {
-      setLatestBookingResponse({
-        booking: polledBooking,
-        payment: polledPayment
-          ? {
-              id: polledPayment.id,
-              status: polledPayment.status,
-              method: polledPayment.method,
-              amountMinor: polledPayment.amountMinor,
-              currency: polledPayment.currency,
-              provider: polledPayment.provider,
-              providerReference: polledPayment.providerReference,
-              failureReason: polledPayment.failureReason ?? null,
-            }
-          : latestResponse?.payment ?? null,
-        checkoutUrl: latestResponse?.checkoutUrl ?? null,
-        instructions:
-          polledBooking.status === "confirmed"
-            ? null
-            : latestResponse?.instructions ?? null,
-      });
-    }
-  }
+    if (!statusChanged && !paymentChanged) return;
+
+    setLatestBookingResponse({
+      booking: polledBooking,
+      payment: polledPayment
+        ? {
+            id: polledPayment.id,
+            status: polledPayment.status,
+            method: polledPayment.method,
+            amountMinor: polledPayment.amountMinor,
+            currency: polledPayment.currency,
+            provider: polledPayment.provider,
+            providerReference: polledPayment.providerReference,
+            failureReason: polledPayment.failureReason ?? null,
+            purpose: polledPayment.purpose ?? null,
+          }
+        : latestResponse?.payment ?? null,
+      checkoutUrl: latestResponse?.checkoutUrl ?? null,
+      instructions:
+        polledBooking.status === "confirmed"
+          ? null
+          : latestResponse?.instructions ?? null,
+    });
+  }, [booking, polledBooking, latestResponse, setLatestBookingResponse]);
 
   if (!booking) {
     return (
@@ -193,14 +212,34 @@ export default function TicketPage() {
           )}
         </div>
         <h1 className="mt-3 font-heading text-2xl font-medium text-foreground sm:text-3xl">
-          {booking.status === "pending" ? t("holdTitle") : t("successTitle")}
+          {booking.status === "confirmed"
+            ? t("successTitle")
+            : isAwaiting
+              ? t("awaitingPaymentTitle")
+              : isFeeUnpaid
+                ? t("holdFeeUnpaidTitle")
+                : t("holdTitle")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {latestResponse?.instructions ??
-            (booking.status === "pending"
-              ? t("holdSubtitle")
-              : t("successSubtitle"))}
+            (booking.status === "confirmed"
+              ? t("successSubtitle")
+              : isAwaiting
+                ? t("awaitingPaymentSubtitle")
+                : isFeeUnpaid
+                  ? t("holdFeeUnpaidSubtitle")
+                  : t("holdSubtitle"))}
         </p>
+        {isAwaiting && paymentWindowIso ? (
+          <div className="mt-2">
+            <CountdownPill
+              expiresAt={paymentWindowIso}
+              label={(time) => t("paymentWindowEnds", { time })}
+              expiredLabel={t("paymentWindowExpired")}
+              className="rounded-full px-3 py-1 text-xs"
+            />
+          </div>
+        ) : null}
       </div>
 
       <PaymentProgress
@@ -209,9 +248,9 @@ export default function TicketPage() {
           bookingStatus: booking.status,
           paymentStatus: latestResponse?.payment?.status ?? null,
           reservationActive: Boolean(booking.reservationActive),
-          reserveMode: (booking.reservationFeeMinor ?? 0) > 0,
+          reserveMode: isReservation,
         })}
-        reserveMode={(booking.reservationFeeMinor ?? 0) > 0}
+        reserveMode={isReservation}
         failureReason={latestResponse?.payment?.failureReason ?? null}
         instructions={latestResponse?.instructions ?? null}
       />
@@ -225,13 +264,18 @@ export default function TicketPage() {
       >
         {/* Top Brand Strip */}
         <div className="flex items-center justify-between bg-primary-500 px-6 py-4 text-white">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <BrandMark onBrand className="h-7 w-7" />
             <span className="font-heading text-lg font-medium">Goyanki</span>
+            <BookingKindBadge
+              kind={isReservation ? "reservation" : "booking"}
+              label={isReservation ? t("kindReservation") : t("kindBooking")}
+              onDark
+            />
           </div>
           <div className="text-right">
             <div className="text-[11px] uppercase tracking-wider text-primary-100">
-              {t("bookingCode")}
+              {isReservation ? t("reservationCode") : t("bookingCode")}
             </div>
             <div className="tabular-nums font-heading text-lg font-medium">
               {booking.reference}
@@ -371,8 +415,20 @@ export default function TicketPage() {
                         After pay
                       </div>
                     )}
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium capitalize text-emerald-700">
-                      {tk.status}
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium capitalize ${
+                        booking.status === "confirmed"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : booking.status === "pending"
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {booking.status === "pending"
+                        ? isAwaiting
+                          ? t("awaitingPaymentTitle")
+                          : t("kindReservation")
+                        : tk.status}
                     </span>
                   </div>
                 </div>

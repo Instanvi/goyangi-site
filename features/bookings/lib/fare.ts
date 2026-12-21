@@ -1,11 +1,12 @@
 import type { TripTicketCategory } from "@/lib/types";
 import type { PassengerDraft } from "@/features/bookings/store";
 import type { PricingAppliedRule, PricingQuoteResult } from "@/features/pricing/types";
+import { resolveReservationFeeMinor } from "@/features/bookings/lib/kind";
 
 /** Local fallback only. Live quotes use platform booking fee (off by default). */
 export const SERVICE_FEE_PER_PAX_MINOR = 0;
 
-/** Local estimate when the quote API is unavailable (ticket category only). */
+/** Local estimate when the quote API is unavailable (ticket category + 20% default deposit). */
 export function computeBookingFare(opts: {
   passengers: Array<Pick<PassengerDraft, "ticketCategoryId">>;
   ticketCategories: TripTicketCategory[];
@@ -22,13 +23,15 @@ export function computeBookingFare(opts: {
     return sum + (catPrice ?? opts.unitPriceMinor);
   }, 0);
   const serviceFeeMinor = SERVICE_FEE_PER_PAX_MINOR * opts.seatCount;
+  const reservationFeeMinor = resolveReservationFeeMinor(0, subtotalMinor);
   return {
     subtotalMinor,
     serviceFeeMinor,
-    reservationFeeMinor: 0,
+    reservationFeeMinor,
+    reservationFeeIsDefaultPercent: true,
     bookingFeeMinor: serviceFeeMinor,
     amountDueToBookMinor: subtotalMinor + serviceFeeMinor,
-    amountDueToReserveMinor: 0,
+    amountDueToReserveMinor: reservationFeeMinor,
     totalMinor: subtotalMinor + serviceFeeMinor,
     appliedRules: [] as PricingAppliedRule[],
   };
@@ -42,25 +45,33 @@ export function resolveQuotedFare(opts: {
   if (!opts.quote) return opts.fallback;
 
   const appliedRules = mergeAppliedRules(opts.quote);
-  const reservationFeeMinor = Math.max(
+  const configuredReservationFee = Math.max(
     0,
     opts.quote.reservationFeeMinor ?? 0
   );
+  const reservationFeeMinor = resolveReservationFeeMinor(
+    configuredReservationFee,
+    opts.quote.subtotalMinor
+  );
+  const reservationFeeIsDefaultPercent = configuredReservationFee <= 0;
   const bookingFeeMinor = Math.max(
     0,
     opts.quote.bookingFeeMinor ??
-      Math.max(0, opts.quote.serviceFeeMinor - reservationFeeMinor)
+      Math.max(0, opts.quote.serviceFeeMinor - configuredReservationFee)
   );
   const amountDueToBookMinor =
     opts.quote.amountDueToBookMinor ??
     Math.max(0, opts.quote.subtotalMinor + bookingFeeMinor - (opts.quote.discountMinor ?? 0));
   const amountDueToReserveMinor =
-    opts.quote.amountDueToReserveMinor ?? reservationFeeMinor;
+    configuredReservationFee > 0
+      ? (opts.quote.amountDueToReserveMinor ?? configuredReservationFee)
+      : reservationFeeMinor;
 
   return {
     subtotalMinor: opts.quote.subtotalMinor,
     serviceFeeMinor: opts.quote.serviceFeeMinor,
     reservationFeeMinor,
+    reservationFeeIsDefaultPercent,
     bookingFeeMinor,
     amountDueToBookMinor,
     amountDueToReserveMinor,

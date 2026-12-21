@@ -23,7 +23,17 @@ export type TripStatus = "scheduled" | "boarding";
 
 export type BookingChannel = "online" | "mobile_app";
 
-export type BookingStatus = "pending" | "confirmed" | "cancelled" | "expired";
+export type BookingKind = "booking" | "reservation";
+
+export type PaymentPurpose = "reservation_fee" | "booking_fare";
+
+export type BookingStatus =
+  | "pending"
+  | "confirmed"
+  | "cancelled"
+  | "expired"
+  | "completed"
+  | "refunded";
 
 export type TicketStatus = "valid" | "cancelled" | "checked_in";
 
@@ -294,7 +304,7 @@ export interface CreateOnlineBookingInput {
   payment?: OnlinePaymentInput;
   /** reserve = hold seats without payment; book = pay now */
   mode?: "reserve" | "book";
-  holdMinutes?: number; // 5..30, default 15
+  holdMinutes?: number; // 60..10080 (org hold window; omit to use agency setting)
   idempotencyKey?: string;
   /** Browser session id from `/live` seat soft-holds */
   softHoldHolderId?: string;
@@ -330,9 +340,11 @@ export type BookingVerifyKind = "reservation" | "confirmed" | "invalid";
 export type BookingVerifyReason =
   | "not_found"
   | "fee_unpaid"
+  | "awaiting_payment"
   | "expired"
   | "cancelled"
   | "refunded"
+  | "trip_departed"
   | "not_boardable";
 
 export interface OnlineBookingVerifyResult {
@@ -343,8 +355,10 @@ export interface OnlineBookingVerifyResult {
   reason: BookingVerifyReason | null;
   reference: string | null;
   reservationActive: boolean;
+  bookingKind?: BookingKind | null;
   bookingStatus: BookingStatus | null;
   expiresAt: string | null;
+  paymentWindowExpiresAt?: string | null;
   tripSummary: {
     origin: string;
     destination: string | null;
@@ -409,6 +423,7 @@ export interface OnlinePayment {
   metadata: Record<string, unknown>;
   paidAt: string | null;
   refundedMinor: number;
+  purpose?: PaymentPurpose | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -421,12 +436,16 @@ export interface OnlineBookingDetail {
   soldAtLocationId: string | null;
   soldByMemberId: string | null;
   channel: BookingChannel;
+  /** booking = pay now, reservation = seat hold (pay fare later) */
+  kind?: BookingKind;
   status: BookingStatus;
   totalMinor: number;
   serviceFeeMinor: number;
   discountMinor: number;
   currency: string;
-  expiresAt: string;
+  expiresAt: string | null;
+  paymentWindowExpiresAt?: string | null;
+  amountDueToBookMinor?: number;
   idempotencyKey: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
@@ -450,6 +469,7 @@ export interface OnlinePaymentSummary {
   provider: PaymentProvider | null;
   providerReference: string | null;
   failureReason?: string | null;
+  purpose?: PaymentPurpose | null;
 }
 
 export interface CreateOnlineBookingResponse {
@@ -512,7 +532,9 @@ export interface AccountUser {
 export interface AccountBookingItem {
   id: string;
   reference: string;
+  kind?: BookingKind;
   status: BookingStatus;
+  expiresAt?: string | null;
   channel: BookingChannel;
   totalMinor: number;
   currency: string;

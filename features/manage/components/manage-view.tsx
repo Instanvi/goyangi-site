@@ -140,6 +140,9 @@ export default function ManageBookingPage({
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmProvider, setConfirmProvider] = useState<
+    "mtn_momo" | "orange_money"
+  >("mtn_momo");
   const [confirmPhone, setConfirmPhone] = useState(
     authUser?.phoneNumber ?? ""
   );
@@ -269,7 +272,7 @@ export default function ManageBookingPage({
         contact,
         payment: {
           method: "mobile_money",
-          provider: "mtn_momo",
+          provider: confirmProvider,
           phoneNumber: phone,
           returnUrl:
             typeof window !== "undefined"
@@ -338,13 +341,40 @@ export default function ManageBookingPage({
 
   const handleViewTicket = (b: OnlineBookingDetail) => {
     const tripId = b.tickets[0]?.tripId ?? "trip";
+    const latestPay = b.payments?.[0] ?? null;
     setLatestBookingResponse({
       booking: b,
-      payment: null,
+      payment: latestPay
+        ? {
+            id: latestPay.id,
+            status: latestPay.status,
+            method: latestPay.method,
+            amountMinor: latestPay.amountMinor,
+            currency: latestPay.currency,
+            provider: latestPay.provider,
+            providerReference: latestPay.providerReference,
+            failureReason: latestPay.failureReason ?? null,
+            purpose: latestPay.purpose ?? null,
+          }
+        : null,
       checkoutUrl: null,
       instructions: null,
     });
     router.push(`/${locale}/booking/${tripId}/ticket`);
+  };
+
+  const bookingKindOf = (b: OnlineBookingDetail) =>
+    b.kind ?? ((b.reservationFeeMinor ?? 0) > 0 ? "reservation" : "booking");
+
+  const bookingStatusLabel = (b: OnlineBookingDetail) => {
+    if (b.status === "confirmed") return t("statusConfirmed");
+    if (b.status === "cancelled") return t("statusCancelled");
+    if (b.status === "expired") return t("statusExpired");
+    if (b.status === "pending") {
+      if (bookingKindOf(b) === "booking") return t("statusAwaitingPayment");
+      return b.reservationActive ? t("statusReserved") : t("statusFeeUnpaid");
+    }
+    return b.status;
   };
 
   const statusBadge = (status: OnlineBookingDetail["status"]) => {
@@ -615,13 +645,29 @@ export default function ManageBookingPage({
             />
           )}
           <div>
-            <p className="text-base font-medium text-foreground">
-              {resolvedVerify.valid
-                ? resolvedVerify.kind === "reservation"
-                  ? t("verifyReservationOk")
-                  : t("verifyConfirmedOk")
-                : t("verifyInvalid")}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-base font-medium text-foreground">
+                {resolvedVerify.valid
+                  ? resolvedVerify.kind === "reservation"
+                    ? t("verifyReservationOk")
+                    : t("verifyConfirmedOk")
+                  : t("verifyInvalid")}
+              </p>
+              {resolvedVerify.bookingKind ? (
+                <span
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                    resolvedVerify.bookingKind === "reservation"
+                      ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200"
+                      : "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200"
+                  )}
+                >
+                  {resolvedVerify.bookingKind === "reservation"
+                    ? t("verifyKindLabelReservation")
+                    : t("verifyKindLabelBooking")}
+                </span>
+              ) : null}
+            </div>
             {resolvedVerify.reason ? (
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
                 {t(`verifyReason_${resolvedVerify.reason}`)}
@@ -655,6 +701,14 @@ export default function ManageBookingPage({
               <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
                 {t("verifyExpires", {
                   time: `${formatDate(resolvedVerify.expiresAt, locale)} ${formatTime(resolvedVerify.expiresAt, locale)}`,
+                })}
+              </p>
+            ) : null}
+            {resolvedVerify.paymentWindowExpiresAt &&
+            resolvedVerify.reason === "awaiting_payment" ? (
+              <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
+                {t("verifyPaymentWindow", {
+                  time: `${formatDate(resolvedVerify.paymentWindowExpiresAt, locale)} ${formatTime(resolvedVerify.paymentWindowExpiresAt, locale)}`,
                 })}
               </p>
             ) : null}
@@ -743,23 +797,31 @@ export default function ManageBookingPage({
       {resolvedBooking && (
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Ticket size={22} weight="duotone" className="text-primary-500" />
               <span className="tabular-nums font-heading text-lg font-medium text-foreground">
                 {resolvedBooking.reference}
               </span>
+              <span
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                  bookingKindOf(resolvedBooking) === "reservation"
+                    ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200"
+                )}
+              >
+                {bookingKindOf(resolvedBooking) === "reservation"
+                  ? t("kindReservation")
+                  : t("kindBooking")}
+              </span>
             </div>
             <span
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium capitalize",
+                "rounded-full px-3 py-1 text-xs font-medium",
                 statusBadge(resolvedBooking.status)
               )}
             >
-              {resolvedBooking.status === "confirmed"
-                ? t("statusConfirmed")
-                : resolvedBooking.status === "cancelled"
-                  ? t("statusCancelled")
-                  : resolvedBooking.status}
+              {bookingStatusLabel(resolvedBooking)}
             </span>
           </div>
 
@@ -802,6 +864,26 @@ export default function ManageBookingPage({
                 {t("confirmTitle")}
               </p>
               <p className="text-sm text-neutral-600">{t("confirmSubtitle")}</p>
+              <div className="space-y-1.5">
+                <Label className="font-medium">{t("confirmMethodLabel")}</Label>
+                <div className="flex flex-wrap gap-2">
+                  {(["mtn_momo", "orange_money"] as const).map((provider) => (
+                    <button
+                      key={provider}
+                      type="button"
+                      onClick={() => setConfirmProvider(provider)}
+                      className={cn(
+                        "min-h-[40px] rounded-md border px-3 text-xs font-medium transition-colors",
+                        confirmProvider === provider
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-background text-foreground hover:border-foreground/40"
+                      )}
+                    >
+                      {provider === "mtn_momo" ? "MTN MoMo" : "Orange Money"}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="confirmPhone" className="font-medium">
                   {t("confirmPhoneLabel")}

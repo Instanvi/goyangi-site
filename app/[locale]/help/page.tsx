@@ -11,6 +11,8 @@ import {
   ArrowsClockwise,
   Question,
   ChatCircleDots,
+  CheckCircle,
+  ClockCountdown,
 } from "@phosphor-icons/react/dist/ssr";
 import { Accordion } from "@/components/ui/faq-accordion";
 import { jsonLdScript, localeAlternates, seoKeywords } from "@/lib/seo";
@@ -36,6 +38,14 @@ export default async function HelpPage() {
 
   const bookingFaqs = [
     {
+      title: "What is the difference between a booking and a reservation?",
+      content: "A booking means you pay the full ticket fare right now and receive a confirmed QR ticket immediately after payment settles. You have a 15-minute payment window to approve MoMo, Orange Money, or card — if payment fails or times out, the seat is released. A reservation holds your seat so you can pay the fare later (typically shown when the origin station is offline or closed). You pay only the operator's reservation fee (which can be 0) and confirm your ticket before the hold expires from Account → Reservations or Manage booking.",
+    },
+    {
+      title: "Why do some trip cards say 'Reservation' instead of 'Booking'?",
+      content: "Each trip card explicitly shows whether it is a Booking (pay now for an instant QR ticket) or a Reservation (hold now and pay later). When a departure station is offline, closed, or inactive, full online fare payment is paused so you can safely reserve the seat instead.",
+    },
+    {
       title: "How do I book a bus ticket on Goyanki?",
       content: "Simply enter your departure city, destination, travel date, and number of passengers on the homepage. Click 'Search buses' to view available trips. Select your preferred bus, choose your seats on the interactive seat map, fill in passenger details, and complete payment with MTN MoMo, Orange Money, or card.",
     },
@@ -45,11 +55,11 @@ export default async function HelpPage() {
     },
     {
       title: "How far in advance can I book?",
-      content: "You can book bus tickets up to 60 days in advance. We recommend booking at least 1-2 days ahead for popular routes like Douala-Yaoundé or during holidays and weekends when buses fill up quickly.",
+      content: "A paid booking is valid for any future trip date — there is no maximum advance window. Check-in (boarding) opens on your trip's travel day. We recommend booking at least 1-2 days ahead for popular routes like Douala-Yaoundé or during holidays and weekends when buses fill up quickly.",
     },
     {
       title: "Do I need to create an account to book?",
-      content: "No account is required! Simply enter your phone number and name at checkout. We'll send your booking confirmation and QR ticket via SMS and WhatsApp. You can manage your booking anytime using your booking code and phone number.",
+      content: "No account is required for a pay-now booking! Simply enter your phone number and name at checkout. To create a seat reservation (hold now, pay later), you must sign in so your hold appears under Account → Reservations with a live countdown.",
     },
   ];
 
@@ -65,6 +75,14 @@ export default async function HelpPage() {
     {
       title: "Are there any hidden fees?",
       content: "No hidden fees! The total shown at checkout is what you pay — seat fares for a full booking, or the reservation fee when you hold seats. There are no surprise charges.",
+    },
+    {
+      title: "What happens if my payment fails or arrives after the deadline?",
+      content: "For a pay-now booking, if MoMo/card fails or the 15-minute payment window ends, the booking is cancelled/expired and your seat is released. If money is deducted after expiry, the booking is not revived — contact support so we can issue a refund.",
+    },
+    {
+      title: "Can I use a promo code on a reservation?",
+      content: "Promo codes apply to immediate pay-now bookings only, not reservation holds. When you are on a Booking checkout, signed-in passengers can select any promo assigned to their account.",
     },
     {
       title: "Is my payment secure?",
@@ -84,6 +102,10 @@ export default async function HelpPage() {
     {
       title: "Can I share my ticket with someone else?",
       content: "No, tickets are non-transferable and linked to the passenger name provided at booking. The name on your ticket must match your ID for boarding. If travel plans change, you'll need to cancel and rebook under the new passenger's name.",
+    },
+    {
+      title: "When can I check in and how do I verify my code?",
+      content: "A confirmed ticket is valid until the bus departs, and check-in opens on the trip's travel day. You can verify any booking/reservation reference (BK-XXXXXX) or ticket code (TKT-XXXXXXXX-X) without a phone number on the Verify page to see whether it is confirmed, an active reservation, awaiting payment, unpaid fee, expired, cancelled, or departed.",
     },
     {
       title: "When should I arrive at the boarding station?",
@@ -213,6 +235,57 @@ export default async function HelpPage() {
             <EnvelopeSimple size={18} weight="duotone" className="text-primary-500" aria-hidden="true" />
             <span>support@goyanki.cm</span>
           </a>
+        </div>
+      </section>
+
+      {/* Booking vs Reservation Comparison */}
+      <section className="mt-8" aria-labelledby="booking-vs-reservation-heading">
+        <h2
+          id="booking-vs-reservation-heading"
+          className="font-heading text-base font-medium text-foreground sm:text-lg"
+        >
+          {t("compareTitle")}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("compareSubtitle")}
+        </p>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="rounded-[5px] border border-emerald-200 bg-emerald-50/40 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-200">
+                <CheckCircle size={14} weight="fill" aria-hidden="true" />
+                {t("compareBookingBadge")}
+              </span>
+            </div>
+            <h3 className="mt-3 text-sm font-medium text-foreground sm:text-[15px]">
+              {t("compareBookingTitle")}
+            </h3>
+            <ul className="mt-3 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-neutral-700 dark:text-neutral-300 sm:text-[13px]">
+              <li>{t("compareBookingPoint1")}</li>
+              <li>{t("compareBookingPoint2")}</li>
+              <li>{t("compareBookingPoint3")}</li>
+              <li>{t("compareBookingPoint4")}</li>
+            </ul>
+          </div>
+
+          <div className="rounded-[5px] border border-amber-200 bg-amber-50/40 p-5 dark:border-amber-900/50 dark:bg-amber-950/20">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-200">
+                <ClockCountdown size={14} weight="fill" aria-hidden="true" />
+                {t("compareReservationBadge")}
+              </span>
+            </div>
+            <h3 className="mt-3 text-sm font-medium text-foreground sm:text-[15px]">
+              {t("compareReservationTitle")}
+            </h3>
+            <ul className="mt-3 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-neutral-700 dark:text-neutral-300 sm:text-[13px]">
+              <li>{t("compareReservationPoint1")}</li>
+              <li>{t("compareReservationPoint2")}</li>
+              <li>{t("compareReservationPoint3")}</li>
+              <li>{t("compareReservationPoint4")}</li>
+            </ul>
+          </div>
         </div>
       </section>
 

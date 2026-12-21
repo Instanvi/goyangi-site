@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { memo, useCallback, useMemo, useState, useTransition } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -26,22 +26,26 @@ import {
   formatCatalogCode,
 } from "@/features/trips/constants";
 import { StationStatusBadge } from "@/features/trips/components/station-status-badge";
+import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
+import { isUnder24HoursToDeparture } from "@/features/bookings/lib/kind";
 import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
 import { prefetchTripDetail } from "@/features/trips/hooks/use-trips";
-import type { OnlineTrip } from "@/lib/types";
+import type { AmenityCatalogItem, OnlineTrip } from "@/lib/types";
 import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
 interface TripCardProps {
   trip: OnlineTrip;
   isCheapest?: boolean;
   isFastest?: boolean;
+  amenityByCode?: Record<string, AmenityCatalogItem>;
   onSelect: (trip: OnlineTrip) => void;
 }
 
-export function TripCard({
+export const TripCard = memo(function TripCard({
   trip,
   isCheapest = false,
   isFastest = false,
+  amenityByCode: externalAmenityByCode,
   onSelect,
 }: TripCardProps) {
   const t = useTranslations("search");
@@ -51,9 +55,10 @@ export function TripCard({
   const [expanded, setExpanded] = useState(false);
   const [isSelecting, startSelect] = useTransition();
   const { data: amenityCatalog = [] } = useAmenities();
-  const amenityByCode = Object.fromEntries(
-    amenityCatalog.map((a) => [a.code, a])
-  );
+  const amenityByCode = useMemo(() => {
+    if (externalAmenityByCode) return externalAmenityByCode;
+    return Object.fromEntries(amenityCatalog.map((a) => [a.code, a]));
+  }, [externalAmenityByCode, amenityCatalog]);
 
   const prefetchTrip = useCallback(() => {
     void prefetchTripDetail(queryClient, trip.id);
@@ -66,6 +71,8 @@ export function TripCard({
     operatingStatus: trip.originOperatingStatus,
     connectivity: trip.originConnectivity,
   });
+  const counterOnly =
+    reserveOnly && isUnder24HoursToDeparture(trip.departureAt);
 
   const shortName =
     trip.organizationShortName ||
@@ -127,11 +134,17 @@ export function TripCard({
                 {t("fastestBadge")}
               </span>
             )}
-            {reserveOnly ? (
-              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium tracking-wide text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-                {t("reserveOnlyBadge")}
+            {counterOnly ? (
+              <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium tracking-wide text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
+                {t("counterOnlyBadge")}
               </span>
-            ) : null}
+            ) : (
+              <BookingKindBadge
+                kind={reserveOnly ? "reservation" : "booking"}
+                label={reserveOnly ? t("reserveOnlyBadge") : t("bookingBadge")}
+                className="py-1 text-xs"
+              />
+            )}
           </div>
         </div>
 
@@ -218,7 +231,7 @@ export function TripCard({
 
           <Button
             type="button"
-            disabled={isSoldOut}
+            disabled={isSoldOut || counterOnly}
             loading={isSelecting}
             onClick={() => {
               prefetchTrip();
@@ -226,8 +239,14 @@ export function TripCard({
             }}
             className="min-h-[48px] w-full rounded-[5px] bg-primary-500 px-4 text-sm font-medium shadow-xs hover:bg-primary-600 sm:w-auto lg:w-full"
           >
-            <span>{reserveOnly ? t("selectReserveTrip") : t("selectTrip")}</span>
-            {!isSelecting && (
+            <span>
+              {counterOnly
+                ? t("counterOnlyBadge")
+                : reserveOnly
+                  ? t("selectReserveTrip")
+                  : t("selectTrip")}
+            </span>
+            {!isSelecting && !counterOnly && (
               <ArrowRight size={15} weight="bold" aria-hidden="true" />
             )}
           </Button>
@@ -243,11 +262,23 @@ export function TripCard({
               connectivity={trip.originConnectivity}
             />
           )}
-          {reserveOnly ? (
-            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium tracking-wide text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-              {t("reserveOnlyBadge")}
+          {counterOnly ? (
+            <span
+              title={t("counterOnlyBadgeHint")}
+              className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium tracking-wide text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+            >
+              {t("counterOnlyBadge")} · {t("counterOnlyBadgeHint")}
             </span>
-          ) : null}
+          ) : (
+            <BookingKindBadge
+              kind={reserveOnly ? "reservation" : "booking"}
+              label={reserveOnly ? t("reserveOnlyBadge") : t("bookingBadge")}
+              hint={
+                reserveOnly ? t("reserveOnlyBadgeHint") : t("bookingBadgeHint")
+              }
+              className="py-1 text-xs"
+            />
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -410,4 +441,4 @@ export function TripCard({
       </AnimatePresence>
     </motion.article>
   );
-}
+});

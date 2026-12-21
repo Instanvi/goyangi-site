@@ -35,6 +35,9 @@ export interface ConnectionLeg {
   arrivalAt: string;
   startingPriceMinor: number;
   seatsAvailable: number;
+  originLocationId?: string;
+  originOperatingStatus?: StationOperatingStatus;
+  originConnectivity?: StationConnectivity;
 }
 
 export interface TripConnection {

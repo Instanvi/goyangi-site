@@ -23,6 +23,8 @@ interface BookingTripSummaryProps {
   editPassengersHref?: string;
   /** Shown only in reserve mode. */
   reservationFeeMinor?: number;
+  /** True when the 20% default deposit is used instead of a flat org fee. */
+  reservationFeeIsDefaultPercent?: boolean;
   /** Booking fee portion (shown only when > 0 and not reserving). */
   bookingFeeMinor?: number;
   /** When true, highlight reservation fee as due now; fare paid later. */
@@ -42,6 +44,7 @@ export function BookingTripSummary({
   passengers,
   editPassengersHref,
   reservationFeeMinor = 0,
+  reservationFeeIsDefaultPercent = false,
   bookingFeeMinor,
   reserveMode = false,
   cta,
@@ -143,7 +146,9 @@ export function BookingTripSummary({
         {showReservationFee ? (
           <div className="flex justify-between">
             <span className="text-neutral-600 dark:text-neutral-400">
-              {t("reservationFee")}
+              {reservationFeeIsDefaultPercent
+                ? t("reservationFeePercent")
+                : t("reservationFee")}
             </span>
             <span className="tabular-nums font-medium text-foreground">
               {formatXAF(reservationFeeMinor, locale)}
