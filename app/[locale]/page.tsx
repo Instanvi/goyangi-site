@@ -7,10 +7,7 @@ import {
   Wallet,
   WhatsappLogo,
 } from "@phosphor-icons/react/dist/ssr";
-import {
-  getCachedCities,
-  getCachedOrganizations,
-} from "@/lib/cache/directory";
+import { getCachedCities, getCachedOrganizations } from "@/lib/cache/directory";
 import { ExploreDestinations } from "@/components/home/ExploreDestinations";
 import { AppDownloadSection } from "@/components/home/AppDownloadSection";
 import { HomeBookingVerify } from "@/components/home/HomeBookingVerify";
@@ -174,7 +171,7 @@ export default async function HomePage({
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }}
       />
 
-      <section className="relative isolate -mt-14 min-h-[min(72vh,560px)] overflow-hidden bg-primary-950 text-white lg:-mt-[3.75rem]">
+      <section className="relative isolate -mt-14 overflow-hidden bg-primary-950 text-white lg:-mt-[3.75rem]">
         <Image
           src="/images/hero-bus-right.jpg"
           alt={
@@ -196,7 +193,7 @@ export default async function HomePage({
           aria-hidden="true"
         />
 
-        <div className="relative z-10 mx-auto flex min-h-[min(72vh,560px)] max-w-6xl flex-col justify-end px-4 pb-28 pt-28 sm:px-6 sm:pb-32 sm:pt-32 lg:px-8">
+        <div className="relative z-10 mx-auto flex max-w-6xl flex-col justify-end px-4 pb-28 pt-20 sm:px-6 sm:pb-32 sm:pt-24 lg:px-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
               <BrandMark onBrand className="h-12 w-12 sm:h-14 sm:w-14" />

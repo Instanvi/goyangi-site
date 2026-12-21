@@ -88,7 +88,7 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "no-print sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow,color] duration-200",
+        "no-print sticky bg-red-600 top-0 z-40 w-full transition-[background-color,border-color,box-shadow,color] duration-200",
         overHero
           ? "border-b border-transparent bg-transparent text-white"
           : "border-b border-border bg-background/90 text-foreground backdrop-blur-md"
