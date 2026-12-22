@@ -89,14 +89,20 @@
     "faq10A": "Cherchez les départs du jour et du lendemain, triez par prix le plus bas, et envisagez la classe Standard ou un bus un peu plus tard. Le plan de sièges en direct montre les places encore disponibles."
   },
   "search": {
+    "perSeat": "par siège",
+    "offlineTodayShort": "Hors ligne aujourd'hui",
+    "stationClosedShort": "Gare fermée",
+    "offlineSameDayTitle": "Ce terminal est hors ligne",
+    "stationClosedTitle": "Cette gare est fermée",
+    "seeNextDay": "Voir les bus de demain",
     "bookAction": "Acheter",
     "bookActionHint": "Payer le tarif complet",
     "reserveAction": "Réserver",
     "reserveActionHint": "Acompte, solde plus tard",
-    "offlineSameDayHint": "Terminal hors ligne : pas d'achat en ligne pour aujourd'hui. Achetez au guichet ou choisissez un autre jour.",
-    "stationClosedHint": "Gare fermée : achetez au guichet.",
+    "offlineSameDayHint": "Les places d'aujourd'hui ne peuvent pas être vendues en ligne tant que le terminal est hors ligne. Achetez au guichet de la gare, ou choisissez un autre jour.",
+    "stationClosedHint": "La vente en ligne n'est pas disponible pour ce trajet. Achetez votre billet au guichet de la gare.",
     "editSearch": "Modifier",
-    "resultsCount": "{count} bus trouvés",
+    "resultsCount": "{count, plural, one {# bus trouvé} other {# bus trouvés}}",
     "updating": "Mise à jour…",
     "searching": "Recherche…",
     "sortBest": "Meilleur",
@@ -159,7 +165,7 @@
     "stationInactive": "Inactif",
     "stationOnline": "En ligne",
     "stationOffline": "Hors ligne",
-    "counterOnlyBadge": "Guichet uniquement"
+    "counterOnlyBadge": "Au guichet"
   },
   "seats": {
     "offlineSameDay": "Le terminal de départ est hors ligne : les trajets d'aujourd'hui ne peuvent pas être achetés en ligne. Achetez au guichet ou choisissez un autre jour.",

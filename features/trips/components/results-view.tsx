@@ -233,6 +233,8 @@ export function ResultsClient({
     void setDate(next, { scroll: false });
   };
 
+  const showNextDay = () => selectDay(addDaysISO(date, 1));
+
   const toggleItem = <T,>(list: T[], item: T, setter: (v: T[]) => void) => {
     setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
   };
@@ -371,7 +373,7 @@ export function ResultsClient({
   };
 
   const filterHeadingClass =
-    "text-xs font-medium tracking-wide text-foreground";
+    "text-sm font-medium tracking-wide text-foreground";
 
   const filterPanel = (
     <div className="space-y-5">
@@ -380,7 +382,7 @@ export function ResultsClient({
         <h3 className={filterHeadingClass}>{t("operator")}</h3>
         <div className="mt-2 space-y-1.5">
           {operators.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               No operators available
             </p>
           ) : (
@@ -418,7 +420,7 @@ export function ResultsClient({
                 setDepartAfter("");
                 setDepartBefore("");
               }}
-              className="text-[11px] font-medium text-primary-600 hover:underline dark:text-primary-400"
+              className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
             >
               {t("clearDepartureTime")}
             </button>
@@ -445,7 +447,7 @@ export function ResultsClient({
         <h3 className={filterHeadingClass}>{t("busClass")}</h3>
         <div className="mt-2 space-y-1.5">
           {busClassOptions.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{t("noBusClasses")}</p>
+            <p className="text-sm text-muted-foreground">{t("noBusClasses")}</p>
           ) : (
             busClassOptions.map((cls) => (
               <Label
@@ -460,7 +462,7 @@ export function ResultsClient({
                 />
                 <span>
                   {cls.label}
-                  <span className="ml-1 tabular-nums text-[11px] text-muted-foreground">
+                  <span className="ml-1 tabular-nums text-sm text-muted-foreground">
                     ({cls.count})
                   </span>
                 </span>
@@ -474,7 +476,7 @@ export function ResultsClient({
       <div className="border-t border-border pt-4">
         <div className="flex items-center justify-between">
           <h3 className={filterHeadingClass}>{t("maxPrice")}</h3>
-          <span className="tabular-nums text-xs font-medium text-primary-600 dark:text-primary-400">
+          <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
             {formatXAF(maxPrice, locale)}
           </span>
         </div>
@@ -494,7 +496,7 @@ export function ResultsClient({
         <h3 className={filterHeadingClass}>{t("amenities")}</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {amenityFilterOptions.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{t("noAmenities")}</p>
+            <p className="text-sm text-muted-foreground">{t("noAmenities")}</p>
           ) : (
             amenityFilterOptions.map((item) => (
               <button
@@ -504,7 +506,7 @@ export function ResultsClient({
                   toggleItem(selectedAmenities, item.code, setSelectedAmenities)
                 }
                 className={cn(
-                  "min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors",
+                  "min-h-[32px] rounded-full border px-3 text-sm font-medium transition-colors",
                   selectedAmenities.includes(item.code)
                     ? "border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-300"
                     : "border-border bg-background text-muted-foreground hover:text-foreground"
@@ -548,7 +550,7 @@ export function ResultsClient({
           />
 
           {/* Real Payment Logos Trust Strip */}
-          <div className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-xs text-muted-foreground sm:px-6 lg:px-8">
+          <div className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <LockSimple size={13} weight="fill" className="text-emerald-600" />
               {t("paySecurely")}
@@ -594,7 +596,7 @@ export function ResultsClient({
             <h1 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
               {fromCity.name} → {toCity.name}
             </h1>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {formatDate(date, locale, {
                 weekday: "long",
                 day: "numeric",
@@ -614,7 +616,7 @@ export function ResultsClient({
 
           <span
             aria-live="polite"
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-xs"
           >
             {isLoading || isFetching ? (
               <Spinner size="sm" label={isLoading ? t("searching") : t("updating")} />
@@ -645,7 +647,7 @@ export function ResultsClient({
                 <CaretLeft size={16} weight="bold" />
               </button>
 
-              <div className="no-scrollbar grid flex-1 auto-cols-[minmax(108px,1fr)] grid-flow-col gap-2 overflow-x-auto py-0.5">
+              <div className="no-scrollbar grid flex-1 auto-cols-[minmax(124px,1fr)] grid-flow-col gap-2 overflow-x-auto py-0.5">
                 {stripDays.map((day) => {
                   const price = priceByDate.get(day);
                   const isSelected = day === date;
@@ -696,15 +698,15 @@ export function ResultsClient({
                     >
                       <span
                         className={cn(
-                          "text-[11px] font-medium",
-                          isSelected ? "text-primary-100" : "text-muted-foreground"
+                          "text-sm font-medium",
+                          isSelected ? "text-white" : "text-muted-foreground"
                         )}
                       >
                         {dayLabel}, {dateNumLabel}
                       </span>
                       <span
                         className={cn(
-                          "tabular-nums mt-0.5 inline-flex items-center gap-1 text-xs font-medium",
+                          "tabular-nums mt-0.5 inline-flex items-center gap-1 text-sm font-medium",
                           isSelected
                             ? "text-white"
                             : isLowest
@@ -747,7 +749,7 @@ export function ResultsClient({
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
+                    className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
                   >
                     {t("clearFilters")}
                   </button>
@@ -798,7 +800,7 @@ export function ResultsClient({
                   </SelectContent>
                 </Select>
               )}
-              <div className="hidden flex-wrap gap-2 text-xs text-muted-foreground sm:flex">
+              <div className="hidden flex-wrap gap-2 text-sm text-muted-foreground sm:flex">
                 {sort === "cheapest" && sortSummary.cheapest && (
                   <span>
                     {formatXAF(sortSummary.cheapest.priceMinor, locale)}
@@ -904,6 +906,7 @@ export function ResultsClient({
                         trip.estimatedDurationMin === fastestDuration
                       }
                       onSelect={handleSelectTrip}
+                      onNextDay={showNextDay}
                     />
                   </motion.div>
                 ))}
@@ -916,7 +919,7 @@ export function ResultsClient({
                   <h2 className="text-sm font-medium text-foreground">
                     {t("connectionsTitle")}
                   </h2>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {t("connectionsSubtitle")}
                   </p>
                 </div>
@@ -939,6 +942,7 @@ export function ResultsClient({
                     <ConnectionCard
                       connection={connection}
                       onSelect={handleSelectConnection}
+                      onNextDay={showNextDay}
                     />
                   </motion.div>
                 ))}
@@ -960,7 +964,7 @@ export function ResultsClient({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-medium text-primary-600 dark:text-primary-400"
+                  className="text-sm font-medium text-primary-600 dark:text-primary-400"
                 >
                   {t("clearFilters")}
                 </button>
