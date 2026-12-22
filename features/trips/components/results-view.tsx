@@ -38,7 +38,6 @@ import {
   useSegmentSearch,
   useTripConnections,
 } from "@/features/trips/hooks/use-trips";
-import { CALENDAR_DAYS } from "@/features/trips/api/trips.service";
 import { prefetchTripSeatMap } from "@/features/seats/hooks/use-seats";
 import {
   SORT_LABEL_KEYS,
@@ -239,12 +238,12 @@ export function ResultsClient({
     void setDate(next, { scroll: false });
   };
 
-  /** Next day with a bus after the selected one, else the earliest day that has one. */
+  /** First day with a bus after the selected one, for trips closed to online sale today. */
   const nextAvailable = useMemo(() => {
     const days = [...(datePrices ?? [])].sort((a, b) =>
       a.date.localeCompare(b.date)
     );
-    return days.find((d) => d.date > date) ?? days.find((d) => d.date !== date);
+    return days.find((d) => d.date > date);
   }, [datePrices, date]);
 
   const showNextDay = nextAvailable
@@ -613,7 +612,7 @@ export function ResultsClient({
             <h1 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
               {fromCity.name} → {toCity.name}
             </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 font-date text-[13px] text-muted-foreground">
               {formatDate(date, locale, {
                 weekday: "long",
                 day: "numeric",
@@ -707,7 +706,7 @@ export function ResultsClient({
                       }
                       transition={{ duration: 0.18 }}
                       className={cn(
-                        "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center transition-colors",
+                        "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center font-date transition-colors",
                         isSelected
                           ? "z-[1] border-primary-500 bg-primary-500 text-white shadow-md"
                           : "border-border bg-card text-foreground shadow-xs hover:border-primary-300 hover:bg-muted/40"
@@ -715,7 +714,7 @@ export function ResultsClient({
                     >
                       <span
                         className={cn(
-                          "text-sm font-medium",
+                          "text-[13px] font-medium",
                           isSelected ? "text-white" : "text-muted-foreground"
                         )}
                       >
@@ -723,7 +722,7 @@ export function ResultsClient({
                       </span>
                       <span
                         className={cn(
-                          "tabular-nums mt-0.5 inline-flex items-center gap-1 text-sm font-medium",
+                          "tabular-nums mt-0.5 inline-flex items-center gap-1 text-[13px] font-medium",
                           isSelected
                             ? "text-white"
                             : isLowest
@@ -874,45 +873,20 @@ export function ResultsClient({
                       ? t("emptyTodayTitle")
                       : t("emptyDayTitle")}
                 </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {trips.length > 0
-                    ? t("emptySubtitle")
-                    : nextAvailable
-                      ? t("emptyNextSubtitle")
-                      : datePrices
-                        ? t("emptyRouteSubtitle", { days: CALENDAR_DAYS })
-                        : t("emptyDaySubtitle")}
-                </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  {activeFilterCount > 0 && trips.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={resetFilters}
-                      className="min-h-[42px] rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
-                    >
-                      {t("clearFilters")}
-                    </button>
-                  )}
-                  {nextAvailable ? (
-                    <button
-                      type="button"
-                      onClick={() => selectDay(nextAvailable.date)}
-                      className="min-h-[44px] rounded-lg bg-primary-500 px-5 text-sm font-medium text-white hover:bg-primary-600"
-                    >
-                      {t("nextAvailable", {
-                        date: formatDate(nextAvailable.date, locale, {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "short",
-                        }),
-                        price: formatXAF(
-                          nextAvailable.lowestPriceMinor,
-                          locale
-                        ),
-                      })}
-                    </button>
-                  ) : null}
-                </div>
+                {trips.length > 0 ? (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t("emptySubtitle")}
+                  </p>
+                ) : null}
+                {activeFilterCount > 0 && trips.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-5 min-h-[42px] rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
+                  >
+                    {t("clearFilters")}
+                  </button>
+                )}
               </div>
             )}
 

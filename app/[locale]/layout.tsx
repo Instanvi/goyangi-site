@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
-import { Instrument_Sans } from "next/font/google";
+import { Instrument_Sans, Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -17,6 +17,14 @@ const instrumentSans = Instrument_Sans({
   variable: "--font-instrument-sans",
   display: "swap",
   adjustFontFallback: true,
+});
+
+/** Dates only: Inter's figures stay clear at small sizes. */
+const inter = Inter({
+  subsets: ["latin"],
+  weight: "variable",
+  variable: "--font-inter",
+  display: "swap",
 });
 
 export default async function LocaleLayout({
@@ -36,7 +44,7 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={instrumentSans.variable} suppressHydrationWarning>
+    <html lang={locale} className={`${instrumentSans.variable} ${inter.variable}`} suppressHydrationWarning>
       <body
         suppressHydrationWarning
         className={`${instrumentSans.className} flex min-h-dvh flex-col bg-background font-sans font-normal text-foreground antialiased`}

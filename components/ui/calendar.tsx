@@ -200,7 +200,7 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "flex size-(--cell-size) flex-col items-center justify-center gap-1 p-0 font-normal leading-none transition-all duration-200",
+        "flex size-(--cell-size) flex-col items-center justify-center gap-1 p-0 text-[13px] font-normal leading-none transition-all duration-200",
         "data-[selected-single=true]:scale-105 data-[selected-single=true]:bg-primary-500 data-[selected-single=true]:text-white data-[selected-single=true]:shadow-md data-[selected-single=true]:hover:bg-primary-600",
         "data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground",
         "data-[range-start=true]:rounded-md data-[range-start=true]:scale-105 data-[range-start=true]:bg-primary-500 data-[range-start=true]:text-white data-[range-start=true]:shadow-md",

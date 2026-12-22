@@ -92,10 +92,6 @@
   "search": {
     "emptyTodayTitle": "No more buses today",
     "emptyDayTitle": "No buses on this day",
-    "emptyNextSubtitle": "Here is the next day with available seats on this route.",
-    "emptyRouteSubtitle": "No seats are on sale for this route in the next {days} days. Try another route.",
-    "emptyDaySubtitle": "Try another date.",
-    "nextAvailable": "View {date} · from {price}",
     "seeNextDay": "See next available day",
     "perSeat": "per seat",
     "offlineTodayShort": "Offline today",

@@ -92,10 +92,6 @@
   "search": {
     "emptyTodayTitle": "Plus de bus aujourd'hui",
     "emptyDayTitle": "Aucun bus ce jour-là",
-    "emptyNextSubtitle": "Voici le prochain jour avec des places disponibles sur ce trajet.",
-    "emptyRouteSubtitle": "Aucune place en vente sur ce trajet dans les {days} prochains jours. Essayez un autre trajet.",
-    "emptyDaySubtitle": "Essayez une autre date.",
-    "nextAvailable": "Voir {date} · dès {price}",
     "seeNextDay": "Voir le prochain jour disponible",
     "perSeat": "par siège",
     "offlineTodayShort": "Hors ligne aujourd'hui",
