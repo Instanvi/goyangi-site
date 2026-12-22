@@ -15,6 +15,7 @@
     "darkMode": "Changer le thème"
   },
   "home": {
+    "busesAvailable": "Jours avec des bus disponibles",
     "heroTitle": "Réservez vos bus interurbains au Cameroun en quelques secondes",
     "oneWay": "Aller simple",
     "roundTrip": "Aller-retour",
@@ -89,14 +90,26 @@
     "faq10A": "Cherchez les départs du jour et du lendemain, triez par prix le plus bas, et envisagez la classe Standard ou un bus un peu plus tard. Le plan de sièges en direct montre les places encore disponibles."
   },
   "search": {
+    "emptyTodayTitle": "Plus de bus aujourd'hui",
+    "emptyDayTitle": "Aucun bus ce jour-là",
+    "emptyNextSubtitle": "Voici le prochain jour avec des places disponibles sur ce trajet.",
+    "emptyRouteSubtitle": "Aucune place en vente sur ce trajet dans les {days} prochains jours. Essayez un autre trajet.",
+    "emptyDaySubtitle": "Essayez une autre date.",
+    "nextAvailable": "Voir {date} · dès {price}",
+    "seeNextDay": "Voir le prochain jour disponible",
+    "perSeat": "par siège",
+    "offlineTodayShort": "Hors ligne aujourd'hui",
+    "stationClosedShort": "Gare fermée",
+    "offlineSameDayTitle": "Ce terminal est hors ligne",
+    "stationClosedTitle": "Cette gare est fermée",
     "bookAction": "Acheter",
     "bookActionHint": "Payer le tarif complet",
     "reserveAction": "Réserver",
     "reserveActionHint": "Acompte, solde plus tard",
-    "offlineSameDayHint": "Terminal hors ligne : pas d'achat en ligne pour aujourd'hui. Achetez au guichet ou choisissez un autre jour.",
-    "stationClosedHint": "Gare fermée : achetez au guichet.",
+    "offlineSameDayHint": "Les places d'aujourd'hui ne peuvent pas être vendues en ligne tant que le terminal est hors ligne. Achetez au guichet de la gare, ou choisissez un autre jour.",
+    "stationClosedHint": "La vente en ligne n'est pas disponible pour ce trajet. Achetez votre billet au guichet de la gare.",
     "editSearch": "Modifier",
-    "resultsCount": "{count} bus trouvés",
+    "resultsCount": "{count, plural, one {# bus trouvé} other {# bus trouvés}}",
     "updating": "Mise à jour…",
     "searching": "Recherche…",
     "sortBest": "Meilleur",
@@ -143,7 +156,6 @@
     "inBetween": "{count} arrêt(s) entre les deux",
     "emptyTitle": "Aucun bus ne correspond à votre recherche",
     "emptySubtitle": "Essayez une autre date ou réinitialisez vos filtres.",
-    "tryTomorrow": "Essayer demain dès {price}",
     "errorTitle": "Impossible de charger les trajets",
     "errorSubtitle": "Vérifiez votre connexion et réessayez.",
     "retry": "Réessayer",
@@ -159,7 +171,7 @@
     "stationInactive": "Inactif",
     "stationOnline": "En ligne",
     "stationOffline": "Hors ligne",
-    "counterOnlyBadge": "Guichet uniquement"
+    "counterOnlyBadge": "Au guichet"
   },
   "seats": {
     "offlineSameDay": "Le terminal de départ est hors ligne : les trajets d'aujourd'hui ne peuvent pas être achetés en ligne. Achetez au guichet ou choisissez un autre jour.",

@@ -14,7 +14,7 @@ interface StationStatusBadgeProps {
 }
 
 const baseChip =
-  "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium normal-case tracking-wide";
+  "inline-flex items-center rounded-full border px-2.5 py-1 text-sm font-medium normal-case tracking-wide";
 
 function operatingChipClass(status: StationOperatingStatus): string {
   if (status === "closed") {

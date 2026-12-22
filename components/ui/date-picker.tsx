@@ -34,6 +34,12 @@ export interface DatePickerProps {
   /** Compact trigger for search bar. */
   compact?: boolean;
   formatValue?: (date: Date) => string;
+  /** Marks these days with a dot. */
+  isMarked?: (date: Date) => boolean;
+  /** Dims these days; they stay selectable. */
+  isDimmed?: (date: Date) => boolean;
+  /** Explains the dot under the calendar. */
+  markedLabel?: string;
 }
 
 /**
@@ -55,6 +61,9 @@ export function DatePicker({
   onOpenChange,
   compact = false,
   formatValue,
+  isMarked,
+  isDimmed,
+  markedLabel,
 }: DatePickerProps) {
   const isDesktop = useIsDesktop();
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
@@ -82,6 +91,28 @@ export function DatePicker({
       }}
       disabled={disabledMatchers.length > 0 ? disabledMatchers : undefined}
       autoFocus
+      modifiers={{
+        ...(isMarked ? { marked: isMarked } : {}),
+        ...(isDimmed ? { dimmed: isDimmed } : {}),
+      }}
+      modifiersClassNames={{
+        marked:
+          "font-medium after:pointer-events-none after:absolute after:bottom-0.5 after:left-1/2 after:z-10 after:size-1.5 after:-translate-x-1/2 after:rounded-full after:bg-emerald-600 data-[selected=true]:after:bg-white",
+        dimmed:
+          "text-muted-foreground opacity-60 data-[selected=true]:opacity-100",
+      }}
+      className={isMarked ? "[--cell-size:2.5rem]" : undefined}
+      footer={
+        isMarked && markedLabel ? (
+          <p className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-sm text-foreground">
+            <span
+              className="size-2 rounded-full bg-emerald-600"
+              aria-hidden="true"
+            />
+            {markedLabel}
+          </p>
+        ) : undefined
+      }
     />
   );
 

@@ -2,13 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { Info } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { SaleMode, SaleOptions } from "../lib/origin-bookability";
 
 interface SaleActionsProps {
   options: SaleOptions;
   soldOut?: boolean;
   onSelect: (mode: SaleMode) => void;
+  /** Jump to the next day's trips when only today is blocked. */
+  onNextDay?: () => void;
 }
 
 /** Book (pay the fare now) and Reserve (deposit, fare later) as separate actions. */
@@ -16,6 +24,7 @@ export function SaleActions({
   options,
   soldOut = false,
   onSelect,
+  onNextDay,
 }: SaleActionsProps) {
   const t = useTranslations("search");
   const [isPending, startSelect] = useTransition();
@@ -31,15 +40,46 @@ export function SaleActions({
   }
 
   if (!canBook && !canReserve) {
+    const offlineToday = bookBlock === "offline_same_day";
     return (
-      <div className="w-full rounded-[5px] border border-red-200 bg-red-50 px-3 py-2 text-left text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
-        <p className="font-medium">{t("counterOnlyBadge")}</p>
-        <p className="mt-0.5">
-          {bookBlock === "offline_same_day"
-            ? t("offlineSameDayHint")
-            : t("stationClosedHint")}
-        </p>
-      </div>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-auto min-h-[52px] w-full flex-col gap-0.5 rounded-[5px] border border-border px-3 py-2"
+          >
+            <span className="inline-flex items-center gap-1.5 text-base font-medium">
+              {t("counterOnlyBadge")}
+              <Info size={18} weight="bold" aria-hidden="true" />
+            </span>
+            <span className="text-sm font-normal">
+              {offlineToday ? t("offlineTodayShort") : t("stationClosedShort")}
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          collisionPadding={16}
+          className="w-80 max-w-[calc(100vw-2rem)]"
+        >
+          <p className="text-base font-medium text-foreground">
+            {offlineToday ? t("offlineSameDayTitle") : t("stationClosedTitle")}
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-foreground">
+            {offlineToday ? t("offlineSameDayHint") : t("stationClosedHint")}
+          </p>
+          {offlineToday && onNextDay ? (
+            <Button
+              type="button"
+              onClick={onNextDay}
+              className="mt-4 min-h-[44px] w-full rounded-[5px]"
+            >
+              {t("seeNextDay")}
+            </Button>
+          ) : null}
+        </PopoverContent>
+      </Popover>
     );
   }
 
@@ -56,10 +96,10 @@ export function SaleActions({
           disabled={isPending}
           loading={isPending && picked === "book"}
           onClick={() => select("book")}
-          className="h-auto min-h-[48px] w-full flex-col gap-0 rounded-[5px] bg-primary-500 px-4 py-1.5 shadow-xs hover:bg-primary-600"
+          className="h-auto min-h-[52px] w-full flex-col gap-0.5 rounded-[5px] bg-primary-500 px-3 py-2 shadow-xs hover:bg-primary-600"
         >
-          <span className="text-sm font-medium">{t("bookAction")}</span>
-          <span className="text-[11px] font-normal">{t("bookActionHint")}</span>
+          <span className="text-base font-medium">{t("bookAction")}</span>
+          <span className="text-sm font-normal">{t("bookActionHint")}</span>
         </Button>
       ) : null}
       {canReserve ? (
@@ -69,10 +109,10 @@ export function SaleActions({
           disabled={isPending}
           loading={isPending && picked === "reserve"}
           onClick={() => select("reserve")}
-          className="h-auto min-h-[48px] w-full flex-col gap-0 rounded-[5px] border px-4 py-1.5"
+          className="h-auto min-h-[52px] w-full flex-col gap-0.5 rounded-[5px] border px-3 py-2"
         >
-          <span className="text-sm font-medium">{t("reserveAction")}</span>
-          <span className="text-[11px] font-normal">
+          <span className="text-base font-medium">{t("reserveAction")}</span>
+          <span className="text-sm font-normal">
             {t("reserveActionHint")}
           </span>
         </Button>

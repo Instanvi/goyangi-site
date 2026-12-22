@@ -10,7 +10,7 @@ function TripCardSkeleton({ className }: { className?: string }) {
         className
       )}
     >
-      <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[175px_1fr_185px] lg:items-center lg:gap-0">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[130px_1fr_215px] lg:items-center lg:gap-0">
         {/* Operator */}
         <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-center lg:pr-4">
           <div className="flex items-center gap-2.5 lg:flex-col lg:items-start lg:gap-1.5">

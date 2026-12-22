@@ -39,6 +39,7 @@ interface TripCardProps {
   isFastest?: boolean;
   amenityByCode?: Record<string, AmenityCatalogItem>;
   onSelect: (trip: OnlineTrip, mode: SaleMode) => void;
+  onNextDay?: () => void;
 }
 
 export const TripCard = memo(function TripCard({
@@ -47,6 +48,7 @@ export const TripCard = memo(function TripCard({
   isFastest = false,
   amenityByCode: externalAmenityByCode,
   onSelect,
+  onNextDay,
 }: TripCardProps) {
   const t = useTranslations("search");
   const locale = useLocale();
@@ -95,7 +97,7 @@ export const TripCard = memo(function TripCard({
       )}
     >
       {/* Main Horizontal Row */}
-      <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[175px_1fr_185px] lg:items-center lg:gap-0">
+      <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[130px_1fr_215px] lg:items-center lg:gap-0">
         {/* Left: Operator Badge & Name */}
         <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-center lg:pr-4">
           <div className="flex items-center gap-2.5 lg:flex-col lg:items-start lg:gap-1.5">
@@ -110,7 +112,7 @@ export const TripCard = memo(function TripCard({
                 {trip.organizationName}
               </div>
               {trip.organizationRating && (
-                <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                <div className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
                   <Star size={12} weight="fill" className="text-amber-500" />
                   <span className="tabular-nums font-medium text-foreground">
                     {trip.organizationRating}
@@ -125,12 +127,12 @@ export const TripCard = memo(function TripCard({
 
           <div className="flex flex-wrap gap-1.5 lg:hidden">
             {isCheapest && (
-              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium tracking-wide text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-sm font-medium tracking-wide text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
                 {t("cheapestBadge")}
               </span>
             )}
             {isFastest && (
-              <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium tracking-wide text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-200">
+              <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-sm font-medium tracking-wide text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-200">
                 {t("fastestBadge")}
               </span>
             )}
@@ -138,7 +140,7 @@ export const TripCard = memo(function TripCard({
         </div>
 
         {/* Center: Departure -> Bus Duration Line -> Arrival */}
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 lg:px-5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3 lg:px-3">
           <div className="min-w-0">
             <div className="tabular-nums font-heading text-base font-medium text-foreground sm:text-lg">
               {formatTime(trip.departureAt, locale)}
@@ -148,7 +150,7 @@ export const TripCard = memo(function TripCard({
             </div>
             {trip.originName && trip.originName !== trip.originCity ? (
               <div
-                className="line-clamp-2 text-xs text-muted-foreground"
+                className="line-clamp-2 text-sm text-muted-foreground"
                 title={trip.originName}
               >
                 {trip.originName}
@@ -157,7 +159,7 @@ export const TripCard = memo(function TripCard({
           </div>
 
           <div className="flex w-max shrink-0 flex-col items-center px-0.5">
-            <span className="whitespace-nowrap text-center text-xs font-medium text-muted-foreground">
+            <span className="whitespace-nowrap text-center text-xs sm:text-sm font-medium text-muted-foreground">
               <span className="tabular-nums">
                 {formatDuration(trip.estimatedDurationMin, locale)}
               </span>
@@ -178,7 +180,7 @@ export const TripCard = memo(function TripCard({
               <span className="h-[1.5px] flex-1 bg-border" />
               <span className="h-2 w-2 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600" />
             </div>
-            <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-black">
+            <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-neutral-100 px-2 py-1 text-xs sm:text-sm font-medium text-black">
               <Users size={12} weight="bold" aria-hidden="true" />
               {isSoldOut
                 ? t("soldOut")
@@ -198,7 +200,7 @@ export const TripCard = memo(function TripCard({
             {trip.destinationName &&
             trip.destinationName !== trip.destinationCity ? (
               <div
-                className="line-clamp-2 text-xs text-muted-foreground"
+                className="line-clamp-2 text-sm text-muted-foreground"
                 title={trip.destinationName}
               >
                 {trip.destinationName}
@@ -215,12 +217,13 @@ export const TripCard = memo(function TripCard({
                 {formatXAF(trip.priceMinor, locale)}
               </span>
             </div>
-            <div className="text-xs text-muted-foreground">per seat</div>
+            <div className="text-sm text-muted-foreground">{t("perSeat")}</div>
           </div>
 
           <SaleActions
             options={saleOptions}
             soldOut={isSoldOut}
+            onNextDay={onNextDay}
             onSelect={(mode) => {
               prefetchTrip();
               onSelect(trip, mode);
@@ -243,7 +246,7 @@ export const TripCard = memo(function TripCard({
         <div className="flex shrink-0 items-center gap-2">
           <span
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-medium tracking-wide",
+              "rounded-full px-2.5 py-1 text-sm font-medium tracking-wide",
               busClassBadgeClass(trip.busClass)
             )}
           >
@@ -292,7 +295,7 @@ export const TripCard = memo(function TripCard({
                   {(trip.originName && trip.originName !== trip.originCity) ||
                   (trip.destinationName &&
                     trip.destinationName !== trip.destinationCity) ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-sm text-muted-foreground">
                       {trip.originCity} → {trip.destinationCity}
                     </p>
                   ) : null}
@@ -302,7 +305,7 @@ export const TripCard = memo(function TripCard({
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
-                <h4 className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
+                <h4 className="text-sm font-medium normal-case tracking-normal text-muted-foreground">
                   {t("stops")}
                   {trip.routeCode ? ` · ${trip.routeCode}` : ""}
                 </h4>
@@ -329,7 +332,7 @@ export const TripCard = memo(function TripCard({
               <div className="space-y-4">
                 {trip.amenities.length > 0 ? (
                   <div>
-                    <h4 className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
+                    <h4 className="text-sm font-medium normal-case tracking-normal text-muted-foreground">
                       {t("amenities")}
                     </h4>
                     <ul className="mt-2.5 flex flex-wrap gap-2">
@@ -339,7 +342,7 @@ export const TripCard = memo(function TripCard({
                         return (
                           <li
                             key={code}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-sm text-foreground"
                           >
                             <Icon size={13} weight="regular" />
                             <span>{amenityLabel(item, locale, code)}</span>
@@ -351,7 +354,7 @@ export const TripCard = memo(function TripCard({
                 ) : null}
 
                 <div>
-                  <h4 className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
+                  <h4 className="text-sm font-medium normal-case tracking-normal text-muted-foreground">
                     {t("policies")}
                   </h4>
                   <div className="mt-2.5 space-y-2">
