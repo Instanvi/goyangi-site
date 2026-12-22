@@ -53,11 +53,11 @@ export default async function HelpPage({
   const bookingFaqs = [
     {
       title: "What is the difference between a booking and a reservation?",
-      content: "A booking means you pay the full ticket fare right now and receive a confirmed QR ticket immediately after payment settles. You have a 15-minute payment window to approve MoMo, Orange Money, or card — if payment fails or times out, the seat is released. A reservation holds your seat so you can pay the fare later (typically shown when the origin station is offline or closed). You pay only the operator's reservation fee (which can be 0) and confirm your ticket before the hold expires from Account → Reservations or Manage booking.",
+      content: "A booking means you pay the full ticket fare right now and receive a confirmed QR ticket immediately after payment settles. You have a 15-minute payment window to approve MoMo, Orange Money, or card — if payment fails or times out, the seat is released. A reservation holds your seat so you can pay the fare later (available when departure is at least 24 hours away). You pay only the operator's reservation fee (which can be 0) and confirm your ticket before the hold expires from Account → Reservations or Manage booking.",
     },
     {
-      title: "Why do some trip cards say 'Reservation' instead of 'Booking'?",
-      content: "Each trip card explicitly shows whether it is a Booking (pay now for an instant QR ticket) or a Reservation (hold now and pay later). When a departure station is offline, closed, or inactive, full online fare payment is paused so you can safely reserve the seat instead.",
+      title: "Why can I only book, or only reserve, some trips?",
+      content: "Booking (pay now for an instant QR ticket) and reserving (pay a deposit, fare later) are separate buttons on each trip card. Reservations close 24 hours before departure. If the departure terminal is offline, same-day trips cannot be booked online, but later days can. If the station is closed, only reservations are offered.",
     },
     {
       title: "How do I book a bus ticket on Goyanki?",

@@ -39,7 +39,6 @@ import {
   computeBookingFare,
   resolveQuotedFare,
 } from "@/features/bookings/lib/fare";
-import { isUnder24HoursToDeparture } from "@/features/bookings/lib/kind";
 import {
   buildPaymentOptions,
   checkoutPaymentSchema,
@@ -47,7 +46,10 @@ import {
   type CheckoutPaymentValues,
 } from "@/features/bookings/lib/payment-options";
 import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
-import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
+import {
+  getSaleOptions,
+  resolveSaleMode,
+} from "@/features/trips/lib/origin-bookability";
 import type { AccountBookingItem, TripTicketCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -93,6 +95,8 @@ export default function CheckoutPage({
     bookingNotes,
     paymentMethod,
     paymentProvider,
+    checkoutMode,
+    setCheckoutMode,
     restoreSelectedTrip,
     setPaymentSelection,
     setLatestBookingResponse,
@@ -262,24 +266,33 @@ export default function CheckoutPage({
   const tripDeparted = Boolean(
     selectedTrip && hasDeparted(selectedTrip.departureAt)
   );
-  const reserveOnly = isReserveOnlyOrigin(
-    seatMapData?.originStation ?? {
+  const saleOptions = getSaleOptions({
+    origin: seatMapData?.originStation ?? {
       operatingStatus: selectedTrip?.originOperatingStatus,
       connectivity: selectedTrip?.originConnectivity,
-    }
-  );
-  const reserveBlockedUnder24h = Boolean(
-    reserveOnly &&
-      selectedTrip &&
-      isUnder24HoursToDeparture(selectedTrip.departureAt)
-  );
+    },
+    departureAt: selectedTrip?.tripDepartureAt ?? selectedTrip?.departureAt,
+    allowReservations: selectedTrip?.allowOnlineReservations,
+  });
+  const reserveMode = resolveSaleMode(checkoutMode, saleOptions) === "reserve";
+  const saleBlockMessage = reserveMode
+    ? saleOptions.canReserve
+      ? null
+      : saleOptions.canBook
+        ? t("reserveClosedBookNow")
+        : t("reserveBlockedUnder24h")
+    : saleOptions.canBook
+      ? null
+      : saleOptions.bookBlock === "offline_same_day"
+        ? t("offlineSameDay")
+        : t("stationClosed");
   const paymentOptions = useMemo(() => buildPaymentOptions(t), [t]);
   const isMobileMoney = paymentMethod === "mobile_money";
-  const payableMinor = reserveOnly
+  const payableMinor = reserveMode
     ? Math.max(0, amountDueToReserveMinor)
     : Math.max(0, amountDueToBookMinor - discountMinor);
   /** Book: match Pay CTA. Reserve: fare (+ booking fee if any) due later. */
-  const summaryTotalMinor = reserveOnly
+  const summaryTotalMinor = reserveMode
     ? Math.max(0, amountDueToBookMinor - discountMinor)
     : payableMinor;
 
@@ -345,7 +358,7 @@ export default function CheckoutPage({
     const polledKind = polledBooking.kind ?? latestResponse.booking.kind;
     const isPolledReservation = polledKind
       ? polledKind === "reservation"
-      : reserveOnly;
+      : reserveMode;
     const nextPhase = resolvePaymentProgressPhase({
       bookingStatus: polledBooking.status,
       paymentStatus: polledPayment?.status ?? latestResponse.payment?.status,
@@ -367,7 +380,7 @@ export default function CheckoutPage({
     if (nextPhase === "complete" || nextPhase === "paid") {
       setPaymentPhase(nextPhase);
     }
-  }, [polledBooking, latestResponse, reserveOnly, setLatestBookingResponse, t]);
+  }, [polledBooking, latestResponse, reserveMode, setLatestBookingResponse, t]);
 
   const goToSuccessDestination = useCallback(() => {
     if (!selectedTrip) return;
@@ -377,7 +390,7 @@ export default function CheckoutPage({
     );
     startTicketTransition(() => {
       router.push(
-        reserveOnly && reservationActive
+        reserveMode && reservationActive
           ? `/${locale}/account`
           : `/${locale}/booking/${selectedTrip.id}/ticket`
       );
@@ -385,7 +398,7 @@ export default function CheckoutPage({
   }, [
     selectedTrip,
     latestResponse,
-    reserveOnly,
+    reserveMode,
     locale,
     router,
     startTicketTransition,
@@ -406,9 +419,9 @@ export default function CheckoutPage({
 
   const onSubmit = async (data: CheckoutPaymentValues) => {
     if (submittingRef.current) return;
-    if (!selectedTrip || !customer || holdExpired || tripDeparted || reserveBlockedUnder24h) {
+    if (!selectedTrip || !customer || holdExpired || tripDeparted || saleBlockMessage) {
       if (tripDeparted) toast.error(t("tripDeparted"));
-      if (reserveBlockedUnder24h) toast.error(t("reserveBlockedUnder24h"));
+      if (saleBlockMessage) toast.error(saleBlockMessage);
       return;
     }
     if (passengersDraft.length === 0 || selectedSeats.length === 0) {
@@ -421,13 +434,13 @@ export default function CheckoutPage({
 
     setPaymentPhoneError(null);
 
-    if (reserveOnly && !authUser?.id) {
+    if (reserveMode && !authUser?.id) {
       toast.error("Sign in to reserve seats. Your hold starts after the reservation fee is paid.");
       router.push(`/${locale}/account`);
       return;
     }
 
-    const needsPayment = !(reserveOnly && payableMinor <= 0);
+    const needsPayment = !(reserveMode && payableMinor <= 0);
     let cardPayload:
       | { number: string; expiry_month: string; expiry_year: string; cvv: string }
       | undefined;
@@ -504,12 +517,12 @@ export default function CheckoutPage({
         customer,
         passengers: passengersPayload,
         ...(payment ? { payment } : {}),
-        mode: reserveOnly ? "reserve" : "book",
+        mode: reserveMode ? "reserve" : "book",
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
         softHoldHolderId:
           softHoldHolderId ?? ensureSoftHoldHolderId(),
         notes: bookingNotes?.trim() || undefined,
-        ...(!reserveOnly && selectedPromoCode
+        ...(!reserveMode && selectedPromoCode
           ? { promoCode: selectedPromoCode }
           : {}),
       });
@@ -517,7 +530,7 @@ export default function CheckoutPage({
       if (
         !response.payment &&
         !response.checkoutUrl &&
-        !(reserveOnly && response.booking.reservationActive)
+        !(reserveMode && response.booking.reservationActive)
       ) {
         setPaymentPhase("failed");
         setPaymentFailureReason(
@@ -533,7 +546,7 @@ export default function CheckoutPage({
         const accountBooking: AccountBookingItem = {
           id: response.booking.id,
           reference: response.booking.reference,
-          kind: response.booking.kind ?? (reserveOnly ? "reservation" : "booking"),
+          kind: response.booking.kind ?? (reserveMode ? "reservation" : "booking"),
           status: response.booking.status,
           expiresAt: response.booking.expiresAt ?? null,
           channel: response.booking.channel,
@@ -568,7 +581,7 @@ export default function CheckoutPage({
         const reason =
           response.payment?.failureReason ||
           response.instructions ||
-          (reserveOnly
+          (reserveMode
             ? t("progressReserveFailedDetail")
             : t("progressBookingFailedDetail"));
         setPaymentPhase("failed");
@@ -581,17 +594,17 @@ export default function CheckoutPage({
         return;
       }
 
-      if (reserveOnly && reservationActive) {
+      if (reserveMode && reservationActive) {
         setPaymentPhase("complete");
         return;
       }
 
-      if (!reserveOnly && bookingConfirmed) {
+      if (!reserveMode && bookingConfirmed) {
         setPaymentPhase("complete");
         return;
       }
 
-      if (!reserveOnly && paymentStatus === "paid") {
+      if (!reserveMode && paymentStatus === "paid") {
         setPaymentPhase("paid");
         return;
       }
@@ -666,23 +679,27 @@ export default function CheckoutPage({
           Checkout
         </h1>
         <p className="mt-0.5 max-w-xl text-sm font-normal text-neutral-600">
-          {reserveOnly ? t("checkoutSubtitleReserve") : t("checkoutSubtitlePay")}
+          {reserveMode ? t("checkoutSubtitleReserve") : t("checkoutSubtitlePay")}
         </p>
       </div>
 
-      {reserveBlockedUnder24h && (
+      {selectedTrip && !tripDeparted && saleBlockMessage && (
         <div
           role="alert"
           className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
         >
-          <span>{t("reserveBlockedUnder24h")}</span>
+          <span>{saleBlockMessage}</span>
           <Button
             type="button"
             variant="destructive"
             size="sm"
-            onClick={() => router.push(`/${locale}/search`)}
+            onClick={() =>
+              saleOptions.canBook
+                ? setCheckoutMode("book")
+                : router.push(`/${locale}/search`)
+            }
           >
-            {t("findAnotherTrip")}
+            {saleOptions.canBook ? t("switchToBook") : t("findAnotherTrip")}
           </Button>
         </div>
       )}
@@ -759,7 +776,7 @@ export default function CheckoutPage({
               </ul>
             </section>
 
-            {!reserveOnly ? (
+            {!reserveMode ? (
               <section className="space-y-3 border-b border-border pb-10">
                 <div>
                   <h2 className="font-heading text-base font-medium text-foreground sm:text-lg">
@@ -846,7 +863,7 @@ export default function CheckoutPage({
               contactPhone={customer?.phone}
               payableMinor={payableMinor}
               locale={locale}
-              reserveMode={reserveOnly}
+              reserveMode={reserveMode}
               reservationHoldHours={24}
             />
           </div>
@@ -864,12 +881,12 @@ export default function CheckoutPage({
                 appliedRules={appliedRules}
                 passengers={passengersDraft}
                 editPassengersHref={passengersHref}
-                reservationFeeMinor={reserveOnly ? reservationFeeMinor : 0}
+                reservationFeeMinor={reserveMode ? reservationFeeMinor : 0}
                 reservationFeeIsDefaultPercent={
-                  reserveOnly && reservationFeeIsDefaultPercent
+                  reserveMode && reservationFeeIsDefaultPercent
                 }
-                bookingFeeMinor={reserveOnly ? 0 : bookingFeeMinor}
-                reserveMode={reserveOnly}
+                bookingFeeMinor={reserveMode ? 0 : bookingFeeMinor}
+                reserveMode={reserveMode}
                 cta={
                   <>
                     <Button
@@ -878,7 +895,7 @@ export default function CheckoutPage({
                       fullWidth
                       loading={submitting}
                       disabled={
-                        holdExpired || tripDeparted || reserveBlockedUnder24h
+                        holdExpired || tripDeparted || Boolean(saleBlockMessage)
                       }
                       className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
                     >
@@ -887,10 +904,10 @@ export default function CheckoutPage({
                       )}
                       <span>
                         {submitting
-                          ? reserveOnly
+                          ? reserveMode
                             ? t("processingHold")
                             : t("processing")
-                          : reserveOnly
+                          : reserveMode
                             ? t("payReservationNow", {
                                 amount: formatXAF(payableMinor, locale),
                               })
@@ -899,7 +916,7 @@ export default function CheckoutPage({
                               })}
                       </span>
                     </Button>
-                    {reserveOnly ? (
+                    {reserveMode ? (
                       <p className="border-t border-border pt-4 text-xs font-normal text-neutral-600">
                         {t("trustReserve")}
                       </p>
@@ -914,7 +931,7 @@ export default function CheckoutPage({
             <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
               <div>
                 <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
-                  {reserveOnly
+                  {reserveMode
                     ? t("dueNowReserve")
                     : `${seatsToUse.length} ${
                         seatsToUse.length === 1 ? "seat" : "seats"
@@ -929,7 +946,7 @@ export default function CheckoutPage({
                 size="lg"
                 loading={submitting}
                 disabled={
-                  holdExpired || tripDeparted || reserveBlockedUnder24h
+                  holdExpired || tripDeparted || Boolean(saleBlockMessage)
                 }
                 className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
               >
@@ -938,10 +955,10 @@ export default function CheckoutPage({
                 )}
                 <span>
                   {submitting
-                    ? reserveOnly
+                    ? reserveMode
                       ? t("processingHold")
                       : t("processing")
-                    : reserveOnly
+                    : reserveMode
                       ? t("payReservationNow", {
                           amount: formatXAF(payableMinor, locale),
                         })
@@ -957,7 +974,7 @@ export default function CheckoutPage({
 
       <PaymentProgressDialog
         phase={paymentPhase}
-        reserveMode={reserveOnly}
+        reserveMode={reserveMode}
         failureReason={paymentFailureReason}
         paymentPhone={paymentStatusPhone}
         instructions={paymentInstructions}

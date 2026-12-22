@@ -5,8 +5,8 @@ A **booking** and a **reservation** are two distinct scenarios across the site a
 | | Booking (`kind: "booking"`) | Reservation (`kind: "reservation"`) |
 | --- | --- | --- |
 | Meaning | Pay full fare now | Hold seats now, pay fare later |
-| When shown | Origin station is `active` + `online` | Origin station is `offline`, `closed`, or `inactive` |
-| Card badge | **Booking** · *Pay now · Instant QR ticket* (emerald) | **Reservation** · *Hold now · Pay fare later* (amber) |
+| When offered | Origin station is `active`; if its terminal is `offline`, only for departures on a later day (Africa/Douala) | Departure is 24h or more away and the operator allows online reservations |
+| Card action | **Book now** · *Pay the full fare* | **Reserve** · *Pay a deposit, fare later* |
 | Charged at checkout | Seat fares (+ platform booking fee if enabled) | Reservation fee only (flat operator fee if `> 0`, otherwise default **20%** deposit) |
 | Promo codes | Available when signed in | Hidden and not sent (never redeemed early on a hold) |
 | Pending state | **Awaiting payment** with live countdown to `paymentWindowExpiresAt` (15 min) | **Reserved** (fee paid, hold active) or **Fee unpaid** (awaiting reservation fee) |
@@ -17,8 +17,9 @@ A **booking** and a **reservation** are two distinct scenarios across the site a
 ## Where each scenario is surfaced
 
 - **Trip & Connection Cards** (`features/trips/components/trip-card.tsx`, `connection-card.tsx`):
-  - Every card explicitly displays either the **Booking** or **Reservation** badge (using `originOperatingStatus` and `originConnectivity` from Core `/online/trips`).
-  - Connection cards check both legs: if either leg origin is offline/closed/inactive, the connection is badged **Reservation**.
+  - Every card shows one button per available action (`sale-actions.tsx`), or a **Counter only** notice with the reason. Rules live in `features/trips/lib/origin-bookability.ts` and mirror Core.
+  - The chosen action is stored as `checkoutMode` and carried to checkout. A reservation is never switched to a full charge without the passenger choosing it.
+  - Connection cards need every leg to allow the action; reserving is only offered when a leg's origin is not live.
 - **Checkout** (`features/bookings/components/checkout-view.tsx`):
   - Sends `mode: "book"` or `mode: "reserve"`.
   - Hides promo codes in reserve mode and omits `promoCode` from the request payload.

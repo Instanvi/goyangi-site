@@ -47,6 +47,7 @@ import {
   isSortOption,
   parseTimeToMinutes,
 } from "@/features/trips/constants";
+import type { SaleMode } from "@/features/trips/lib/origin-bookability";
 import type { TripConnection } from "@/features/trips/types";
 import { useBookingStore } from "@/store/booking";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -152,11 +153,15 @@ export function ResultsClient({
 
   const {
     data: tripsResponse,
-    isLoading,
+    isLoading: isFirstLoad,
+    isPlaceholderData,
     isFetching,
     isError,
     refetch,
   } = useSegmentSearch(fromCity.id, toCity.id, date);
+
+  // Placeholder rows belong to the previous date/route: never show them as this one's.
+  const isLoading = isFirstLoad || isPlaceholderData;
 
   usePrefetchAdjacentSearchDays(
     fromCity.id,
@@ -196,13 +201,20 @@ export function ResultsClient({
 
   const { data: datePrices = [] } = useDatePrices(fromCity.id, toCity.id);
 
-  const { data: connectionSearch } = useTripConnections(
+  const {
+    data: connectionSearch,
+    isLoading: connectionsFirstLoad,
+    isPlaceholderData: connectionsStale,
+  } = useTripConnections(
     fromCity.name,
     toCity.name,
     date,
     Boolean(fromCity.name && toCity.name)
   );
-  const connections = connectionSearch?.connections ?? [];
+  const connectionsLoading = connectionsFirstLoad || connectionsStale;
+  const connections = connectionsLoading
+    ? []
+    : (connectionSearch?.connections ?? []);
 
   const stripDays = useMemo(() => {
     const todayISO = getTodayISO();
@@ -343,15 +355,18 @@ export function ResultsClient({
     };
   }, [filteredTrips, sortedTrips]);
 
-  const handleSelectTrip = (trip: OnlineTrip) => {
+  const handleSelectTrip = (trip: OnlineTrip, mode: SaleMode) => {
     void prefetchTripDetail(queryClient, trip.id);
     void prefetchTripSeatMap(queryClient, trip.id);
-    setSelectedTrip(trip, pax);
+    setSelectedTrip(trip, pax, mode);
     router.push(`/${locale}/booking/${trip.id}/seats?pax=${pax}`);
   };
 
-  const handleSelectConnection = (connection: TripConnection) => {
-    setSelectedConnection(connection, pax);
+  const handleSelectConnection = (
+    connection: TripConnection,
+    mode: SaleMode
+  ) => {
+    setSelectedConnection(connection, pax, mode);
     router.push(`/${locale}/booking/connection/seats?pax=${pax}`);
   };
 
@@ -738,7 +753,7 @@ export function ResultsClient({
                   </button>
                 )}
               </div>
-              {isLoading ? <FilterPanelSkeleton /> : filterPanel}
+              {isFirstLoad ? <FilterPanelSkeleton /> : filterPanel}
             </div>
           </aside>
 
@@ -801,7 +816,10 @@ export function ResultsClient({
             </div>
 
             {/* Search loading — detailed card skeletons */}
-            {isLoading && <ResultsListSkeleton />}
+            {(isLoading ||
+              (!isError && sortedTrips.length === 0 && connectionsLoading)) && (
+              <ResultsListSkeleton />
+            )}
 
             {/* Error State */}
             {isError && (
@@ -825,6 +843,7 @@ export function ResultsClient({
             {/* Empty State */}
             {!isLoading &&
               !isError &&
+              !connectionsLoading &&
               sortedTrips.length === 0 &&
               connections.length === 0 && (
               <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center shadow-sm">
@@ -947,7 +966,7 @@ export function ResultsClient({
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto px-5 py-4">
-                {isLoading ? <FilterPanelSkeleton /> : filterPanel}
+                {isFirstLoad ? <FilterPanelSkeleton /> : filterPanel}
               </div>
               <div className="border-t border-border p-4">
                 <button

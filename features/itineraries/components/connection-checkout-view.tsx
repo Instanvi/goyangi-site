@@ -11,7 +11,6 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCreateItinerary } from "@/features/itineraries/hooks/use-itineraries";
 import { CheckoutPaymentSection } from "@/features/bookings/components/checkout-payment-section";
-import { isUnder24HoursToDeparture } from "@/features/bookings/lib/kind";
 import {
   buildPaymentOptions,
   checkoutPaymentSchema,
@@ -19,7 +18,10 @@ import {
   type CheckoutPaymentValues,
 } from "@/features/bookings/lib/payment-options";
 import { getTripSeats } from "@/features/seats/api/seats.service";
-import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
+import {
+  getConnectionSaleOptions,
+  resolveSaleMode,
+} from "@/features/trips/lib/origin-bookability";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -75,6 +77,8 @@ export default function ConnectionCheckoutPage() {
     passengerCount,
     paymentMethod,
     paymentProvider,
+    checkoutMode,
+    setCheckoutMode,
     setPaymentSelection,
     idempotencyKey,
     customer,
@@ -136,9 +140,30 @@ export default function ConnectionCheckoutPage() {
       },
     ],
   });
-  const reserveOnly =
-    isReserveOnlyOrigin(legSeatMaps[0]?.data?.originStation) ||
-    isReserveOnlyOrigin(legSeatMaps[1]?.data?.originStation);
+  const saleOptions = getConnectionSaleOptions(
+    [0, 1].map((i) => {
+      const leg = selectedConnection?.legs[i];
+      return {
+        origin: legSeatMaps[i]?.data?.originStation ?? {
+          operatingStatus: leg?.originOperatingStatus,
+          connectivity: leg?.originConnectivity,
+        },
+        departureAt: leg?.departureAt,
+      };
+    })
+  );
+  const reserveMode = resolveSaleMode(checkoutMode, saleOptions) === "reserve";
+  const saleBlockMessage = reserveMode
+    ? saleOptions.canReserve
+      ? null
+      : saleOptions.canBook
+        ? t("reserveClosedBookNow")
+        : t("reserveBlockedUnder24h")
+    : saleOptions.canBook
+      ? null
+      : saleOptions.bookBlock === "offline_same_day"
+        ? t("offlineSameDay")
+        : t("stationClosed");
 
   if (!hydrated) {
     return (
@@ -165,11 +190,6 @@ export default function ConnectionCheckoutPage() {
 
   const [leg1, leg2] = selectedConnection.legs;
   const isMobileMoney = paymentMethod === "mobile_money";
-  const reserveBlockedUnder24h = Boolean(
-    reserveOnly &&
-      (isUnder24HoursToDeparture(leg1?.departureAt) ||
-        isUnder24HoursToDeparture(leg2?.departureAt))
-  );
   const selectedPromo = accountPromos.find((p) => p.code === selectedPromoCode);
   const discountMinor = selectedPromo?.discountMinor ?? 0;
   const payableMinor = Math.max(
@@ -180,15 +200,15 @@ export default function ConnectionCheckoutPage() {
   const onSubmit = async (data: CheckoutPaymentValues) => {
     if (submittingRef.current) return;
     if (!leg1 || !leg2 || !customer) return;
-    if (reserveBlockedUnder24h) {
-      toast.error(t("reserveBlockedUnder24h"));
+    if (saleBlockMessage) {
+      toast.error(saleBlockMessage);
       return;
     }
 
     const contactPhone = normalizePhone(customer.phone || "");
     setPaymentPhoneError(null);
 
-    if (reserveOnly && !authUser?.id) {
+    if (reserveMode && !authUser?.id) {
       toast.error(
         "Sign in to reserve seats. Your hold starts after the reservation fee is paid."
       );
@@ -199,7 +219,7 @@ export default function ConnectionCheckoutPage() {
     let cardPayload:
       | { number: string; expiry_month: string; expiry_year: string; cvv: string }
       | undefined;
-    if (!reserveOnly) {
+    if (!reserveMode) {
       const check = validatePaymentInput({
         values: data,
         paymentMethod,
@@ -233,7 +253,7 @@ export default function ConnectionCheckoutPage() {
     try {
       const response = await createItinerary.mutateAsync({
         channel: "online",
-        mode: reserveOnly ? "reserve" : "book",
+        mode: reserveMode ? "reserve" : "book",
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
         customer: {
           firstName: customer.firstName,
@@ -254,7 +274,7 @@ export default function ConnectionCheckoutPage() {
             passengers: buildPassengers(leg2Seats),
           },
         ],
-        ...(!reserveOnly
+        ...(!reserveMode
           ? {
               payment: {
                 method: paymentMethod,
@@ -270,7 +290,7 @@ export default function ConnectionCheckoutPage() {
           : {}),
       });
 
-      if (!reserveOnly && !response.payment && !response.checkoutUrl) {
+      if (!reserveMode && !response.payment && !response.checkoutUrl) {
         toast.error(
           response.instructions ||
             "Payment could not be started. Please try again."
@@ -285,7 +305,7 @@ export default function ConnectionCheckoutPage() {
       }
       toast.success(
         response.instructions ||
-          (reserveOnly
+          (reserveMode
             ? t("reserveSuccess")
             : `Itinerary ${response.itinerary.reference} created`)
       );
@@ -336,6 +356,27 @@ export default function ConnectionCheckoutPage() {
           </span>
         ) : null}
       </p>
+
+      {saleBlockMessage ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+        >
+          <span>{saleBlockMessage}</span>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() =>
+              saleOptions.canBook
+                ? setCheckoutMode("book")
+                : router.push(`/${locale}/search`)
+            }
+          >
+            {saleOptions.canBook ? t("switchToBook") : t("findAnotherTrip")}
+          </Button>
+        </div>
+      ) : null}
 
       <Form {...form}>
         <form
@@ -392,7 +433,7 @@ export default function ConnectionCheckoutPage() {
             </ul>
           </div>
 
-          {!reserveOnly ? (
+          {!reserveMode ? (
             <div className="space-y-2 border-t border-border pt-4">
               <h2 className="text-sm font-medium text-foreground">
                 {t("promoTitle")}
@@ -454,7 +495,7 @@ export default function ConnectionCheckoutPage() {
             </div>
           ) : null}
 
-          {!reserveOnly ? (
+          {!reserveMode ? (
             <CheckoutPaymentSection
               control={control}
               setValue={setValue}
@@ -480,13 +521,13 @@ export default function ConnectionCheckoutPage() {
             type="submit"
             className="w-full"
             loading={createItinerary.isPending}
-            disabled={createItinerary.isPending || reserveBlockedUnder24h}
+            disabled={createItinerary.isPending || Boolean(saleBlockMessage)}
           >
             {createItinerary.isPending
-              ? reserveOnly
+              ? reserveMode
                 ? t("processingHold")
                 : t("processing")
-              : reserveOnly
+              : reserveMode
                 ? t("modeHold")
                 : t("payNow", {
                     amount: formatXAF(payableMinor, locale),

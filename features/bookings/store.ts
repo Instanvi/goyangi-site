@@ -71,8 +71,12 @@ interface BookingState {
   recentSearches: RecentSearch[];
   savedBookings: OnlineBookingDetail[];
 
-  setSelectedTrip: (trip: OnlineTrip, pax: number) => void;
-  setSelectedConnection: (connection: TripConnection, pax: number) => void;
+  setSelectedTrip: (trip: OnlineTrip, pax: number, mode?: CheckoutMode) => void;
+  setSelectedConnection: (
+    connection: TripConnection,
+    pax: number,
+    mode?: CheckoutMode
+  ) => void;
   setActiveConnectionLeg: (leg: 1 | 2) => void;
   toggleConnectionSeat: (leg: 1 | 2, seatNumber: string) => void;
   /** Restore trip after refresh without wiping selected seats / pax. */
@@ -152,7 +156,7 @@ export const useBookingStore = create<BookingState>()(
       recentSearches: [],
       savedBookings: [],
 
-      setSelectedTrip: (trip, pax) =>
+      setSelectedTrip: (trip, pax, mode = "book") =>
         set({
           selectedTrip: trip,
           selectedConnection: null,
@@ -168,10 +172,10 @@ export const useBookingStore = create<BookingState>()(
           segmentPriceMinor: trip.priceMinor,
           holdExpiresAt: null,
           idempotencyKey: generateIdempotencyKey(),
-          checkoutMode: "book",
+          checkoutMode: mode,
         }),
 
-      setSelectedConnection: (connection, pax) =>
+      setSelectedConnection: (connection, pax, mode = "book") =>
         set({
           selectedConnection: connection,
           selectedTrip: null,
@@ -188,7 +192,7 @@ export const useBookingStore = create<BookingState>()(
           segmentPriceMinor: connection.grandTotalMinor,
           holdExpiresAt: null,
           idempotencyKey: generateIdempotencyKey(),
-          checkoutMode: "book",
+          checkoutMode: mode,
         }),
 
       setActiveConnectionLeg: (leg) => set({ activeConnectionLeg: leg }),
