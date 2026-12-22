@@ -23,7 +23,6 @@ import type {
   SearchOnlineTripsParams,
 } from "@/lib/types";
 import {
-  addDaysISO,
   bookableDayWindow,
   getTodayISO,
   hasDeparted,
@@ -386,7 +385,9 @@ interface OnlineSearchItem {
   organizationSlug?: string;
   boarding?: OnlineSearchStop;
   alighting?: OnlineSearchStop;
+  allowOnlineReservations?: boolean;
   departureAt: string;
+  tripDepartureAt?: string;
   arrivalAt: string;
   durationMin?: number;
   intermediateStopsCount?: number;
@@ -459,30 +460,40 @@ function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
     originLocationId: item.originLocationId,
     originOperatingStatus: item.originOperatingStatus,
     originConnectivity: item.originConnectivity,
+    allowOnlineReservations: item.allowOnlineReservations,
+    tripDepartureAt: item.tripDepartureAt,
   };
+}
+
+const TOWN_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Skips the `/towns` round trip when the ids are already town UUIDs. */
+async function resolveTownIds(
+  from: string,
+  to: string
+): Promise<[string, string]> {
+  const fromId = from.trim();
+  const toId = to.trim();
+  if (TOWN_UUID.test(fromId) && TOWN_UUID.test(toId)) return [fromId, toId];
+  const cities = await fetchCities();
+  return [cityTownIdForApi(cities, fromId), cityTownIdForApi(cities, toId)];
 }
 
 /**
  * Passenger segment search: GET /api/v1/online/search.
  * Accepts town UUID, slug, or name; resolves to seeded town UUID before the call.
- * Pass `townIdsResolved: true` when fromTownId/toTownId are already town UUIDs
- * (e.g. getDatePrices) to skip the per-call cities fetch.
  * Each result is the boarding and drop-off for the chosen towns, with real stop ids.
  */
 export async function searchOnlineSegments(params: {
   fromTownId: string;
   toTownId: string;
   date: string;
-  /** Skip fetchCities; treat fromTownId/toTownId as resolved town UUIDs. */
-  townIdsResolved?: boolean;
 }): Promise<OnlineTrip[]> {
-  let fromTownId = params.fromTownId.trim();
-  let toTownId = params.toTownId.trim();
-  if (!params.townIdsResolved) {
-    const cities = await fetchCities();
-    fromTownId = cityTownIdForApi(cities, params.fromTownId);
-    toTownId = cityTownIdForApi(cities, params.toTownId);
-  }
+  const [fromTownId, toTownId] = await resolveTownIds(
+    params.fromTownId,
+    params.toTownId
+  );
   const date = toISODateString(params.date);
   if (!fromTownId || !toTownId || fromTownId === toTownId) return [];
 
@@ -499,48 +510,26 @@ export async function searchOnlineSegments(params: {
 }
 
 /**
- * Lowest priceMinor per date for today through the next 13 days.
- * Uses the same segment search as result cards (`/online/search` + town UUIDs)
- * so the date strip matches fares passengers actually see.
+ * Lowest fare per day for the next 14 days: GET /api/v1/online/search/prices.
+ * One request, priced like the result cards, so the date strip does not
+ * compete with the schedule search.
  */
 export async function getDatePrices(
   originCity: string,
   destinationCity: string
 ): Promise<DatePrice[]> {
-  const today = getTodayISO();
-  const cities = await fetchCities();
-  const fromTownId = cityTownIdForApi(cities, originCity);
-  const toTownId = cityTownIdForApi(cities, destinationCity);
+  const [fromTownId, toTownId] = await resolveTownIds(
+    originCity,
+    destinationCity
+  );
   if (!fromTownId || !toTownId || fromTownId === toTownId) return [];
 
-  const settled = await Promise.allSettled(
-    Array.from({ length: 14 }, (_, offset) => {
-      const date = addDaysISO(today, offset);
-      return searchOnlineSegments({
-        fromTownId,
-        toTownId,
-        date,
-        townIdsResolved: true,
-      }).then((trips) => ({ date, trips }));
-    })
+  const res = await coreApi.get<{ data?: { items?: DatePrice[] } }>(
+    "/online/search/prices",
+    { params: { fromTownId, toTownId, days: 14 }, timeout: 30000 }
   );
-
-  const result: DatePrice[] = [];
-  for (const entry of settled) {
-    if (entry.status !== "fulfilled") continue;
-    const { date, trips } = entry.value;
-    if (trips.length === 0) continue;
-    let lowest = trips[0]!.priceMinor;
-    for (const trip of trips) {
-      lowest = Math.min(lowest, trip.priceMinor);
-    }
-    result.push({
-      date,
-      lowestPriceMinor: lowest,
-      availableTrips: trips.length,
-    });
-  }
-  return result;
+  const items = res.data?.data?.items;
+  return Array.isArray(items) ? items : [];
 }
 
 /**

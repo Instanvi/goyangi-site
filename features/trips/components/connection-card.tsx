@@ -1,18 +1,19 @@
 "use client";
 
-import { memo, useTransition } from "react";
+import { memo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, Clock, Path } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
-import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
-import { isUnder24HoursToDeparture } from "@/features/bookings/lib/kind";
-import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
+import { SaleActions } from "@/features/trips/components/sale-actions";
+import {
+  getConnectionSaleOptions,
+  type SaleMode,
+} from "@/features/trips/lib/origin-bookability";
 import type { TripConnection } from "../types";
-import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
+import { formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
 interface ConnectionCardProps {
   connection: TripConnection;
-  onSelect: (connection: TripConnection) => void;
+  onSelect: (connection: TripConnection, mode: SaleMode) => void;
 }
 
 export const ConnectionCard = memo(function ConnectionCard({
@@ -21,24 +22,19 @@ export const ConnectionCard = memo(function ConnectionCard({
 }: ConnectionCardProps) {
   const t = useTranslations("search");
   const locale = useLocale();
-  const [isSelecting, startSelect] = useTransition();
   const [leg1, leg2] = connection.legs;
 
   if (!leg1 || !leg2) return null;
 
-  const reserveOnly =
-    isReserveOnlyOrigin({
-      operatingStatus: leg1.originOperatingStatus,
-      connectivity: leg1.originConnectivity,
-    }) ||
-    isReserveOnlyOrigin({
-      operatingStatus: leg2.originOperatingStatus,
-      connectivity: leg2.originConnectivity,
-    });
-  const counterOnly =
-    reserveOnly &&
-    (isUnder24HoursToDeparture(leg1.departureAt) ||
-      isUnder24HoursToDeparture(leg2.departureAt));
+  const saleOptions = getConnectionSaleOptions(
+    [leg1, leg2].map((leg) => ({
+      origin: {
+        operatingStatus: leg.originOperatingStatus,
+        connectivity: leg.originConnectivity,
+      },
+      departureAt: leg.departureAt,
+    }))
+  );
 
   return (
     <article className="overflow-hidden rounded-[5px] border border-border bg-white shadow-sm dark:border-neutral-800 dark:bg-card">
@@ -55,23 +51,6 @@ export const ConnectionCard = memo(function ConnectionCard({
             })}
           </span>
         </div>
-        {counterOnly ? (
-          <span
-            title={t("counterOnlyBadgeHint")}
-            className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium tracking-wide text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
-          >
-            {t("counterOnlyBadge")} · {t("counterOnlyBadgeHint")}
-          </span>
-        ) : (
-          <BookingKindBadge
-            kind={reserveOnly ? "reservation" : "booking"}
-            label={reserveOnly ? t("reserveOnlyBadge") : t("bookingBadge")}
-            hint={
-              reserveOnly ? t("reserveOnlyBadgeHint") : t("bookingBadgeHint")
-            }
-            className="text-xs"
-          />
-        )}
       </div>
 
       <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -125,19 +104,10 @@ export const ConnectionCard = memo(function ConnectionCard({
               </div>
             ) : null}
           </div>
-          <Button
-            type="button"
-            disabled={counterOnly}
-            loading={isSelecting}
-            className={cn("w-full sm:w-auto")}
-            onClick={() => startSelect(() => onSelect(connection))}
-          >
-            {counterOnly
-              ? t("counterOnlyBadge")
-              : reserveOnly
-                ? t("selectReserveTrip")
-                : t("selectConnection")}
-          </Button>
+          <SaleActions
+            options={saleOptions}
+            onSelect={(mode) => onSelect(connection, mode)}
+          />
         </div>
       </div>
     </article>

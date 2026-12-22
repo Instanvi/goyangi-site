@@ -118,7 +118,7 @@ export default async function CorridorRoutePage({
         },
         {
           title: `Quelle est la différence entre une réservation et un achat immédiat ?`,
-          content: `Un achat immédiat (« Booking ») confirme votre billet QR tout de suite après le paiement complet. Une réservation (« Reservation ») bloque votre siège avec un dépôt lorsque la gare de départ est hors ligne, et vous payez le solde avant l'expiration du maintien.`,
+          content: `Un achat immédiat (« Booking ») confirme votre billet QR tout de suite après le paiement complet. Une réservation (« Reservation ») bloque votre siège avec un acompte, jusqu'à 24 h avant le départ, et vous payez le solde avant l'expiration du maintien.`,
         },
       ]
     : [
@@ -136,7 +136,7 @@ export default async function CorridorRoutePage({
         },
         {
           title: `What is the difference between a Booking and a Reservation on this route?`,
-          content: `A Booking confirms your QR ticket immediately when you pay the full fare. A Reservation holds your seat with a deposit (available when the departure station is offline) so you can pay the remaining balance before the hold expires.`,
+          content: `A Booking confirms your QR ticket immediately when you pay the full fare. A Reservation holds your seat with a deposit (up to 24 hours before departure) so you can pay the remaining balance before the hold expires.`,
         },
       ];
 

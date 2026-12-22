@@ -24,7 +24,7 @@ import {
 } from "@/features/seats/hooks/use-seats";
 import type { LiveSeatMap } from "@/features/seats/types";
 import { prefetchSeatQuote } from "@/features/pricing/hooks/use-pricing";
-import { isReserveOnlyOrigin } from "@/features/trips/lib/origin-bookability";
+import { getSaleOptions, resolveSaleMode } from "@/features/trips/lib/origin-bookability";
 import { cityIdForUrl } from "@/lib/cities";
 import {
   DIRECTORY_QUERY_GC_MS,
@@ -76,6 +76,7 @@ export default function SeatSelectionPage({
     alightingStopId,
     segmentPriceMinor,
     softHoldHolderId,
+    checkoutMode,
     setSelectedTrip,
     restoreSelectedTrip,
     setPassengerCount,
@@ -174,18 +175,27 @@ export default function SeatSelectionPage({
   }, [selectedSeats, seatMap?.seatPrices, fallbackUnit]);
 
   const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
-  const canContinue =
-    selectedSeats.length === targetPax && Boolean(trip) && !tripDeparted;
-  const reserveOnly = isReserveOnlyOrigin(
-    seatMap?.originStation ?? {
+  const saleOptions = getSaleOptions({
+    origin: seatMap?.originStation ?? {
       operatingStatus: trip?.originOperatingStatus,
       connectivity: trip?.originConnectivity,
-    }
+    },
+    departureAt: trip?.tripDepartureAt ?? trip?.departureAt,
+    allowReservations: trip?.allowOnlineReservations,
+  });
+  const reserveMode = resolveSaleMode(checkoutMode, saleOptions) === "reserve";
+  const saleBlocked = Boolean(
+    trip && !saleOptions.canBook && !saleOptions.canReserve
   );
+  const canContinue =
+    selectedSeats.length === targetPax &&
+    Boolean(trip) &&
+    !tripDeparted &&
+    !saleBlocked;
 
   const handleToggleSeat = useCallback(
     (seatNumber: string) => {
-      if (!trip || tripDeparted) return;
+      if (!trip || tripDeparted || saleBlocked) return;
       const normalized = seatNumber.trim().toUpperCase();
       const selected = useBookingStore.getState().selectedSeats;
       const isSelected = selected.includes(normalized);
@@ -233,6 +243,7 @@ export default function SeatSelectionPage({
     [
       trip,
       tripDeparted,
+      saleBlocked,
       bumpSeatGen,
       holdSeat,
       releaseSeat,
@@ -312,7 +323,17 @@ export default function SeatSelectionPage({
             {t("tripDeparted")}
           </p>
         )}
-        {!tripDeparted && reserveOnly && !reserveBannerDismissed ? (
+        {!tripDeparted && saleBlocked ? (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+          >
+            {saleOptions.bookBlock === "offline_same_day"
+              ? t("offlineSameDay")
+              : t("stationClosed")}
+          </p>
+        ) : null}
+        {!tripDeparted && !saleBlocked && reserveMode && !reserveBannerDismissed ? (
           <Alert
             variant="warning"
             className="mt-3 border-amber-200 bg-amber-50 pr-10 text-black [&>svg]:text-black"
@@ -437,8 +458,8 @@ export default function SeatSelectionPage({
                 className="mt-5 w-full"
               >
                 <span>
-                  {canContinue
-                    ? reserveOnly
+                  {canContinue || remaining === 0
+                    ? reserveMode
                       ? t("continueHold")
                       : t("continue")
                     : t("selectMore", { remaining })}
@@ -473,8 +494,8 @@ export default function SeatSelectionPage({
             onClick={handleContinue}
             className="min-h-[48px] shrink-0"
           >
-            {canContinue
-              ? reserveOnly
+            {canContinue || remaining === 0
+              ? reserveMode
                 ? t("continueHold")
                 : t("continue")
               : t("selectMore", { remaining })}

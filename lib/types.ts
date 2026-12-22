@@ -161,6 +161,8 @@ export interface OnlineTrip {
   destinationName: string;
   destinationCity: string;
   departureAt: string; // ISO 8601
+  /** Route-origin departure when boarding mid-route; sale rules use this instant. */
+  tripDepartureAt?: string;
   estimatedArrivalAt: string; // ISO 8601
   estimatedDurationMin: number;
   priceMinor: number; // e.g. 5000 for 5000 XAF
@@ -175,6 +177,8 @@ export interface OnlineTrip {
   originLocationId?: string;
   originOperatingStatus?: "active" | "closed" | "inactive";
   originConnectivity?: "online" | "offline" | "unknown";
+  /** Operator accepts paid seat holds online. */
+  allowOnlineReservations?: boolean;
 
   // Optional UI enrichment fields (not required from backend)
   organizationShortName?: string;

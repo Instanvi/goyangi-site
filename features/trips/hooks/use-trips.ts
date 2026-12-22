@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { TRIPS_QUERY_STALE_MS } from "@/lib/cache/query-defaults";
-import { addDaysISO } from "@/lib/utils";
+import { addDaysISO, getTodayISO } from "@/lib/utils";
 import {
   getDatePrices,
   getExploreDestinations,
@@ -65,7 +65,9 @@ export function usePrefetchAdjacentSearchDays(
     const prev = addDaysISO(date, -1);
     const next = addDaysISO(date, 1);
     void prefetchSegmentSearch(queryClient, fromTownId, toTownId, next);
-    void prefetchSegmentSearch(queryClient, fromTownId, toTownId, prev);
+    if (prev >= getTodayISO()) {
+      void prefetchSegmentSearch(queryClient, fromTownId, toTownId, prev);
+    }
   }, [queryClient, fromTownId, toTownId, date, enabled]);
 }
 
