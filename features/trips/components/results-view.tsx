@@ -38,6 +38,7 @@ import {
   useSegmentSearch,
   useTripConnections,
 } from "@/features/trips/hooks/use-trips";
+import { CALENDAR_DAYS } from "@/features/trips/api/trips.service";
 import { prefetchTripSeatMap } from "@/features/seats/hooks/use-seats";
 import {
   SORT_LABEL_KEYS,
@@ -199,7 +200,12 @@ export function ResultsClient({
     return amenityCatalog.filter((item) => present.has(item.code));
   }, [amenityCatalog, trips]);
 
-  const { data: datePrices = [] } = useDatePrices(fromCity.id, toCity.id);
+  const { data: calendar, isPlaceholderData: calendarStale } = useDatePrices(
+    fromCity.id,
+    toCity.id
+  );
+  // Undefined until this route's own calendar is known.
+  const datePrices = calendarStale ? undefined : calendar;
 
   const {
     data: connectionSearch,
@@ -225,7 +231,7 @@ export function ResultsClient({
 
   const priceByDate = useMemo(() => {
     const prices = new Map<string, number>();
-    for (const entry of datePrices) prices.set(entry.date, entry.lowestPriceMinor);
+    for (const entry of datePrices ?? []) prices.set(entry.date, entry.lowestPriceMinor);
     return prices;
   }, [datePrices]);
 
@@ -233,7 +239,17 @@ export function ResultsClient({
     void setDate(next, { scroll: false });
   };
 
-  const showNextDay = () => selectDay(addDaysISO(date, 1));
+  /** Next day with a bus after the selected one, else the earliest day that has one. */
+  const nextAvailable = useMemo(() => {
+    const days = [...(datePrices ?? [])].sort((a, b) =>
+      a.date.localeCompare(b.date)
+    );
+    return days.find((d) => d.date > date) ?? days.find((d) => d.date !== date);
+  }, [datePrices, date]);
+
+  const showNextDay = nextAvailable
+    ? () => selectDay(nextAvailable.date)
+    : undefined;
 
   const toggleItem = <T,>(list: T[], item: T, setter: (v: T[]) => void) => {
     setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
@@ -287,7 +303,8 @@ export function ResultsClient({
       ) {
         return false;
       }
-      if (trip.priceMinor > maxPrice) return false;
+      // The slider's top end means "no limit".
+      if (maxPrice < 25000 && trip.priceMinor > maxPrice) return false;
       return true;
     });
   }, [
@@ -851,11 +868,23 @@ export function ResultsClient({
               <div className="flex flex-col items-center rounded-xl border border-border bg-card p-10 text-center shadow-sm">
                 <Bus size={36} className="text-muted-foreground" />
                 <h3 className="mt-3 font-heading text-base font-medium text-foreground">
-                  {t("emptyTitle")}
+                  {trips.length > 0
+                    ? t("emptyTitle")
+                    : date === today
+                      ? t("emptyTodayTitle")
+                      : t("emptyDayTitle")}
                 </h3>
-                <p className="mt-1 text-sm text-muted-foreground">{t("emptySubtitle")}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {trips.length > 0
+                    ? t("emptySubtitle")
+                    : nextAvailable
+                      ? t("emptyNextSubtitle")
+                      : datePrices
+                        ? t("emptyRouteSubtitle", { days: CALENDAR_DAYS })
+                        : t("emptyDaySubtitle")}
+                </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  {activeFilterCount > 0 && (
+                  {activeFilterCount > 0 && trips.length > 0 && (
                     <button
                       type="button"
                       onClick={resetFilters}
@@ -864,13 +893,25 @@ export function ResultsClient({
                       {t("clearFilters")}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => selectDay(addDaysISO(date, 1))}
-                    className="min-h-[42px] rounded-lg bg-primary-500 px-5 text-sm font-medium text-white hover:bg-primary-600"
-                  >
-                    {t("tryTomorrow", { price: formatXAF(5000, locale) })}
-                  </button>
+                  {nextAvailable ? (
+                    <button
+                      type="button"
+                      onClick={() => selectDay(nextAvailable.date)}
+                      className="min-h-[44px] rounded-lg bg-primary-500 px-5 text-sm font-medium text-white hover:bg-primary-600"
+                    >
+                      {t("nextAvailable", {
+                        date: formatDate(nextAvailable.date, locale, {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                        }),
+                        price: formatXAF(
+                          nextAvailable.lowestPriceMinor,
+                          locale
+                        ),
+                      })}
+                    </button>
+                  ) : null}
                 </div>
               </div>
             )}

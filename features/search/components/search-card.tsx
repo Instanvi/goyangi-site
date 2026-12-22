@@ -24,6 +24,7 @@ import { CityCombobox } from "@/components/search/CityCombobox";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
+import { useAvailableDays } from "@/features/trips/hooks/use-available-days";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -196,6 +197,17 @@ export function SearchCard({
   const date = watch("date");
   const returnDate = watch("returnDate") || addDaysISO(date, 2);
   const pax = watch("pax");
+
+  // Availability calendars load as soon as the route is known, before any search.
+  const samePlace = from === to;
+  const departCalendar = useAvailableDays(
+    samePlace ? "" : from,
+    samePlace ? "" : to
+  );
+  const returnCalendar = useAvailableDays(
+    samePlace || tripType !== "round-trip" ? "" : to,
+    samePlace || tripType !== "round-trip" ? "" : from
+  );
 
   // Warm trip search while the passenger finishes the form.
   useEffect(() => {
@@ -628,6 +640,8 @@ export function SearchCard({
                     label={t("date")}
                     value={departObj}
                     fromDate={todayObj}
+                    markedLabel={t("busesAvailable")}
+                    {...departCalendar}
                     compact={isCompact}
                     open={dateOpen}
                     onOpenChange={(next) => {
@@ -674,6 +688,8 @@ export function SearchCard({
                         label={t("returnDate")}
                         value={parseIsoDay(field.value || returnDate)}
                         fromDate={returnFromDate}
+                        markedLabel={t("busesAvailable")}
+                        {...returnCalendar}
                         compact={isCompact}
                         align="end"
                         open={returnPickerOpen}

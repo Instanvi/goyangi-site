@@ -15,6 +15,7 @@
     "darkMode": "Toggle dark mode"
   },
   "home": {
+    "busesAvailable": "Days with buses available",
     "heroTitle": "Book intercity buses across Cameroon in seconds",
     "oneWay": "One-way",
     "roundTrip": "Round-trip",
@@ -89,12 +90,18 @@
     "faq10A": "Search same-day and next-day departures, filter by cheapest, and consider Standard class or a slightly later bus. Live seat maps show what’s still available so you can grab open seats quickly."
   },
   "search": {
+    "emptyTodayTitle": "No more buses today",
+    "emptyDayTitle": "No buses on this day",
+    "emptyNextSubtitle": "Here is the next day with available seats on this route.",
+    "emptyRouteSubtitle": "No seats are on sale for this route in the next {days} days. Try another route.",
+    "emptyDaySubtitle": "Try another date.",
+    "nextAvailable": "View {date} · from {price}",
+    "seeNextDay": "See next available day",
     "perSeat": "per seat",
     "offlineTodayShort": "Offline today",
     "stationClosedShort": "Station closed",
     "offlineSameDayTitle": "This terminal is offline",
     "stationClosedTitle": "This station is closed",
-    "seeNextDay": "See tomorrow's buses",
     "bookAction": "Book now",
     "bookActionHint": "Pay the full fare",
     "reserveAction": "Reserve",
@@ -149,7 +156,6 @@
     "inBetween": "{count} stop(s) in between",
     "emptyTitle": "No buses match your search",
     "emptySubtitle": "Try another date or clear some filters to see available departures.",
-    "tryTomorrow": "Try tomorrow from {price}",
     "errorTitle": "Couldn't load trips",
     "errorSubtitle": "Please check your connection and try again.",
     "retry": "Try again",

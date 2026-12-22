@@ -15,6 +15,7 @@
     "darkMode": "Changer le thème"
   },
   "home": {
+    "busesAvailable": "Jours avec des bus disponibles",
     "heroTitle": "Réservez vos bus interurbains au Cameroun en quelques secondes",
     "oneWay": "Aller simple",
     "roundTrip": "Aller-retour",
@@ -89,12 +90,18 @@
     "faq10A": "Cherchez les départs du jour et du lendemain, triez par prix le plus bas, et envisagez la classe Standard ou un bus un peu plus tard. Le plan de sièges en direct montre les places encore disponibles."
   },
   "search": {
+    "emptyTodayTitle": "Plus de bus aujourd'hui",
+    "emptyDayTitle": "Aucun bus ce jour-là",
+    "emptyNextSubtitle": "Voici le prochain jour avec des places disponibles sur ce trajet.",
+    "emptyRouteSubtitle": "Aucune place en vente sur ce trajet dans les {days} prochains jours. Essayez un autre trajet.",
+    "emptyDaySubtitle": "Essayez une autre date.",
+    "nextAvailable": "Voir {date} · dès {price}",
+    "seeNextDay": "Voir le prochain jour disponible",
     "perSeat": "par siège",
     "offlineTodayShort": "Hors ligne aujourd'hui",
     "stationClosedShort": "Gare fermée",
     "offlineSameDayTitle": "Ce terminal est hors ligne",
     "stationClosedTitle": "Cette gare est fermée",
-    "seeNextDay": "Voir les bus de demain",
     "bookAction": "Acheter",
     "bookActionHint": "Payer le tarif complet",
     "reserveAction": "Réserver",
@@ -149,7 +156,6 @@
     "inBetween": "{count} arrêt(s) entre les deux",
     "emptyTitle": "Aucun bus ne correspond à votre recherche",
     "emptySubtitle": "Essayez une autre date ou réinitialisez vos filtres.",
-    "tryTomorrow": "Essayer demain dès {price}",
     "errorTitle": "Impossible de charger les trajets",
     "errorSubtitle": "Vérifiez votre connexion et réessayez.",
     "retry": "Réessayer",

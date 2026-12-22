@@ -509,8 +509,11 @@ export async function searchOnlineSegments(params: {
     .filter((trip): trip is OnlineTrip => trip !== null);
 }
 
+/** Days covered by the availability calendar (Core's maximum). */
+export const CALENDAR_DAYS = 60;
+
 /**
- * Lowest fare per day for the next 14 days: GET /api/v1/online/search/prices.
+ * Days with available buses and their lowest fare, for the next 60 days: GET /api/v1/online/search/prices.
  * One request, priced like the result cards, so the date strip does not
  * compete with the schedule search.
  */
@@ -526,7 +529,7 @@ export async function getDatePrices(
 
   const res = await coreApi.get<{ data?: { items?: DatePrice[] } }>(
     "/online/search/prices",
-    { params: { fromTownId, toTownId, days: 14 }, timeout: 30000 }
+    { params: { fromTownId, toTownId, days: CALENDAR_DAYS }, timeout: 30000 }
   );
   const items = res.data?.data?.items;
   return Array.isArray(items) ? items : [];
