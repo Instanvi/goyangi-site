@@ -101,7 +101,7 @@ export function DatePicker({
         dimmed:
           "text-muted-foreground opacity-60 data-[selected=true]:opacity-100",
       }}
-      className={isMarked ? "[--cell-size:2.5rem]" : undefined}
+      className={cn("font-date text-[13px]", isMarked && "[--cell-size:2.5rem]")}
       footer={
         isMarked && markedLabel ? (
           <p className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-sm text-foreground">
@@ -149,7 +149,7 @@ export function DatePicker({
         ) : null}
         <div
           className={cn(
-            "truncate text-sm font-normal leading-tight",
+            "truncate font-date text-[13px] font-normal leading-tight",
             value ? "tabular-nums text-foreground" : "text-neutral-500"
           )}
         >

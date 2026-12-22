@@ -190,6 +190,7 @@
 
   --font-sans: var(--font-sans);
   --font-heading: var(--font-heading);
+  --font-date: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
   --text-xs: var(--text-xs);
   --text-sm: var(--text-sm);
   --text-base: var(--text-base);

@@ -732,7 +732,7 @@ export function SearchCard({
                     <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
                       {t("returnDate")}
                     </div>
-                    <div className="truncate text-sm font-normal leading-tight text-foreground">
+                    <div className="truncate font-date text-[13px] font-normal leading-tight text-foreground">
                       + Add return
                     </div>
                   </div>
