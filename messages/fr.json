@@ -160,11 +160,10 @@
     "errorTitle": "Impossible de charger les trajets",
     "errorSubtitle": "Vérifiez votre connexion et réessayez.",
     "retry": "Réessayer",
-    "connectionsTitle": "Correspondances",
-    "connectionsSubtitle": "1 arrêt · changez de bus au hub",
+    "connectionsTitle": "Avec un changement de bus",
+    "connectionsSubtitle": "Un seul paiement, un QR code par bus",
     "connectionLabel": "1 changement de bus",
     "connectionLayover": "{minutes} min de correspondance à {hub}",
-    "connectionCrossOperator": "Opérateurs différents",
     "connectionFeeNote": "Frais de correspondance inclus {fee}",
     "directTripsTitle": "Bus directs",
     "counterOnlyBadge": "Au guichet",
@@ -172,7 +171,13 @@
     "previousDay": "Jour précédent",
     "nextDay": "Jour suivant",
     "busSeats": "{count} sièges",
-    "legLabel": "Bus {number}"
+    "legLabel": "Bus {number}",
+    "recommended": "Recommandé",
+    "twoCompanies": "2 agences, 1 seul paiement",
+    "sameCompany": "Même agence",
+    "notEnoughSeats": "Pas assez de places pour {count} passagers",
+    "perPassengerBothBuses": "par passager, les deux bus",
+    "stationChange": "Vous changez de gare à {city} : arrivée à {arrive}, départ de {leave}."
   },
   "seats": {
     "offlineSameDay": "Le terminal de départ est hors ligne : les trajets d'aujourd'hui ne peuvent pas être achetés en ligne. Achetez au guichet ou choisissez un autre jour.",
@@ -220,7 +225,7 @@
     "stepTicket": "Billet",
     "holdTimer": "Sièges réservés pendant {time}",
     "holdExpiredTitle": "Temps écoulé",
-    "holdExpiredDesc": "Votre réservation temporaire de 15 minutes a expiré. Veuillez resélectionner vos sièges.",
+    "holdExpiredDesc": "La retenue de vos sièges est terminée. Choisissez à nouveau vos sièges.",
     "reserveNotice": "Les sièges sont retenus pendant que vous payez.",
     "payToConfirm": "Choisissez comment payer.",
     "payToConfirmShort": "Payez pour confirmer vos sièges.",
@@ -506,7 +511,10 @@
     "cancelDialogConfirm": "Annuler la réservation",
     "cancelDialogKeep": "Garder la réservation",
     "rescheduleSuccess": "Voyage déplacé au {date}. Votre QR code a été mis à jour.",
-    "viewTicket": "Voir le QR billet"
+    "viewTicket": "Voir le QR billet",
+    "transferAt": "Changement de bus à {city} · {minutes} min",
+    "busNumber": "Bus {number}",
+    "boardAt": "Montez à {station}"
   },
   "help": {
     "title": "Aide & Support",
@@ -611,6 +619,12 @@
     "promocodesHint": "Seuls les admins Goyanki peuvent attribuer des codes promo. Une fois attribué à votre compte, il apparaît ici et s'applique au paiement.",
     "promoApplyAtCheckout": "À utiliser au paiement",
     "searchBuses": "Rechercher un bus",
-    "claimTicket": "Récupérer avec mon code"
+    "claimTicket": "Récupérer avec mon code",
+    "seat": "Siège",
+    "seats": "Sièges {seats}",
+    "expiresIn": "Expire dans {time}",
+    "holdExpired": "Retenue expirée",
+    "dueToBook": "Reste à payer",
+    "loadFailed": "Impossible de charger cette liste. Vérifiez votre connexion et actualisez la page."
   }
 }

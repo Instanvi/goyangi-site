@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, Clock, Path } from "@phosphor-icons/react";
+import { RecommendedBar } from "@/features/trips/components/recommended-bar";
 import { SaleActions } from "@/features/trips/components/sale-actions";
 import {
   getConnectionSaleOptions,
@@ -13,12 +14,16 @@ import { formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
 interface ConnectionCardProps {
   connection: TripConnection;
+  pax: number;
+  isRecommended?: boolean;
   onSelect: (connection: TripConnection, mode: SaleMode) => void;
   onNextDay?: () => void;
 }
 
 export const ConnectionCard = memo(function ConnectionCard({
   connection,
+  pax,
+  isRecommended = false,
   onSelect,
   onNextDay,
 }: ConnectionCardProps) {
@@ -28,6 +33,7 @@ export const ConnectionCard = memo(function ConnectionCard({
 
   if (!leg1 || !leg2) return null;
 
+  const seatsAvailable = Math.min(leg1.seatsAvailable, leg2.seatsAvailable);
   const saleOptions = getConnectionSaleOptions(
     [leg1, leg2].map((leg) => ({
       origin: {
@@ -40,6 +46,7 @@ export const ConnectionCard = memo(function ConnectionCard({
 
   return (
     <article className="overflow-hidden rounded-[5px] border border-border bg-white shadow-sm dark:border-neutral-800 dark:bg-card">
+      {isRecommended ? <RecommendedBar /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Path size={16} className="text-primary" weight="bold" />
@@ -80,16 +87,25 @@ export const ConnectionCard = memo(function ConnectionCard({
               </span>
             </div>
           ))}
+          {connection.stationChange && connection.departureHub ? (
+            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+              {t("stationChange", {
+                city: connection.transferHub.city,
+                arrive: connection.transferHub.name,
+                leave: connection.departureHub.name,
+              })}
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Clock size={14} />
               {formatDuration(connection.totalDurationMinutes, locale)}
             </span>
-            {connection.crossOperator ? (
-              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800">
-                {t("connectionCrossOperator")}
-              </span>
-            ) : null}
+            <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium text-foreground">
+              {connection.crossOperator
+                ? t("twoCompanies")
+                : t("sameCompany")}
+            </span>
           </div>
         </div>
 
@@ -97,6 +113,9 @@ export const ConnectionCard = memo(function ConnectionCard({
           <div className="text-right">
             <div className="text-lg font-medium tabular-nums text-foreground">
               {formatXAF(connection.grandTotalMinor, locale)}
+            </div>
+            <div className="text-sm text-muted-foreground">
+              {t("perPassengerBothBuses")}
             </div>
             {connection.serviceFeeMinor > 0 ? (
               <div className="text-sm text-muted-foreground">
@@ -108,6 +127,10 @@ export const ConnectionCard = memo(function ConnectionCard({
           </div>
           <SaleActions
             options={saleOptions}
+            soldOut={seatsAvailable <= 0}
+            notEnoughSeats={
+              seatsAvailable > 0 && seatsAvailable < pax ? pax : 0
+            }
             onNextDay={onNextDay}
             onSelect={(mode) => onSelect(connection, mode)}
           />

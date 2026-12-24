@@ -24,6 +24,7 @@ import {
   formatCatalogCode,
 } from "@/features/trips/constants";
 import { SaleActions } from "@/features/trips/components/sale-actions";
+import { RecommendedBar } from "@/features/trips/components/recommended-bar";
 import {
   getSaleOptions,
   type SaleMode,
@@ -34,6 +35,9 @@ import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
 interface TripCardProps {
   trip: OnlineTrip;
+  /** Passengers travelling together. */
+  pax: number;
+  isRecommended?: boolean;
   isCheapest?: boolean;
   isFastest?: boolean;
   amenityByCode?: Record<string, AmenityCatalogItem>;
@@ -43,6 +47,8 @@ interface TripCardProps {
 
 export const TripCard = memo(function TripCard({
   trip,
+  pax,
+  isRecommended = false,
   isCheapest = false,
   isFastest = false,
   amenityByCode: externalAmenityByCode,
@@ -95,6 +101,7 @@ export const TripCard = memo(function TripCard({
         "overflow-hidden rounded-[5px] border border-border bg-white shadow-sm transition-shadow hover:shadow-md dark:border-neutral-800 dark:bg-card"
       )}
     >
+      {isRecommended ? <RecommendedBar /> : null}
       {/* Main Horizontal Row */}
       <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[130px_1fr_215px] lg:items-center lg:gap-0">
         {/* Left: Operator Badge & Name */}
@@ -222,6 +229,7 @@ export const TripCard = memo(function TripCard({
           <SaleActions
             options={saleOptions}
             soldOut={isSoldOut}
+            notEnoughSeats={!isSoldOut && trip.seatsAvailable < pax ? pax : 0}
             onNextDay={onNextDay}
             onSelect={(mode) => {
               prefetchTrip();

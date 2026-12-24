@@ -386,7 +386,16 @@ export interface OnlineCustomer {
   isBlocked: boolean;
 }
 
+/** Where and when a passenger gets on or off. */
+export interface RidePoint {
+  name: string;
+  city: string;
+  at: string | null;
+}
+
 export interface OnlineTicket {
+  boarding?: RidePoint | null;
+  alighting?: RidePoint | null;
   id: string;
   organizationId: string;
   bookingId: string;
@@ -548,6 +557,8 @@ export interface AccountBookingItem {
 }
 
 export interface AccountTicketItem {
+  boarding?: RidePoint | null;
+  alighting?: RidePoint | null;
   id: string;
   bookingId: string;
   seatNumber: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import {
   applyOptimisticSeatPatch,
   isHoldRefused,
+  renewSeatHolds,
   SEAT_KEYS,
   useTripSeatsLive,
 } from "@/features/seats/hooks/use-seats";
@@ -40,6 +41,7 @@ export default function ConnectionSeatsPage() {
   const paxParam = Number(searchParams.get("pax") || "0");
   const queryClient = useQueryClient();
   const [isContinuing, startContinueTransition] = useTransition();
+  const [isRenewing, setIsRenewing] = useState(false);
   const seatOpGenRef = useRef(new Map<string, number>());
 
   const {
@@ -172,6 +174,27 @@ export default function ConnectionSeatsPage() {
     ]
   );
 
+  const handleContinue = async () => {
+    if (!canContinue || isContinuing || isRenewing) return;
+    const seats = selectedConnection.legs.flatMap((item) =>
+      (item.legSequence === 1 ? leg1Seats : leg2Seats).map((seatNumber) => ({
+        seatNumber,
+        tripId: item.tripId,
+      }))
+    );
+    setIsRenewing(true);
+    const lost = await renewSeatHolds(seats, holdSeat);
+    setIsRenewing(false);
+    if (lost.length > 0) {
+      toast.error(t("seatGone"));
+      return;
+    }
+    startHoldTimer();
+    startContinueTransition(() => {
+      router.push(`/${locale}/booking/connection/passengers`);
+    });
+  };
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-8">
       <button
@@ -261,14 +284,10 @@ export default function ConnectionSeatsPage() {
         </div>
         <Button
           type="button"
-          disabled={!canContinue || isContinuing}
+          disabled={!canContinue || isContinuing || isRenewing}
           aria-busy={isContinuing}
           onClick={() => {
-            if (!canContinue || isContinuing) return;
-            startHoldTimer();
-            startContinueTransition(() => {
-              router.push(`/${locale}/booking/connection/passengers`);
-            });
+            void handleContinue();
           }}
         >
           {t("continue")}

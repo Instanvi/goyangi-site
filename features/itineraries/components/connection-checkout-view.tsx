@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -23,6 +23,7 @@ import {
   resolveSaleMode,
 } from "@/features/trips/lib/origin-bookability";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { getAccountPromocodes } from "@/lib/api/auth";
@@ -88,6 +89,9 @@ export default function ConnectionCheckoutPage() {
     setLatestItineraryResponse,
   } = useBookingStore();
 
+  const holdExpiresAt = useBookingStore((s) => s.holdExpiresAt);
+  const [holdExpired, setHoldExpired] = useState(false);
+  const markHoldExpired = useCallback(() => setHoldExpired(true), []);
   const hydrated = useBookingStoreHydrated();
   const authUser = useAuthStore((s) => s.user);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
@@ -392,6 +396,14 @@ export default function ConnectionCheckoutPage() {
         </div>
       ) : null}
 
+      <div className="mt-4">
+        <HoldTimer
+          holdExpiresAt={holdExpiresAt}
+          onExpired={markHoldExpired}
+          onReselect={() => router.push(`/${locale}/booking/connection/seats`)}
+        />
+      </div>
+
       <Form {...form}>
         <form
           className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-5"
@@ -536,7 +548,11 @@ export default function ConnectionCheckoutPage() {
             type="submit"
             className="w-full"
             loading={createItinerary.isPending}
-            disabled={createItinerary.isPending || Boolean(saleBlockMessage)}
+            disabled={
+              createItinerary.isPending ||
+              holdExpired ||
+              Boolean(saleBlockMessage)
+            }
           >
             {createItinerary.isPending
               ? reserveMode

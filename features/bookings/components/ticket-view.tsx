@@ -137,12 +137,25 @@ export default function TicketPage() {
   const customerName = booking.customer
     ? `${booking.customer.firstName} ${booking.customer.lastName}`
     : firstTicket?.passengerName ?? t("passenger");
-  const departureAt = firstTicket?.departureAt ?? booking.createdAt;
   // Core names the bus's whole route; the passenger may ride only part of it.
-  const ride =
+  const chosenTrip =
     selectedTrip && selectedTrip.id === firstTicket?.tripId
       ? selectedTrip
       : null;
+  const ride =
+    firstTicket?.boarding && firstTicket.alighting
+      ? {
+          originName: firstTicket.boarding.name,
+          originCity: firstTicket.boarding.city,
+          destinationName: firstTicket.alighting.name,
+          destinationCity: firstTicket.alighting.city,
+          departureAt: firstTicket.boarding.at ?? firstTicket.departureAt,
+          estimatedArrivalAt: firstTicket.alighting.at ?? "",
+          intermediateStopsCount: 0,
+        }
+      : chosenTrip;
+  const departureAt =
+    ride?.departureAt ?? firstTicket?.departureAt ?? booking.createdAt;
   const fullRouteName = firstTicket?.routeName ?? "";
   const originLabel = ride?.originCity ?? fullRouteName;
   const destinationLabel = ride?.destinationCity ?? "";
@@ -190,11 +203,11 @@ export default function TicketPage() {
     [
       `Goyanki E-Ticket (${booking.reference})`,
       `Route: ${routeName}`,
-      selectedTrip?.originName
-        ? `Board at: ${selectedTrip.originName}`
+      ride?.originName
+        ? `Board at: ${ride.originName}`
         : "",
-      selectedTrip?.destinationName
-        ? `Drop off at: ${selectedTrip.destinationName}`
+      ride?.destinationName
+        ? `Drop off at: ${ride.destinationName}`
         : "",
       `Departure: ${formatDate(departureAt, locale)} at ${formatTime(departureAt, locale)}`,
       `Seats: ${seatsList}`,

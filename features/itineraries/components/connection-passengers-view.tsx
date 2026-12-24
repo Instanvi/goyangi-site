@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useCallback,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,6 +25,7 @@ import {
 } from "@phosphor-icons/react";
 import { useConnectionFare } from "@/features/itineraries/hooks/use-connection-fare";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -139,6 +145,9 @@ export default function ConnectionPassengersPage() {
     setPassengersDraft,
   } = useBookingStore();
 
+  const holdExpiresAt = useBookingStore((s) => s.holdExpiresAt);
+  const [holdExpired, setHoldExpired] = useState(false);
+  const markHoldExpired = useCallback(() => setHoldExpired(true), []);
   const hydrated = useBookingStoreHydrated();
   const [sameAsContact, setSameAsContact] = useState(storedSameAsContact);
   const [expandedOptional, setExpandedOptional] = useState<
@@ -316,6 +325,14 @@ export default function ConnectionPassengersPage() {
           {t("connectionSeatHint")}
         </p>
       ) : null}
+
+      <div className="mt-4">
+        <HoldTimer
+          holdExpiresAt={holdExpiresAt}
+          onExpired={markHoldExpired}
+          onReselect={() => router.push(`/${locale}/booking/connection/seats`)}
+        />
+      </div>
 
       <Form {...form}>
         <form
@@ -648,6 +665,7 @@ export default function ConnectionPassengersPage() {
             type="submit"
             className="w-full"
             loading={isCheckoutPending}
+            disabled={holdExpired}
             aria-busy={isCheckoutPending}
           >
             {t("continueToPayment")}

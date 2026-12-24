@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import {
   getAccountBookings,
@@ -23,6 +24,7 @@ import { useAuthStore } from "@/store/auth";
 import { AuthForm } from "@/components/auth/AuthForm";
 
 export default function AccountPage() {
+  const t = useTranslations("account");
   const { user, isOfflineDemo, setSession, clearSession } = useAuthStore();
   const [activeTab, setActiveTab] = useState<AccountTab>("reservations");
 
@@ -43,7 +45,11 @@ export default function AccountPage() {
 
   const checkingSession = sessionQuery.isPending && !user && !sessionQuery.isError;
 
-  const { data: reservations = [], isPending: reservationsLoading } = useQuery({
+  const {
+    data: reservations = [],
+    isPending: reservationsLoading,
+    isError: reservationsFailed,
+  } = useQuery({
     queryKey: ["account-reservations", user?.id],
     queryFn: getAccountReservations,
     enabled: Boolean(user),
@@ -51,21 +57,33 @@ export default function AccountPage() {
     retry: 1,
   });
 
-  const { data: bookings = [], isPending: bookingsLoading } = useQuery({
+  const {
+    data: bookings = [],
+    isPending: bookingsLoading,
+    isError: bookingsFailed,
+  } = useQuery({
     queryKey: ["account-bookings", user?.id],
     queryFn: getAccountBookings,
     enabled: Boolean(user),
     retry: 1,
   });
 
-  const { data: tickets = [], isPending: ticketsLoading } = useQuery({
+  const {
+    data: tickets = [],
+    isPending: ticketsLoading,
+    isError: ticketsFailed,
+  } = useQuery({
     queryKey: ["account-tickets", user?.id],
     queryFn: getAccountTickets,
     enabled: Boolean(user),
     retry: 1,
   });
 
-  const { data: payments = [], isPending: paymentsLoading } = useQuery({
+  const {
+    data: payments = [],
+    isPending: paymentsLoading,
+    isError: paymentsFailed,
+  } = useQuery({
     queryKey: ["account-payments", user?.id],
     queryFn: getAccountPayments,
     enabled: Boolean(user),
@@ -97,6 +115,14 @@ export default function AccountPage() {
       </main>
     );
   }
+
+  const activeFailed = {
+    reservations: reservationsFailed,
+    bookings: bookingsFailed,
+    tickets: ticketsFailed,
+    payments: paymentsFailed,
+    promocodes: false,
+  }[activeTab];
 
   const counts = {
     reservations: reservations.length,
@@ -132,6 +158,14 @@ export default function AccountPage() {
           />
 
           <div className="min-w-0 flex-1">
+            {activeFailed ? (
+              <p
+                role="alert"
+                className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {t("loadFailed")}
+              </p>
+            ) : null}
             {activeTab === "reservations" ? (
               <AccountReservationsTab
                 reservations={reservations}

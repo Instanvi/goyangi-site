@@ -7,6 +7,7 @@ import { QrCode } from "@phosphor-icons/react";
 import type { AccountTicketItem } from "@/lib/types";
 import { accountStatusPill } from "@/features/account/lib/status-pill";
 import { EmptyAccountState } from "@/features/account/components/empty-account-state";
+import { rideName } from "@/features/bookings/lib/ride";
 import { cn, formatDate, formatTime, formatXAF } from "@/lib/utils";
 
 interface AccountTicketsTabProps {
@@ -59,7 +60,7 @@ export function AccountTicketsTab({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-base font-medium text-foreground">
-                    {tk.routeName}
+                    {rideName(tk)}
                   </span>
                   <span
                     className={cn(
@@ -71,8 +72,9 @@ export function AccountTicketsTab({
                   </span>
                 </div>
                 <div className="tabular-nums mt-1 text-xs text-muted-foreground">
-                  {formatDate(tk.departureAt, locale)} ·{" "}
-                  {formatTime(tk.departureAt, locale)} · Seat{" "}
+                  {formatDate(tk.boarding?.at ?? tk.departureAt, locale)} ·{" "}
+                  {formatTime(tk.boarding?.at ?? tk.departureAt, locale)} ·{" "}
+                  {t("seat")}{" "}
                   <span className="font-medium text-foreground">
                     {tk.seatNumber}
                   </span>{" "}

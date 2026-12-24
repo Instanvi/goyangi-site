@@ -132,7 +132,8 @@ export function ResultsClient({
     operatorParam ? [operatorParam] : []
   );
   const [selectedAmenities, setSelectedAmenities] = useState<Amenity[]>([]);
-  const [maxPrice, setMaxPrice] = useState<number>(25000);
+  /** `null` = no limit. */
+  const [priceLimit, setPriceLimit] = useState<number | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   /** Phones show a one-line search until the passenger wants to change it. */
   const [searchOpen, setSearchOpen] = useState(false);
@@ -274,9 +275,13 @@ export function ResultsClient({
     setSelectedClasses([]);
     setSelectedOperators([]);
     setSelectedAmenities([]);
-    setMaxPrice(25000);
+    setPriceLimit(null);
   };
 
+  const priceCeiling = Math.max(
+    25000,
+    ...trips.map((trip) => Math.ceil(trip.priceMinor / 1000) * 1000)
+  );
   const afterMinutes = parseTimeToMinutes(departAfter);
   const beforeMinutes = parseTimeToMinutes(departBefore);
   const hasDepartureTimeFilter =
@@ -287,7 +292,7 @@ export function ResultsClient({
     selectedClasses.length +
     selectedOperators.length +
     selectedAmenities.length +
-    (maxPrice < 25000 ? 1 : 0);
+    (priceLimit !== null ? 1 : 0);
 
   const filteredTrips = useMemo(() => {
     return trips.filter((trip) => {
@@ -316,8 +321,7 @@ export function ResultsClient({
       ) {
         return false;
       }
-      // The slider's top end means "no limit".
-      if (maxPrice < 25000 && trip.priceMinor > maxPrice) return false;
+      if (priceLimit !== null && trip.priceMinor > priceLimit) return false;
       return true;
     });
   }, [
@@ -328,7 +332,7 @@ export function ResultsClient({
     selectedClasses,
     selectedOperators,
     selectedAmenities,
-    maxPrice,
+    priceLimit,
   ]);
 
   const sortedTrips = useMemo(() => {
@@ -352,6 +356,19 @@ export function ResultsClient({
     }
     return copy;
   }, [filteredTrips, sort]);
+
+  /**
+   * One clear suggestion: a direct bus with enough seats, else the quickest trip
+   * with a change. Shown only when the passenger has to choose between the two.
+   */
+  const recommendedTripId =
+    connections.length > 0
+      ? sortedTrips.find((trip) => trip.seatsAvailable >= pax)?.id
+      : undefined;
+  const recommendedConnectionKey = recommendedTripId
+    ? undefined
+    : connections.find((c) => c.legs.every((leg) => leg.seatsAvailable >= pax))
+        ?.connectionKey;
 
   const cheapestPrice = useMemo(
     () =>
@@ -507,16 +524,20 @@ export function ResultsClient({
         <div className="flex items-center justify-between">
           <h3 className={filterHeadingClass}>{t("maxPrice")}</h3>
           <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
-            {formatXAF(maxPrice, locale)}
+            {formatXAF(priceLimit ?? priceCeiling, locale)}
           </span>
         </div>
         <input
           type="range"
           min={2000}
-          max={25000}
+          max={priceCeiling}
           step={500}
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
+          value={priceLimit ?? priceCeiling}
+          onChange={(e) => {
+            const next = Number(e.target.value);
+            // The top end means "no limit".
+            setPriceLimit(next >= priceCeiling ? null : next);
+          }}
           className="mt-2.5 w-full accent-primary-500"
         />
       </div>
@@ -938,9 +959,16 @@ export function ResultsClient({
               </div>
             )}
 
+            {/* The options that fit the passengers come first. */}
+            <div className="flex flex-col gap-6">
             {/* Trip Cards */}
             {!isLoading && !isError && sortedTrips.length > 0 && (
-              <div className="space-y-3.5">
+              <div
+                className={cn(
+                  "space-y-3.5",
+                  recommendedConnectionKey && "order-2"
+                )}
+              >
                 {connections.length > 0 ? (
                   <h2 className="text-sm font-medium text-foreground">
                     {t("directTripsTitle")}
@@ -964,6 +992,8 @@ export function ResultsClient({
                   >
                     <TripCard
                       trip={trip}
+                      pax={pax}
+                      isRecommended={trip.id === recommendedTripId}
                       isCheapest={
                         sortedTrips.length > 1 &&
                         trip.priceMinor === cheapestPrice
@@ -981,7 +1011,7 @@ export function ResultsClient({
             )}
 
             {!isLoading && !isError && connections.length > 0 && (
-              <div className="mt-6 space-y-3.5">
+              <div className="space-y-3.5">
                 <div>
                   <h2 className="text-sm font-medium text-foreground">
                     {t("connectionsTitle")}
@@ -1008,6 +1038,10 @@ export function ResultsClient({
                   >
                     <ConnectionCard
                       connection={connection}
+                      pax={pax}
+                      isRecommended={
+                        connection.connectionKey === recommendedConnectionKey
+                      }
                       onSelect={handleSelectConnection}
                       onNextDay={showNextDay}
                     />
@@ -1015,6 +1049,7 @@ export function ResultsClient({
                 ))}
               </div>
             )}
+            </div>
           </div>
         </div>
 

@@ -20,6 +20,7 @@ import { useTripDetail } from "@/features/trips/hooks/use-trips";
 import {
   applyOptimisticSeatPatch,
   isHoldRefused,
+  renewSeatHolds,
   SEAT_KEYS,
   useTripSeatsLive,
 } from "@/features/seats/hooks/use-seats";
@@ -94,6 +95,7 @@ export default function SeatSelectionPage({
   } = useBookingStore();
   const queryClient = useQueryClient();
   const [isContinuing, startContinueTransition] = useTransition();
+  const [isRenewing, setIsRenewing] = useState(false);
   const [reserveBannerDismissed, setReserveBannerDismissed] = useState(false);
   /** Per-seat op generation so stale soft-hold acks cannot roll back newer taps. */
   const seatOpGenRef = useRef(new Map<string, number>());
@@ -256,8 +258,21 @@ export default function SeatSelectionPage({
     ]
   );
 
-  const handleContinue = () => {
-    if (!canContinue || !trip || tripDeparted || isContinuing) return;
+  const handleContinue = async () => {
+    if (!canContinue || !trip || tripDeparted || isContinuing || isRenewing) {
+      return;
+    }
+    setIsRenewing(true);
+    const lost = await renewSeatHolds(
+      selectedSeats.map((seatNumber) => ({ seatNumber, tripId: trip.id })),
+      holdSeat
+    );
+    setIsRenewing(false);
+    if (lost.length > 0) {
+      lost.forEach(toggleSeat);
+      toast.error(t("seatGone"));
+      return;
+    }
     startHoldTimer();
     const board = routeStopId(boardingStopId);
     const alight = routeStopId(alightingStopId);
@@ -460,9 +475,9 @@ export default function SeatSelectionPage({
 
               <Button
                 type="button"
-                disabled={!canContinue || isContinuing}
+                disabled={!canContinue || isContinuing || isRenewing}
                 aria-busy={isContinuing}
-                onClick={handleContinue}
+                onClick={() => void handleContinue()}
                 className="mt-5 w-full"
               >
                 <span>
@@ -495,9 +510,9 @@ export default function SeatSelectionPage({
           </div>
           <Button
             type="button"
-            disabled={!canContinue || isContinuing}
+            disabled={!canContinue || isContinuing || isRenewing}
             aria-busy={isContinuing}
-            onClick={handleContinue}
+            onClick={() => void handleContinue()}
             className="min-h-[48px] shrink-0"
           >
             {canContinue || remaining === 0

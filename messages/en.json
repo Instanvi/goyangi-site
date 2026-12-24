@@ -160,11 +160,10 @@
     "errorTitle": "Couldn't load trips",
     "errorSubtitle": "Please check your connection and try again.",
     "retry": "Try again",
-    "connectionsTitle": "Connecting options",
-    "connectionsSubtitle": "1 stop · change buses at the hub",
+    "connectionsTitle": "With one change of bus",
+    "connectionsSubtitle": "One payment, one QR code per bus",
     "connectionLabel": "1 change of bus",
     "connectionLayover": "{minutes} min transfer in {hub}",
-    "connectionCrossOperator": "Different operators",
     "connectionFeeNote": "Incl. connection fee {fee}",
     "directTripsTitle": "Direct buses",
     "counterOnlyBadge": "Counter only",
@@ -172,7 +171,13 @@
     "previousDay": "Previous day",
     "nextDay": "Next day",
     "busSeats": "{count} seats",
-    "legLabel": "Bus {number}"
+    "legLabel": "Bus {number}",
+    "recommended": "Recommended",
+    "twoCompanies": "2 bus companies, 1 payment",
+    "sameCompany": "Same bus company",
+    "notEnoughSeats": "Not enough seats for {count} passengers",
+    "perPassengerBothBuses": "per passenger, both buses",
+    "stationChange": "You change station in {city}: arrive at {arrive}, leave from {leave}."
   },
   "seats": {
     "offlineSameDay": "The departure terminal is offline, so today's trips cannot be booked online. Buy at the counter or choose a later day.",
@@ -222,7 +227,7 @@
     "ticketCategoryHint": "Fare type from the operator — not the bus class.",
     "holdTimer": "Seats held for {time}",
     "holdExpiredTitle": "Seat hold expired",
-    "holdExpiredDesc": "Your 15-minute seat hold has ended. Re-select your seats to continue.",
+    "holdExpiredDesc": "Your seat hold has ended. Choose your seats again to continue.",
     "reserveNotice": "Seats are held while you complete payment.",
     "payToConfirm": "Choose how to pay.",
     "payToConfirmShort": "Pay to confirm your seats.",
@@ -506,7 +511,10 @@
     "cancelDialogConfirm": "Cancel booking",
     "cancelDialogKeep": "Keep booking",
     "rescheduleSuccess": "Trip moved to {date}. Your QR ticket has been updated.",
-    "viewTicket": "View QR ticket"
+    "viewTicket": "View QR ticket",
+    "transferAt": "Change of bus in {city} · {minutes} min",
+    "busNumber": "Bus {number}",
+    "boardAt": "Board at {station}"
   },
   "help": {
     "title": "Help & Support",
@@ -611,6 +619,12 @@
     "promocodesHint": "Only Goyanki admins can issue promocodes. When one is assigned to your account, it appears here and applies at checkout.",
     "promoApplyAtCheckout": "Use at checkout",
     "searchBuses": "Search buses",
-    "claimTicket": "Claim with booking code"
+    "claimTicket": "Claim with booking code",
+    "seat": "Seat",
+    "seats": "Seats {seats}",
+    "expiresIn": "Expires in {time}",
+    "holdExpired": "Hold expired",
+    "dueToBook": "Left to pay",
+    "loadFailed": "This list could not be loaded. Check your connection and refresh the page."
   }
 }

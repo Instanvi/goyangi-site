@@ -1,5 +1,6 @@
 "use client";
 
+import { rideName } from "@/features/bookings/lib/ride";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -785,9 +786,12 @@ export default function ManageBookingPage({
           </div>
           {resolvedItinerary.transfer ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              Transfer {resolvedItinerary.transfer.layoverMinutes} min at{" "}
-              {resolvedItinerary.transfer.hub.city ||
-                resolvedItinerary.transfer.hub.name}
+              {t("transferAt", {
+                minutes: resolvedItinerary.transfer.layoverMinutes,
+                city:
+                  resolvedItinerary.transfer.hub.city ||
+                  resolvedItinerary.transfer.hub.name,
+              })}
             </p>
           ) : null}
           <div className="mt-4 space-y-3">
@@ -797,12 +801,18 @@ export default function ManageBookingPage({
                 className="rounded-xl border border-border/70 bg-muted/30 p-3 text-sm"
               >
                 <div className="font-medium text-foreground">
-                  Leg {leg.legSequence}: {leg.origin} → {leg.destination}
+                  {t("busNumber", { number: leg.legSequence })}: {leg.origin} →{" "}
+                  {leg.destination}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {leg.operatorName} · {leg.bookingReference} ·{" "}
                   {formatTime(leg.departureAt, locale)}
                 </div>
+                {leg.tickets[0]?.boarding ? (
+                  <div className="mt-1 text-xs font-medium text-foreground">
+                    {t("boardAt", { station: leg.tickets[0].boarding.name })}
+                  </div>
+                ) : null}
                 {leg.qrEnabled &&
                   leg.tickets.map((tk) =>
                     tk.qrCode ? (
@@ -891,14 +901,17 @@ export default function ManageBookingPage({
             <div>
               <div className="text-xs text-muted-foreground">Route</div>
               <div className="font-medium text-foreground">
-                {resolvedBooking.tickets[0]?.routeName ?? "Intercity Bus"}
+                {rideName(resolvedBooking.tickets[0]) ?? "Intercity Bus"}
               </div>
             </div>
             <div>
               <div className="text-xs text-muted-foreground">Departure</div>
               <div className="tabular-nums font-medium text-foreground">
-                {resolvedBooking.tickets[0]?.departureAt
-                  ? `${formatDate(resolvedBooking.tickets[0].departureAt, locale)} · ${formatTime(resolvedBooking.tickets[0].departureAt, locale)}`
+                {(resolvedBooking.tickets[0]?.boarding?.at ??
+                  resolvedBooking.tickets[0]?.departureAt)
+                  ? `${formatDate(resolvedBooking.tickets[0].boarding?.at ??
+                        resolvedBooking.tickets[0].departureAt, locale)} · ${formatTime(resolvedBooking.tickets[0].boarding?.at ??
+                        resolvedBooking.tickets[0].departureAt, locale)}`
                   : formatDate(resolvedBooking.createdAt, locale)}
               </div>
             </div>
@@ -1042,7 +1055,7 @@ export default function ManageBookingPage({
               >
                 <div>
                   <div className="tabular-nums text-sm font-medium text-foreground">
-                    {b.reference} · {b.tickets[0]?.routeName ?? "Intercity Bus"}
+                    {b.reference} · {rideName(b.tickets[0]) ?? "Intercity Bus"}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {b.tickets[0]?.departureAt

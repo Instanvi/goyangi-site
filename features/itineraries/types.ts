@@ -37,6 +37,8 @@ export interface CreateItineraryInput {
 }
 
 export interface ItineraryTicket {
+  boarding?: import("@/lib/types").RidePoint | null;
+  alighting?: import("@/lib/types").RidePoint | null;
   id: string;
   seatNumber: string;
   passengerName: string;

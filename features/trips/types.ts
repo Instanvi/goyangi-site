@@ -49,6 +49,9 @@ export interface TripConnection {
     name: string;
     city: string;
   };
+  /** The second bus leaves from another station in the same town. */
+  stationChange?: boolean;
+  departureHub?: { locationId: string; name: string; city: string };
   totalFareMinor: number;
   serviceFeeMinor: number;
   grandTotalMinor: number;
