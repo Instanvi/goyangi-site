@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, X } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { CountdownPill } from "@/components/checkout/CountdownPill";
+import type { PaymentProvider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type PaymentProgressPhase =
@@ -36,10 +39,10 @@ function usePaymentStatusCopy(input: {
   reserveMode?: boolean;
   failureReason?: string | null;
   paymentPhone?: string | null;
-  instructions?: string | null;
+  paymentProvider?: PaymentProvider | null;
 }): StatusCopy {
   const t = useTranslations("checkout");
-  const { phase, reserveMode = false, failureReason, paymentPhone, instructions } =
+  const { phase, reserveMode = false, failureReason, paymentPhone, paymentProvider } =
     input;
 
   switch (phase) {
@@ -53,11 +56,14 @@ function usePaymentStatusCopy(input: {
     case "awaiting":
       return {
         title: t("progressApproveTitle"),
-        detail:
-          instructions ||
-          (paymentPhone
-            ? t("progressApproveWithPhone", { phone: paymentPhone })
-            : t("progressApproveDetail")),
+        detail: paymentPhone
+          ? t("progressApproveWithPhone", {
+              phone: paymentPhone,
+              provider: t(
+                paymentProvider === "orange_money" ? "orangeMoney" : "mtnMomo"
+              ),
+            })
+          : t("progressApproveDetail"),
       };
     case "paid":
       return {
@@ -88,7 +94,7 @@ type PaymentStatusVisualProps = {
   reserveMode?: boolean;
   failureReason?: string | null;
   paymentPhone?: string | null;
-  instructions?: string | null;
+  paymentProvider?: PaymentProvider | null;
   className?: string;
   compact?: boolean;
 };
@@ -98,7 +104,7 @@ function PaymentStatusVisual({
   reserveMode = false,
   failureReason,
   paymentPhone,
-  instructions,
+  paymentProvider,
   className,
   compact = false,
 }: PaymentStatusVisualProps) {
@@ -107,7 +113,7 @@ function PaymentStatusVisual({
     reserveMode,
     failureReason,
     paymentPhone,
-    instructions,
+    paymentProvider,
   });
   const failed = phase === "failed";
   const complete = phase === "complete";
@@ -171,7 +177,7 @@ type PaymentProgressProps = {
   reserveMode?: boolean;
   failureReason?: string | null;
   paymentPhone?: string | null;
-  instructions?: string | null;
+  paymentProvider?: PaymentProvider | null;
   className?: string;
 };
 
@@ -181,7 +187,7 @@ export function PaymentProgress({
   reserveMode = false,
   failureReason,
   paymentPhone,
-  instructions,
+  paymentProvider,
   className,
 }: PaymentProgressProps) {
   if (phase === "idle" || phase === "complete") return null;
@@ -200,7 +206,7 @@ export function PaymentProgress({
         reserveMode={reserveMode}
         failureReason={failureReason}
         paymentPhone={paymentPhone}
-        instructions={instructions}
+        paymentProvider={paymentProvider}
         compact
       />
     </div>
@@ -212,10 +218,14 @@ type PaymentProgressDialogProps = {
   reserveMode?: boolean;
   failureReason?: string | null;
   paymentPhone?: string | null;
-  instructions?: string | null;
+  paymentProvider?: PaymentProvider | null;
   onDismiss?: () => void;
   onRetry?: () => void;
   onSearchAgain?: () => void;
+  /** End of the payment window. */
+  expiresAt?: string | null;
+  /** Drops the pending request so the passenger can pay another way. */
+  onChangePayment?: () => Promise<void>;
 };
 
 /** Stripe-style focused payment status modal for checkout. */
@@ -224,12 +234,19 @@ export function PaymentProgressDialog({
   reserveMode = false,
   failureReason,
   paymentPhone,
-  instructions,
+  paymentProvider,
   onDismiss,
   onRetry,
   onSearchAgain,
+  expiresAt,
+  onChangePayment,
 }: PaymentProgressDialogProps) {
   const t = useTranslations("checkout");
+  const [confirmingChange, setConfirmingChange] = useState(false);
+  const [changing, setChanging] = useState(false);
+  useEffect(() => {
+    if (phase !== "awaiting") setConfirmingChange(false);
+  }, [phase]);
   if (phase === "idle") return null;
 
   const failed = phase === "failed";
@@ -267,7 +284,7 @@ export function PaymentProgressDialog({
           reserveMode={reserveMode}
           failureReason={failureReason}
           paymentPhone={paymentPhone}
-          instructions={instructions}
+          paymentProvider={paymentProvider}
         />
 
         {failed ? (
@@ -292,6 +309,61 @@ export function PaymentProgressDialog({
               </Button>
             ) : null}
           </div>
+        ) : null}
+
+        {phase === "awaiting" && expiresAt ? (
+          <div className="mt-4 text-center">
+            <CountdownPill
+              expiresAt={expiresAt}
+              label={(time) => t("progressTimeLeft", { time })}
+              expiredLabel={t("progressTimeOver")}
+              className="rounded-full px-3 py-1 text-sm"
+            />
+          </div>
+        ) : null}
+
+        {phase === "awaiting" && onChangePayment ? (
+          confirmingChange ? (
+            <div className="mt-6 space-y-3">
+              <p className="text-center text-sm font-medium text-foreground">
+                {t("changeNumberHint")}
+              </p>
+              <div className="flex flex-col gap-2">
+                <Button
+                  type="button"
+                  className="h-11 w-full rounded-lg"
+                  loading={changing}
+                  onClick={() => {
+                    setChanging(true);
+                    void onChangePayment().finally(() => {
+                      setChanging(false);
+                      setConfirmingChange(false);
+                    });
+                  }}
+                >
+                  {t("changeNumberConfirm")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 w-full rounded-lg"
+                  disabled={changing}
+                  onClick={() => setConfirmingChange(false)}
+                >
+                  {t("changeNumberKeep")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-6 h-11 w-full rounded-lg"
+              onClick={() => setConfirmingChange(true)}
+            >
+              {t("changeNumber")}
+            </Button>
+          )
         ) : null}
 
         {busy ? (
@@ -329,6 +401,10 @@ export function resolvePaymentProgressPhase(input: {
   const reserveActive = Boolean(input.reservationActive);
 
   if (payment === "failed") return "failed";
+  // The window closed before the payment was approved.
+  if (payment !== "paid" && (booking === "expired" || booking === "cancelled")) {
+    return "failed";
+  }
   if (input.reserveMode) {
     if (reserveActive || booking === "confirmed") return "complete";
     if (payment === "paid") return "paid";

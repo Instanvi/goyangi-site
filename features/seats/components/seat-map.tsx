@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { SteeringWheel, Check } from "@phosphor-icons/react";
@@ -111,23 +111,6 @@ export function SeatMap({
   const columns = layout?.columns ?? 4;
   const aisleAfter = aisleAfterColumn(columns);
 
-  const categoriesOnMap = useMemo(() => {
-    const found = new Set<string>();
-    if (layout?.seats) {
-      for (const s of layout.seats) {
-        if (s.type === "driver") continue;
-        const fromPrice = seatMap.seatPrices?.[s.number.trim().toUpperCase()]
-          ?.seatCategory;
-        found.add(normalizeCategory(fromPrice ?? s.type));
-      }
-    } else if (seatMap.seatPrices) {
-      for (const info of Object.values(seatMap.seatPrices)) {
-        found.add(normalizeCategory(info.seatCategory));
-      }
-    }
-    return Array.from(found).sort();
-  }, [layout, seatMap.seatPrices]);
-
   const seatCategoryFor = (seat: LayoutSeat) => {
     const priced =
       seatMap.seatPrices?.[seat.number.trim().toUpperCase()]?.seatCategory;
@@ -166,13 +149,9 @@ export function SeatMap({
 
     const statusLabel = isSelected
       ? t("selected")
-      : isReserved
-        ? t("reserved")
-        : isLeased
-          ? t("leased")
-          : isOccupied
-            ? t("taken")
-            : t("available");
+      : isBlocked
+        ? t("taken")
+        : t("available");
 
     const tip = showPrice
       ? `${seat.number} · ${categoryLabel(category)} · ${formatXAF(priceMinor, locale)}`
@@ -208,13 +187,9 @@ export function SeatMap({
                   "transition-colors",
                   isSelected
                     ? "bg-primary-500 text-white shadow-sm [&_span:last-child]:bg-black/25"
-                    : isReserved
-                      ? "cursor-not-allowed bg-amber-200 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
-                      : isLeased
-                        ? "cursor-not-allowed bg-sky-200 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200"
-                        : isOccupied
-                          ? "cursor-not-allowed bg-neutral-300 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-500"
-                          : "bg-sky-500 text-white hover:bg-sky-600 [&_span:last-child]:bg-sky-800/40"
+                    : isBlocked
+                      ? "cursor-not-allowed bg-neutral-300 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-500"
+                      : "bg-sky-500 text-white hover:bg-sky-600 [&_span:last-child]:bg-sky-800/40"
                 )}
               >
                 {isSelected ? (
@@ -278,28 +253,15 @@ export function SeatMap({
   return (
     <TooltipProvider delayDuration={200}>
     <div>
-      {/* Legend — seat categories first, then occupancy status */}
-      <div className="mb-5 space-y-3 text-xs">
-        {categoriesOnMap.length > 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-muted-foreground">
-            {categoriesOnMap.map((cat) => (
-              <span key={cat} className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-neutral-400" />
-                {categoryLabel(cat)}
-              </span>
-            ))}
-          </div>
-        )}
-
+      <div className="mb-4 space-y-2 text-xs">
         <div
-          className={cn(
-            "flex flex-wrap items-center justify-center gap-x-5 gap-y-2",
-            categoriesOnMap.length > 0 && "border-t border-border pt-3"
-          )}
+          role="group"
+          aria-label={t("legend")}
+          className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
         >
           <span className="inline-flex items-center gap-1.5 text-foreground">
             <SeatGlyph className="h-5 w-5 bg-sky-500 [&_span:last-child]:h-1" />
-            {t("available")} ({seatMap.seatsAvailable})
+            {t("available")}
           </span>
           <span className="inline-flex items-center gap-1.5 text-foreground">
             <SeatGlyph className="h-5 w-5 bg-primary-500 text-white [&_span:last-child]:h-1">
@@ -309,28 +271,15 @@ export function SeatMap({
           </span>
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <SeatGlyph className="h-5 w-5 bg-neutral-300 dark:bg-neutral-700 [&_span:last-child]:h-1" />
-            {t("taken")} ({seatMap.seatsBooked})
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-amber-700">
-            <SeatGlyph className="h-5 w-5 bg-amber-200 dark:bg-amber-900/50 [&_span:last-child]:h-1" />
-            {t("reserved")}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sky-700">
-            <SeatGlyph className="h-5 w-5 bg-sky-200 dark:bg-sky-900/50 [&_span:last-child]:h-1" />
-            {t("leased")}
+            {t("taken")}
           </span>
         </div>
 
-        <p
-          className={cn(
-            "text-center text-[11px] font-medium",
-            liveConnected
-              ? "text-emerald-700 dark:text-emerald-400"
-              : "text-amber-700 dark:text-amber-400"
-          )}
-        >
-          {liveConnected ? t("liveOn") : t("liveOff")}
-        </p>
+        {!liveConnected ? (
+          <p className="text-center text-[11px] font-medium text-amber-700 dark:text-amber-400">
+            {t("liveOff")}
+          </p>
+        ) : null}
       </div>
 
       {/* Bus body */}

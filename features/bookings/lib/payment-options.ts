@@ -62,6 +62,7 @@ export function validatePaymentInput(input: {
   values: CheckoutPaymentValues;
   paymentMethod: PaymentMethod;
   paymentProvider: PaymentProvider;
+  t: (key: string, values?: Record<string, string>) => string;
 }):
   | { ok: true; cardPayload?: CardPayload }
   | { ok: false; field: "phone" | "card"; message: string } {
@@ -71,9 +72,11 @@ export function validatePaymentInput(input: {
       return {
         ok: false,
         field: "phone",
-        message: `Enter a valid ${
-          input.paymentProvider === "orange_money" ? "Orange Money" : "MTN MoMo"
-        } number (+237 6XX XXX XXX)`,
+        message: input.t("errorPayerPhone", {
+          provider: input.t(
+            input.paymentProvider === "orange_money" ? "orangeMoney" : "mtnMomo"
+          ),
+        }),
       };
     }
     return { ok: true };
@@ -96,7 +99,7 @@ export function validatePaymentInput(input: {
       return {
         ok: false,
         field: "card",
-        message: "Enter a valid card number, expiry, and CVV.",
+        message: input.t("errorCard"),
       };
     }
     return {

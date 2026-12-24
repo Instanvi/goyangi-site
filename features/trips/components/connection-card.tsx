@@ -83,7 +83,7 @@ export const ConnectionCard = memo(function ConnectionCard({
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Clock size={14} />
-              {formatDuration(connection.totalDurationMinutes)}
+              {formatDuration(connection.totalDurationMinutes, locale)}
             </span>
             {connection.crossOperator ? (
               <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800">
@@ -96,12 +96,12 @@ export const ConnectionCard = memo(function ConnectionCard({
         <div className="flex flex-col items-stretch gap-2 sm:w-[220px]">
           <div className="text-right">
             <div className="text-lg font-medium tabular-nums text-foreground">
-              {formatXAF(connection.grandTotalMinor)}
+              {formatXAF(connection.grandTotalMinor, locale)}
             </div>
             {connection.serviceFeeMinor > 0 ? (
               <div className="text-sm text-muted-foreground">
                 {t("connectionFeeNote", {
-                  fee: formatXAF(connection.serviceFeeMinor),
+                  fee: formatXAF(connection.serviceFeeMinor, locale),
                 })}
               </div>
             ) : null}

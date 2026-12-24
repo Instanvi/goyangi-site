@@ -93,7 +93,7 @@ export function SegmentPicker({
           <span>{t("chooseStops")}</span>
         </div>
         <span className="tabular-nums text-xs font-medium text-primary-600 dark:text-primary-400">
-          {formatXAF(segmentFare, locale)} / seat
+          {formatXAF(segmentFare, locale)} {t("perSeat")}
         </span>
       </div>
 
@@ -167,8 +167,8 @@ export function SegmentPicker({
         </span>
         <span className="text-muted-foreground">
           {stopsBetween === 0
-            ? "Direct"
-            : `${stopsBetween} stop${stopsBetween > 1 ? "s" : ""} in between`}
+            ? t("direct")
+            : t("inBetween", { count: stopsBetween })}
         </span>
       </div>
     </section>

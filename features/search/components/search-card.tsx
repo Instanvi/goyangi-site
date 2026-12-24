@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowsLeftRight,
-  CalendarBlank,
   CaretDown,
   MagnifyingGlass,
   Minus,
@@ -22,23 +21,15 @@ import {
 import { Drawer } from "vaul";
 import { CityCombobox } from "@/components/search/CityCombobox";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { useAvailableDays } from "@/features/trips/hooks/use-available-days";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
-import {
-  TRIP_TYPES,
-  isTripType,
-  type TripType,
-} from "@/features/search/constants";
 import { useCities } from "@/features/trips/hooks/use-cities";
 import { prefetchSegmentSearch } from "@/features/trips/hooks/use-trips";
 import { useBookingStore } from "@/store/booking";
@@ -54,34 +45,17 @@ function townIdFromParam(cities: City[], param?: string): string {
   return findCity(cities, param)?.id ?? param;
 }
 
-const TRIP_TYPE_LABEL_KEYS = {
-  "one-way": "oneWay",
-  "round-trip": "roundTrip",
-} as const satisfies Record<TripType, string>;
-
 const searchSchema = z
   .object({
-    from: z.string().min(1, "Select origin city"),
-    to: z.string().min(1, "Select destination city"),
-    date: z.string().min(1, "Select departure date"),
-    returnDate: z.string().optional(),
-    tripType: z.enum(["one-way", "round-trip"]),
+    from: z.string().min(1, "errorFrom"),
+    to: z.string().min(1, "errorTo"),
+    date: z.string().min(1, "errorDate"),
     pax: z.number().int().min(1).max(6),
-    flexible: z.boolean(),
   })
   .refine((data) => data.from !== data.to, {
-    message: "Origin and destination must differ",
+    message: "errorSame",
     path: ["to"],
-  })
-  .refine(
-    (data) =>
-      data.tripType !== "round-trip" ||
-      Boolean(data.returnDate && data.returnDate >= data.date),
-    {
-      message: "Return must be on or after departure",
-      path: ["returnDate"],
-    },
-  );
+  });
 
 type SearchValues = z.infer<typeof searchSchema>;
 
@@ -91,8 +65,6 @@ interface SearchCardProps {
   initialFrom?: string;
   initialTo?: string;
   initialDate?: string;
-  initialReturnDate?: string;
-  initialTripType?: TripType;
   initialPax?: number;
   variant?: "hero" | "compact";
   /** Full-bleed card chrome; form fields stay in max-w-6xl. */
@@ -101,8 +73,6 @@ interface SearchCardProps {
     from: string;
     to: string;
     date: string;
-    returnDate?: string;
-    tripType: TripType;
     pax: number;
   }) => void;
 }
@@ -112,8 +82,6 @@ export function SearchCard({
   initialFrom,
   initialTo,
   initialDate,
-  initialReturnDate,
-  initialTripType = "one-way",
   initialPax = 1,
   variant = "hero",
   fullBleed = false,
@@ -143,7 +111,6 @@ export function SearchCard({
   const [fromOpen, setFromOpen] = useState(false);
   const [toOpen, setToOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
-  const [returnPickerOpen, setReturnPickerOpen] = useState(false);
   const [paxOpen, setPaxOpen] = useState(false);
 
   /** Close current picker, then open the next with a short beat for animation. */
@@ -158,10 +125,7 @@ export function SearchCard({
       from: resolvedInitialFrom,
       to: resolvedInitialTo,
       date: initialDate || todayIso,
-      returnDate: initialReturnDate || addDaysISO(initialDate || todayIso, 2),
-      tripType: initialTripType,
       pax: initialPax,
-      flexible: false,
     },
   });
 
@@ -191,11 +155,9 @@ export function SearchCard({
       setValue("to", resolvedTo);
     }
   }, [cities, getValues, setValue, initialFrom, initialTo]);
-  const tripType = watch("tripType");
   const from = watch("from");
   const to = watch("to");
   const date = watch("date");
-  const returnDate = watch("returnDate") || addDaysISO(date, 2);
   const pax = watch("pax");
 
   // Availability calendars load as soon as the route is known, before any search.
@@ -204,11 +166,6 @@ export function SearchCard({
     samePlace ? "" : from,
     samePlace ? "" : to
   );
-  const returnCalendar = useAvailableDays(
-    samePlace || tripType !== "round-trip" ? "" : to,
-    samePlace || tripType !== "round-trip" ? "" : from
-  );
-
   // Warm trip search while the passenger finishes the form.
   useEffect(() => {
     if (!from || !to || !date || from === to) return;
@@ -232,12 +189,14 @@ export function SearchCard({
       errors.from?.message ||
       errors.to?.message ||
       errors.date?.message ||
-      errors.returnDate?.message ||
-      errors.tripType?.message ||
       errors.pax?.message;
-    toast.error(
-      typeof first === "string" ? first : "Check your search details",
-    );
+    const known = [
+      "errorFrom",
+      "errorTo",
+      "errorDate",
+      "errorSame",
+    ] as const;
+    toast.error(t(known.find((key) => key === first) ?? "errorCheck"));
   };
 
   const toIsoDay = (day: Date) => {
@@ -266,17 +225,12 @@ export function SearchCard({
       });
     }
 
-    const effectiveReturn =
-      values.tripType === "round-trip" ? values.returnDate : undefined;
-
     if (onSearchSubmit) {
       startTransition(() => {
         onSearchSubmit({
           from: fromSlug,
           to: toSlug,
           date: values.date,
-          returnDate: effectiveReturn,
-          tripType: values.tripType,
           pax: values.pax,
         });
       });
@@ -288,9 +242,6 @@ export function SearchCard({
       to: toSlug,
       date: values.date,
       pax: String(values.pax),
-      tripType: values.tripType,
-      ...(effectiveReturn ? { returnDate: effectiveReturn } : {}),
-      ...(values.flexible ? { flex: "1" } : {}),
     });
     startTransition(() => {
       router.push(`/${locale}/search?${qs.toString()}`);
@@ -300,7 +251,6 @@ export function SearchCard({
   const todayObj = new Date();
   todayObj.setHours(0, 0, 0, 0);
   const departObj = parseIsoDay(date);
-  const returnFromDate = parseIsoDay(date);
 
   const paxContent = (
     <div className="flex items-center justify-between gap-4 p-3.5">
@@ -308,7 +258,7 @@ export function SearchCard({
         <div className="text-sm font-medium text-foreground">
           {t("passengers")}
         </div>
-        <div className="text-xs text-muted-foreground">Max 6 per booking</div>
+        <div className="text-xs text-muted-foreground">{t("maxPassengers")}</div>
       </div>
       <div className="flex items-center gap-2.5">
         <Button
@@ -319,7 +269,7 @@ export function SearchCard({
             setValue("pax", Math.max(1, pax - 1), { shouldValidate: true })
           }
           disabled={pax <= 1}
-          aria-label="Decrease passengers"
+          aria-label={t("decreasePassengers")}
           className="h-9 w-9 border-border"
         >
           <Minus size={15} weight="bold" />
@@ -335,7 +285,7 @@ export function SearchCard({
             setValue("pax", Math.min(6, pax + 1), { shouldValidate: true })
           }
           disabled={pax >= 6}
-          aria-label="Increase passengers"
+          aria-label={t("increasePassengers")}
           className="h-9 w-9 border-border"
         >
           <Plus size={15} weight="bold" />
@@ -370,69 +320,8 @@ export function SearchCard({
             fullBleed && !isCompact && "md:px-6"
           )}
         >
-        {/* Google Flights-Style Top Utility Row: Trip Type, Passengers, Flexible Dates */}
         <div className="mb-3 flex min-h-9 items-center justify-between gap-x-2 gap-y-1">
           <div className="flex min-w-0 shrink-0 items-center gap-2">
-            <FormField
-              control={control}
-              name="tripType"
-              render={({ field }) => (
-                <FormItem className="space-y-0">
-                  <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        className="h-9 w-[9.5rem] shrink-0 justify-between gap-1.5 rounded-full border-transparent bg-muted px-3 text-xs font-medium text-foreground hover:bg-muted/80 active:scale-100"
-                      >
-                        <span className="truncate">
-                          {t(TRIP_TYPE_LABEL_KEYS[field.value])}
-                        </span>
-                        <CaretDown
-                          size={12}
-                          weight="bold"
-                          className="shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-[9.5rem]">
-                      {TRIP_TYPES.map((type) => (
-                        <DropdownMenuItem
-                          key={type}
-                          onSelect={() => {
-                            if (!isTripType(type)) return;
-                            field.onChange(type);
-                            if (type === "round-trip") {
-                              const currentDate = getValues("date");
-                              const currentReturn = getValues("returnDate");
-                              if (
-                                !currentReturn ||
-                                currentReturn < currentDate
-                              ) {
-                                setValue(
-                                  "returnDate",
-                                  addDaysISO(currentDate, 2),
-                                );
-                              }
-                            }
-                          }}
-                          className={cn(
-                            "text-xs font-medium",
-                            field.value === type &&
-                              "bg-primary-50 text-primary-700 focus:bg-primary-50 focus:text-primary-700 dark:bg-primary-950/60 dark:text-primary-300",
-                          )}
-                        >
-                          {t(TRIP_TYPE_LABEL_KEYS[type])}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </FormItem>
-              )}
-            />
-
             {isDesktop ? (
               <DropdownMenu
                 modal={false}
@@ -511,32 +400,9 @@ export function SearchCard({
             )}
           </div>
 
-          {!isCompact && (
-            <FormField
-              control={control}
-              name="flexible"
-              render={({ field }) => (
-                <FormItem className="shrink-0 space-y-0">
-                  <Label className="inline-flex h-9 cursor-pointer items-center gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={(checked) =>
-                          field.onChange(checked === true)
-                        }
-                      />
-                    </FormControl>
-                    <span className="whitespace-nowrap">
-                      {t("flexibleDates")}
-                    </span>
-                  </Label>
-                </FormItem>
-              )}
-            />
-          )}
         </div>
 
-        {/* Main Input Row: [From ⇄ To] + [Departure | Return] (+ compact CTA) */}
+        {/* Main Input Row: [From ⇄ To] + Departure (+ compact CTA) */}
         <div
           className={cn(
             "grid grid-cols-1 gap-2.5",
@@ -563,7 +429,6 @@ export function SearchCard({
                       if (next) {
                         setToOpen(false);
                         setDateOpen(false);
-                        setReturnPickerOpen(false);
                       }
                     }}
                     onChange={(cityId) => {
@@ -572,7 +437,6 @@ export function SearchCard({
                       openNextField(() => {
                         setToOpen(true);
                         setDateOpen(false);
-                        setReturnPickerOpen(false);
                       });
                     }}
                     compact={isCompact}
@@ -611,7 +475,6 @@ export function SearchCard({
                       if (next) {
                         setFromOpen(false);
                         setDateOpen(false);
-                        setReturnPickerOpen(false);
                       }
                     }}
                     onChange={(cityId) => {
@@ -620,7 +483,6 @@ export function SearchCard({
                       openNextField(() => {
                         setDateOpen(true);
                         setFromOpen(false);
-                        setReturnPickerOpen(false);
                       });
                     }}
                     compact={isCompact}
@@ -630,7 +492,7 @@ export function SearchCard({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="min-w-0">
             <FormField
               control={control}
               name="date"
@@ -649,7 +511,6 @@ export function SearchCard({
                       if (next) {
                         setFromOpen(false);
                         setToOpen(false);
-                        setReturnPickerOpen(false);
                       }
                     }}
                     formatValue={(d) => formatDate(toIsoDay(d), locale)}
@@ -657,88 +518,13 @@ export function SearchCard({
                       if (!day) return;
                       const iso = toIsoDay(day);
                       field.onChange(iso);
-                      const currentReturn = getValues("returnDate");
-                      if (!currentReturn || currentReturn < iso) {
-                        setValue("returnDate", addDaysISO(iso, 2));
-                      }
                       setDateOpen(false);
-                      if (getValues("tripType") === "round-trip") {
-                        openNextField(() => {
-                          setReturnPickerOpen(true);
-                          setFromOpen(false);
-                          setToOpen(false);
-                        });
-                      }
                     }}
                   />
                 </FormItem>
               )}
             />
 
-            <div
-              className={cn("min-w-0", isCompact ? "h-11" : "h-[52px] md:h-12")}
-            >
-              {tripType === "round-trip" ? (
-                <FormField
-                  control={control}
-                  name="returnDate"
-                  render={({ field }) => (
-                    <FormItem className="h-full space-y-0">
-                      <DatePicker
-                        label={t("returnDate")}
-                        value={parseIsoDay(field.value || returnDate)}
-                        fromDate={returnFromDate}
-                        markedLabel={t("busesAvailable")}
-                        {...returnCalendar}
-                        compact={isCompact}
-                        align="end"
-                        open={returnPickerOpen}
-                        onOpenChange={(next) => {
-                          setReturnPickerOpen(next);
-                          if (next) {
-                            setFromOpen(false);
-                            setToOpen(false);
-                            setDateOpen(false);
-                          }
-                        }}
-                        formatValue={(d) => formatDate(toIsoDay(d), locale)}
-                        onChange={(day) => {
-                          if (!day) return;
-                          field.onChange(toIsoDay(day));
-                        }}
-                      />
-                    </FormItem>
-                  )}
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setValue("tripType", "round-trip");
-                    if (returnDate < date) {
-                      setValue("returnDate", addDaysISO(date, 2));
-                    }
-                    setReturnPickerOpen(true);
-                  }}
-                  className="flex h-full w-full items-center gap-2.5 rounded-md border border-dashed border-border bg-background/60 px-3 py-2 text-left transition-colors hover:bg-muted/50"
-                >
-                  <CalendarBlank
-                    size={18}
-                    weight="regular"
-                    className="shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-600 dark:text-neutral-300">
-                      {t("returnDate")}
-                    </div>
-                    <div className="truncate font-date text-[13px] font-normal leading-tight text-foreground">
-                      + Add return
-                    </div>
-                  </div>
-                </button>
-              )}
-            </div>
           </div>
 
           {isCompact && (

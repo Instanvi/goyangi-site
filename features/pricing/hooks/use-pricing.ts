@@ -8,7 +8,7 @@ function seatQuoteKey(input: PricingQuoteInput) {
   const seatsKey = (input.seats ?? [])
     .map(
       (s) =>
-        `${s.seatNumber}:${s.ticketCategoryId ?? ""}:${s.boardingStopId ?? ""}:${s.alightingStopId ?? ""}`
+        `${s.seatNumber ?? ""}:${s.ticketCategoryId ?? ""}:${s.boardingStopId ?? ""}:${s.alightingStopId ?? ""}`
     )
     .join("|");
   return [

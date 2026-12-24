@@ -10,8 +10,20 @@ import {
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+
+const ERROR_KEYS = [
+  "errorFirstName",
+  "errorLastName",
+  "errorPhone",
+  "errorEmail",
+] as const;
+
+function isErrorKey(value: string): value is (typeof ERROR_KEYS)[number] {
+  return (ERROR_KEYS as readonly string[]).includes(value);
+}
 
 const Form = FormProvider;
 
@@ -137,7 +149,10 @@ const FormMessage = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { error, formMessageId } = useFormField();
-  const body = error ? String(error.message ?? "") : children;
+  const t = useTranslations("checkout");
+  const message = error ? String(error.message ?? "") : "";
+  // Schemas shared by both languages use translation keys as messages.
+  const body = error ? (isErrorKey(message) ? t(message) : message) : children;
   if (!body) return null;
   return (
     <p

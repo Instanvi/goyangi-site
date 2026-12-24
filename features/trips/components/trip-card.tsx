@@ -23,7 +23,6 @@ import {
   busClassBadgeClass,
   formatCatalogCode,
 } from "@/features/trips/constants";
-import { StationStatusBadge } from "@/features/trips/components/station-status-badge";
 import { SaleActions } from "@/features/trips/components/sale-actions";
 import {
   getSaleOptions,
@@ -232,18 +231,9 @@ export const TripCard = memo(function TripCard({
         </div>
       </div>
 
-      {/* Compact footer: status + class + details only */}
+      {/* Compact footer: class + details only */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 px-4 py-2 dark:border-neutral-800 sm:px-5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {(trip.originOperatingStatus || trip.originConnectivity) && (
-            <StationStatusBadge
-              operatingStatus={trip.originOperatingStatus}
-              connectivity={trip.originConnectivity}
-            />
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2">
           <span
             className={cn(
               "rounded-full px-2.5 py-1 text-sm font-medium tracking-wide",
@@ -391,7 +381,7 @@ export const TripCard = memo(function TripCard({
                         {" · "}
                         {formatCatalogCode(trip.busClass)}
                         {" · "}
-                        {trip.seatsTotal} seats
+                        {t("busSeats", { count: trip.seatsTotal })}
                       </p>
                     ) : null}
                   </div>

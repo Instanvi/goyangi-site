@@ -74,11 +74,12 @@ import {
   routeStopId,
 } from "@/lib/utils";
 
+/** Messages are keys of the `checkout` translations. */
 const passengerEntrySchema = z.object({
   seatNumber: z.string().min(1),
-  firstName: z.string().min(2, "First name is required"),
-  lastName: z.string().min(2, "Last name is required"),
-  phone: z.string().refine(isValidPhone, "Enter a valid phone number"),
+  firstName: z.string().trim().min(2, "errorFirstName"),
+  lastName: z.string().trim().min(2, "errorLastName"),
+  phone: z.string().refine(isValidPhone, "errorPhone"),
   gender: z.enum(["", "male", "female", "other"]).optional(),
   idDocType: z.enum(["", "national_id", "passport", "driver_license"]).optional(),
   idDocNumber: z.string().optional(),
@@ -87,10 +88,10 @@ const passengerEntrySchema = z.object({
 });
 
 const passengersSchema = z.object({
-  contactFirstName: z.string().min(2, "First name is required"),
-  contactLastName: z.string().min(2, "Last name is required"),
-  contactPhone: z.string().refine(isValidPhone, "Enter a valid phone number"),
-  contactEmail: z.string().email("Invalid email").optional().or(z.literal("")),
+  contactFirstName: z.string().trim().min(2, "errorFirstName"),
+  contactLastName: z.string().trim().min(2, "errorLastName"),
+  contactPhone: z.string().refine(isValidPhone, "errorPhone"),
+  contactEmail: z.string().email("errorEmail").optional().or(z.literal("")),
   passengers: z.array(passengerEntrySchema).min(1),
   notes: z.string().max(300).optional(),
 });
@@ -109,17 +110,14 @@ type PassengersFieldPath =
 function firstPassengersError(
   formErrors: FieldErrors<PassengersFormValues>,
   usingContactForFirstPassenger: boolean
-): { message: string; name: PassengersFieldPath } | null {
+): PassengersFieldPath | null {
   for (const key of [
     "contactFirstName",
     "contactLastName",
     "contactPhone",
     "contactEmail",
   ] as const) {
-    const message = formErrors[key]?.message;
-    if (typeof message === "string" && message) {
-      return { message, name: key };
-    }
+    if (formErrors[key]?.message) return key;
   }
 
   const passengers = formErrors.passengers;
@@ -129,31 +127,14 @@ function firstPassengersError(
     const passenger = passengers[index];
     if (!passenger) continue;
     const hidden = index === 0 && usingContactForFirstPassenger;
-    const checks: {
-      key: "firstName" | "lastName" | "phone";
-      name: PassengersFieldPath;
-    }[] = [
-      {
-        key: "firstName",
-        name: hidden ? "contactFirstName" : `passengers.${index}.firstName`,
-      },
-      {
-        key: "lastName",
-        name: hidden ? "contactLastName" : `passengers.${index}.lastName`,
-      },
-      {
-        key: "phone",
-        name: hidden ? "contactPhone" : `passengers.${index}.phone`,
-      },
-    ];
-    for (const check of checks) {
-      const message = passenger[check.key]?.message;
-      if (typeof message === "string" && message) {
-        return {
-          message: hidden ? message : `Passenger ${index + 1}: ${message}`,
-          name: check.name,
-        };
-      }
+    if (passenger.firstName?.message) {
+      return hidden ? "contactFirstName" : `passengers.${index}.firstName`;
+    }
+    if (passenger.lastName?.message) {
+      return hidden ? "contactLastName" : `passengers.${index}.lastName`;
+    }
+    if (passenger.phone?.message) {
+      return hidden ? "contactPhone" : `passengers.${index}.phone`;
     }
   }
 
@@ -239,11 +220,11 @@ export default function PassengersPage({
   useEffect(() => {
     if (!hydrated) return;
     if (selectedSeats.length > 0) return;
-    toast.error("Select your seats before entering passenger details.");
+    toast.error(t("selectSeatsFirst"));
     router.replace(
       `/${locale}/booking/${tripId}/seats?pax=${Math.max(1, passengerCount)}`
     );
-  }, [hydrated, selectedSeats.length, passengerCount, tripId, locale, router]);
+  }, [hydrated, selectedSeats.length, passengerCount, tripId, locale, router, t]);
 
   const authNameParts = (authUser?.name ?? "").trim().split(" ");
   const defaultFirst = customer?.firstName || authNameParts[0] || "";
@@ -395,10 +376,44 @@ export default function PassengersPage({
     }
   }, [defaultTicketCategoryId, getValues, setValue, seatsToUse.length]);
 
+  // Trip fares cover the whole route: ask core what each type costs on this ride.
+  const categoryQuoteInput = useMemo(() => {
+    if (!tripId || ticketCategories.length === 0) return null;
+    return {
+      tripId,
+      channel: "online" as const,
+      seats: ticketCategories.map((category) => ({
+        ticketCategoryId: category.id,
+        boardingStopId: routeStopId(boardingStopId) || undefined,
+        alightingStopId: routeStopId(alightingStopId) || undefined,
+      })),
+    };
+  }, [tripId, ticketCategories, boardingStopId, alightingStopId]);
+  const { data: categoryQuote } = useSeatQuote(categoryQuoteInput);
+  const ridePrices = useMemo(
+    () =>
+      new Map(
+        (categoryQuote?.seats ?? []).map((line) => [
+          line.ticketCategoryId,
+          line.segmentFareMinor ?? line.baseFareMinor,
+        ])
+      ),
+    [categoryQuote]
+  );
+  const categoryLabel = (category: TripTicketCategory) => {
+    const price = ridePrices.get(category.id);
+    return price === undefined
+      ? category.name
+      : `${category.name} · ${formatXAF(price, locale)}`;
+  };
+
   const unitPriceMinor = segmentPriceMinor ?? selectedTrip?.priceMinor ?? 5000;
   const fallbackFare = computeBookingFare({
     passengers: watchedPassengers ?? [],
-    ticketCategories,
+    ticketCategories: ticketCategories.flatMap((category) => {
+      const priceMinor = ridePrices.get(category.id);
+      return priceMinor === undefined ? [] : [{ ...category, priceMinor }];
+    }),
     unitPriceMinor,
     seatCount: seatsToUse.length,
   });
@@ -503,14 +518,16 @@ export default function PassengersPage({
   }, [editablePaxIndices, openPaxPanel]);
 
   const onInvalid = (formErrors: FieldErrors<PassengersFormValues>) => {
-    const first = firstPassengersError(formErrors, sameAsContact);
-    toast.error(first?.message ?? "Check the form and try again.");
-    if (!first) return;
-    const match = /^passengers\.(\d+)\./.exec(first.name);
+    const field = firstPassengersError(formErrors, sameAsContact);
+    if (!field) {
+      toast.error(t("errorForm"));
+      return;
+    }
+    const match = /^passengers\.(\d+)\./.exec(field);
     if (match) {
       setOpenPaxPanel(`pax-${match[1]}`);
     }
-    requestAnimationFrame(() => setFocus(first.name));
+    requestAnimationFrame(() => setFocus(field));
   };
 
   const submitPassengers = handleSubmit(onSubmit, onInvalid);
@@ -532,11 +549,11 @@ export default function PassengersPage({
     return (
       <main className="mx-auto flex min-h-[40vh] w-full max-w-xl flex-col items-center justify-center gap-3 px-4 py-16 text-center">
         <p className="text-sm text-muted-foreground">
-          No seats selected. Returning to the seat map…
+          {t("noSeats")}
         </p>
         <Button asChild variant="outline" size="sm">
           <Link href={`/${locale}/booking/${tripId}/seats?pax=${passengerCount}`}>
-            Choose seats
+            {t("chooseSeats")}
           </Link>
         </Button>
       </main>
@@ -551,7 +568,7 @@ export default function PassengersPage({
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
-          Back to seats
+          {t("backToSeats")}
         </Link>
       </div>
 
@@ -564,7 +581,7 @@ export default function PassengersPage({
 
       <div className="mb-4 mt-2">
         <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
-          Your details
+          {t("yourDetails")}
         </h1>
       </div>
 
@@ -583,9 +600,9 @@ export default function PassengersPage({
                 : "border-border text-muted-foreground hover:border-primary-300 hover:text-foreground"
             )}
           >
-            For myself
+            {t("forMyself")}
             <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-              I am passenger 1
+              {t("forMyselfHint")}
             </span>
           </button>
           <button
@@ -598,9 +615,9 @@ export default function PassengersPage({
                 : "border-border text-muted-foreground hover:border-primary-300 hover:text-foreground"
             )}
           >
-            For others
+            {t("forOthers")}
             <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-              Enter each traveler
+              {t("forOthersHint")}
             </span>
           </button>
         </div>
@@ -648,7 +665,7 @@ export default function PassengersPage({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel required className="font-medium">
-                        First name
+                        {t("firstName")}
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -668,7 +685,7 @@ export default function PassengersPage({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel required className="font-medium">
-                        Last name
+                        {t("lastName")}
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -688,7 +705,7 @@ export default function PassengersPage({
                   render={({ field, fieldState }) => (
                     <FormItem className="sm:col-span-2">
                       <FormLabel required className="font-medium">
-                        Phone
+                        {t("phone")}
                       </FormLabel>
                       <FormControl>
                         <CheckoutPhoneField
@@ -710,7 +727,7 @@ export default function PassengersPage({
                   render={({ field }) => (
                     <FormItem className="sm:col-span-2">
                       <FormLabel className="font-medium">
-                        Email (optional)
+                        {t("email")}
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -733,28 +750,27 @@ export default function PassengersPage({
                 {sameAsContact && showTicketCategoryPicker ? (
                   <div className="space-y-3">
                     <h2 className="text-sm font-medium text-foreground">
-                      Seat {fields[0]?.seatNumber} · you
+                      {t("seatYou", { seat: fields[0]?.seatNumber ?? "" })}
                     </h2>
                     <FormField
                       control={control}
                       name="passengers.0.ticketCategoryId"
                       render={({ field: catField }) => (
                         <FormItem>
-                          <FormLabel>Ticket</FormLabel>
+                          <FormLabel>{t("ticketType")}</FormLabel>
                           <Select
                             value={catField.value || defaultTicketCategoryId}
                             onValueChange={catField.onChange}
                           >
                             <FormControl>
                               <SelectTrigger className="h-11 rounded-md text-sm">
-                                <SelectValue placeholder="Select" />
+                                <SelectValue placeholder={t("selectPlaceholder")} />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
                               {ticketCategories.map((cat) => (
                                 <SelectItem key={cat.id} value={cat.id}>
-                                  {cat.name} ·{" "}
-                                  {formatXAF(cat.priceMinor, locale)}
+                                  {categoryLabel(cat)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -769,7 +785,9 @@ export default function PassengersPage({
                 {editablePaxIndices.length > 0 ? (
                   <div className="space-y-4">
                     <h2 className="text-sm font-medium text-foreground">
-                      {sameAsContact ? "Other passengers" : "Passengers"}
+                      {sameAsContact
+                        ? t("otherPassengers")
+                        : t("passengersHeading")}
                     </h2>
 
                     <Accordion
@@ -803,8 +821,10 @@ export default function PassengersPage({
                             <AccordionTrigger className="px-0 hover:bg-transparent sm:px-0">
                               <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
                                 <span className="truncate font-medium text-foreground">
-                                  Seat {field.seatNumber} · passenger{" "}
-                                  {index + 1}
+                                  {t("seatPassenger", {
+                                    seat: field.seatNumber,
+                                    number: index + 1,
+                                  })}
                                 </span>
                                 {filled ? (
                                   <span className="truncate text-xs font-normal text-muted-foreground">
@@ -812,7 +832,7 @@ export default function PassengersPage({
                                   </span>
                                 ) : (
                                   <span className="text-xs font-normal text-muted-foreground">
-                                    Add details
+                                    {t("addDetails")}
                                   </span>
                                 )}
                               </span>
@@ -825,7 +845,7 @@ export default function PassengersPage({
                                     name={`passengers.${index}.ticketCategoryId`}
                                     render={({ field: catField }) => (
                                       <FormItem>
-                                        <FormLabel>Ticket</FormLabel>
+                                        <FormLabel>{t("ticketType")}</FormLabel>
                                         <Select
                                           value={
                                             catField.value ||
@@ -835,7 +855,7 @@ export default function PassengersPage({
                                         >
                                           <FormControl>
                                             <SelectTrigger className="h-11 rounded-md text-sm">
-                                              <SelectValue placeholder="Select" />
+                                              <SelectValue placeholder={t("selectPlaceholder")} />
                                             </SelectTrigger>
                                           </FormControl>
                                           <SelectContent>
@@ -844,11 +864,7 @@ export default function PassengersPage({
                                                 key={cat.id}
                                                 value={cat.id}
                                               >
-                                                {cat.name} ·{" "}
-                                                {formatXAF(
-                                                  cat.priceMinor,
-                                                  locale
-                                                )}
+                                                {categoryLabel(cat)}
                                               </SelectItem>
                                             ))}
                                           </SelectContent>
@@ -869,7 +885,7 @@ export default function PassengersPage({
                                           required
                                           className="font-medium"
                                         >
-                                          First name
+                                          {t("firstName")}
                                         </FormLabel>
                                         <FormControl>
                                           <Input
@@ -891,7 +907,7 @@ export default function PassengersPage({
                                           required
                                           className="font-medium"
                                         >
-                                          Last name
+                                          {t("lastName")}
                                         </FormLabel>
                                         <FormControl>
                                           <Input
@@ -916,7 +932,7 @@ export default function PassengersPage({
                                           required
                                           className="font-medium"
                                         >
-                                          Phone
+                                          {t("phone")}
                                         </FormLabel>
                                         <FormControl>
                                           <CheckoutPhoneField
@@ -966,7 +982,7 @@ export default function PassengersPage({
                     disabled={holdExpired || tripDeparted}
                     className="h-12 rounded-md bg-primary-500 text-base font-medium text-white hover:bg-primary-600"
                   >
-                    Continue to payment
+                    {t("continueToPayment")}
                   </Button>
                 }
               />
@@ -977,8 +993,7 @@ export default function PassengersPage({
             <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
               <div>
                 <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
-                  {seatsToUse.length}{" "}
-                  {seatsToUse.length === 1 ? "seat" : "seats"}
+                  {t("seatCount", { count: seatsToUse.length })}
                 </div>
                 <div className="tabular-nums font-heading text-lg font-medium text-foreground">
                   {formatXAF(summaryTotalMinor, locale)}
@@ -992,7 +1007,7 @@ export default function PassengersPage({
                 disabled={holdExpired || tripDeparted}
                 className="h-12 rounded-md bg-primary-500 px-6 text-sm font-medium text-white hover:bg-primary-600"
               >
-                Continue
+                {t("continueShort")}
               </Button>
             </div>
           </div>

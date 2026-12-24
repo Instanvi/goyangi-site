@@ -1,5 +1,6 @@
 export interface QuoteSeatInput {
-  seatNumber: string;
+  /** Left out when only the fare of a ticket type is needed. */
+  seatNumber?: string;
   ticketCategoryId?: string;
   boardingStopId?: string;
   alightingStopId?: string;

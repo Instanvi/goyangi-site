@@ -105,8 +105,10 @@ export function TimeInput({
             disabled={disabled}
             aria-label={label}
             className={cn(
-              "h-9 w-full justify-start gap-2 rounded-[5px] px-2.5 text-xs font-medium tabular-nums",
-              !value && "text-muted-foreground"
+              "h-9 w-full justify-start gap-2 rounded-[5px] border px-2.5 text-xs font-medium tabular-nums",
+              value
+                ? "border-primary-500"
+                : "border-border text-muted-foreground"
             )}
           >
             <Clock size={14} weight="bold" className="shrink-0 text-muted-foreground" />

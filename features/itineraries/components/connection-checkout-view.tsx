@@ -177,7 +177,7 @@ export default function ConnectionCheckoutPage() {
   if (!hydrated) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center text-sm text-muted-foreground">
-        Loading…
+        {t("loading")}
       </main>
     );
   }
@@ -218,7 +218,7 @@ export default function ConnectionCheckoutPage() {
 
     if (reserveMode && !authUser?.id) {
       toast.error(
-        "Sign in to reserve seats. Your hold starts after the reservation fee is paid."
+        t("signInToReserve")
       );
       router.push(`/${locale}/account`);
       return;
@@ -232,6 +232,7 @@ export default function ConnectionCheckoutPage() {
         values: data,
         paymentMethod,
         paymentProvider,
+        t: (key, values) => t(key as "errorCard", values),
       });
       if (!check.ok) {
         if (check.field === "phone") setPaymentPhoneError(check.message);
@@ -302,7 +303,7 @@ export default function ConnectionCheckoutPage() {
       if (!reserveMode && !response.payment && !response.checkoutUrl) {
         toast.error(
           response.instructions ||
-            "Payment could not be started. Please try again."
+            t("paymentNotStarted")
         );
         return;
       }
@@ -313,10 +314,9 @@ export default function ConnectionCheckoutPage() {
         return;
       }
       toast.success(
-        response.instructions ||
-          (reserveMode
-            ? t("reserveSuccess")
-            : `Itinerary ${response.itinerary.reference} created`)
+        reserveMode
+          ? t("reserveSuccess")
+          : t("itineraryCreated", { reference: response.itinerary.reference })
       );
       // Opens the journey itself: it follows the payment, then shows the QR codes.
       const params = new URLSearchParams({
@@ -328,7 +328,7 @@ export default function ConnectionCheckoutPage() {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Could not create connecting journey. Please try again."
+          : t("itineraryFailed")
       );
     } finally {
       submittingRef.current = false;
@@ -347,7 +347,7 @@ export default function ConnectionCheckoutPage() {
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
-          Back to passengers
+          {t("backToPassengers")}
         </Link>
       </div>
 
@@ -360,7 +360,7 @@ export default function ConnectionCheckoutPage() {
       />
 
       <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
-        Checkout
+        {t("checkoutTitle")}
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {leg1?.origin} → {leg2?.destination} · {formatXAF(payableMinor, locale)}
@@ -401,13 +401,13 @@ export default function ConnectionCheckoutPage() {
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-medium text-foreground">
-                Booking contact
+                {t("bookingContact")}
               </h2>
               <Link
                 href={`/${locale}/booking/connection/passengers`}
                 className="text-xs font-medium text-primary-600 hover:underline"
               >
-                Edit
+                {t("edit")}
               </Link>
             </div>
             <p className="mt-2 text-sm text-foreground">
@@ -419,13 +419,13 @@ export default function ConnectionCheckoutPage() {
           <div className="border-t border-border pt-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-medium text-foreground">
-                Travelers ({pax})
+                {t("passengerCount", { count: pax })}
               </h2>
               <Link
                 href={`/${locale}/booking/connection/passengers`}
                 className="text-xs font-medium text-primary-600 hover:underline"
               >
-                Edit
+                {t("edit")}
               </Link>
             </div>
             <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
@@ -438,8 +438,10 @@ export default function ConnectionCheckoutPage() {
                     {traveler.firstName} {traveler.lastName}
                   </div>
                   <div className="mt-0.5 text-xs text-muted-foreground">
-                    Leg 1 · {leg1Seats[index] ?? "—"} · Leg 2 ·{" "}
-                    {leg2Seats[index] ?? "—"}
+                    {t("legSeats", {
+                      first: leg1Seats[index] ?? "—",
+                      second: leg2Seats[index] ?? "—",
+                    })}
                     {traveler.phone ? ` · ${traveler.phone}` : ""}
                   </div>
                 </li>
@@ -452,7 +454,6 @@ export default function ConnectionCheckoutPage() {
               <h2 className="text-sm font-medium text-foreground">
                 {t("promoTitle")}
               </h2>
-              <p className="text-xs text-muted-foreground">{t("promoHint")}</p>
               {authUser?.id ? (
                 accountPromos.length > 0 ? (
                   <div className="flex flex-col gap-2">
@@ -503,7 +504,7 @@ export default function ConnectionCheckoutPage() {
                   onClick={() => openAuthModal()}
                   className="text-sm font-medium text-primary-600 hover:underline"
                 >
-                  {t("promoSignIn")}
+                  {t("promoLink")}
                 </button>
               )}
             </div>

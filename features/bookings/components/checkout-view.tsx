@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Lock } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  cancelOnlineBooking,
   createOnlineBooking,
   lookupOnlineBooking,
 } from "@/features/bookings/api/bookings.service";
@@ -51,7 +52,7 @@ import {
   getSaleOptions,
   resolveSaleMode,
 } from "@/features/trips/lib/origin-bookability";
-import type { AccountBookingItem, TripTicketCategory } from "@/lib/types";
+import type { AccountBookingItem } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { HoldTimer } from "@/components/checkout/HoldTimer";
@@ -122,9 +123,7 @@ export default function CheckoutPage({
   const [paymentStatusPhone, setPaymentStatusPhone] = useState<string | null>(
     null
   );
-  const [paymentInstructions, setPaymentInstructions] = useState<string | null>(
-    null
-  );
+  const [promoOpen, setPromoOpen] = useState(false);
   const [paymentPhoneError, setPaymentPhoneError] = useState<string | null>(
     null
   );
@@ -145,13 +144,6 @@ export default function CheckoutPage({
     enabled: Boolean(authUser?.id),
     staleTime: 60_000,
   });
-
-  const ticketCategories: TripTicketCategory[] = useMemo(() => {
-    const rows = seatMapData?.ticketCategories ?? [];
-    return [...rows].sort(
-      (a, b) => a.sortOrder - b.sortOrder || a.priceMinor - b.priceMinor
-    );
-  }, [seatMapData?.ticketCategories]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -176,11 +168,11 @@ export default function CheckoutPage({
   useEffect(() => {
     if (!hydrated) return;
     if (selectedSeats.length > 0) return;
-    toast.error("Select your seats to continue checkout.");
+    toast.error(t("selectSeatsFirst"));
     router.replace(
       `/${locale}/booking/${tripId}/seats?pax=${Math.max(1, passengerCount)}`
     );
-  }, [hydrated, selectedSeats.length, passengerCount, tripId, locale, router]);
+  }, [hydrated, selectedSeats.length, passengerCount, tripId, locale, router, t]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -192,7 +184,7 @@ export default function CheckoutPage({
       (p) => p.firstName.trim().length >= 2 && p.lastName.trim().length >= 2
     );
     if (seatsMatch && hasNames && customer?.firstName) return;
-    toast.message("Add passenger details before paying.");
+    toast.message(t("addPassengersFirst"));
     router.replace(`/${locale}/booking/${tripId}/passengers`);
   }, [
     hydrated,
@@ -202,6 +194,7 @@ export default function CheckoutPage({
     tripId,
     locale,
     router,
+    t,
   ]);
 
   const form = useForm<CheckoutPaymentValues>({
@@ -226,7 +219,8 @@ export default function CheckoutPage({
   const unitPriceMinor = segmentPriceMinor ?? selectedTrip?.priceMinor ?? 5000;
   const fallbackFare = computeBookingFare({
     passengers: passengersDraft,
-    ticketCategories,
+    // Whole-route prices are wrong for a partial ride; the quote has the real ones.
+    ticketCategories: [],
     unitPriceMinor,
     seatCount: seatsToUse.length || passengersDraft.length,
   });
@@ -426,7 +420,7 @@ export default function CheckoutPage({
       return;
     }
     if (passengersDraft.length === 0 || selectedSeats.length === 0) {
-      toast.error("Select your seats and passengers to continue.");
+      toast.error(t("selectSeatsFirst"));
       router.replace(
         `/${locale}/booking/${tripId}/seats?pax=${Math.max(1, passengerCount)}`
       );
@@ -436,7 +430,7 @@ export default function CheckoutPage({
     setPaymentPhoneError(null);
 
     if (reserveMode && !authUser?.id) {
-      toast.error("Sign in to reserve seats. Your hold starts after the reservation fee is paid.");
+      toast.error(t("signInToReserve"));
       router.push(`/${locale}/account`);
       return;
     }
@@ -450,6 +444,7 @@ export default function CheckoutPage({
         values: data,
         paymentMethod,
         paymentProvider,
+        t: (key, values) => t(key as "errorCard", values),
       });
       if (!check.ok) {
         if (check.field === "phone") {
@@ -467,7 +462,6 @@ export default function CheckoutPage({
     submittingRef.current = true;
     setSubmitting(true);
     setPaymentFailureReason(null);
-    setPaymentInstructions(null);
     setPaymentPhase("creating");
     try {
       const passengersPayload = passengersDraft.map((p) => ({
@@ -536,13 +530,12 @@ export default function CheckoutPage({
         setPaymentPhase("failed");
         setPaymentFailureReason(
           response.instructions ||
-            "Payment could not be started. Please try again."
+            t("paymentNotStarted")
         );
         return;
       }
 
       setLatestBookingResponse(response);
-      setPaymentInstructions(response.instructions ?? null);
       if (authUser?.id) {
         const accountBooking: AccountBookingItem = {
           id: response.booking.id,
@@ -615,7 +608,7 @@ export default function CheckoutPage({
       const message =
         err instanceof Error
           ? err.message
-          : "Payment could not be completed. Please try again.";
+          : t("paymentNotCompleted");
       setPaymentPhase("failed");
       setPaymentFailureReason(message);
     } finally {
@@ -627,8 +620,37 @@ export default function CheckoutPage({
   const dismissPaymentDialog = useCallback(() => {
     setPaymentPhase("idle");
     setPaymentFailureReason(null);
-    setPaymentInstructions(null);
   }, []);
+
+  /** Cancels the unpaid booking so its seats can be booked again right away. */
+  const changePayment = async () => {
+    const pending = latestResponse?.booking;
+    if (!pending || !paymentLookupContact) return;
+    try {
+      const current = await lookupOnlineBooking(
+        pending.reference,
+        paymentLookupContact
+      );
+      const paid =
+        current?.status === "confirmed" ||
+        current?.reservationActive ||
+        current?.payments?.some((p) => p.status === "paid");
+      if (paid) {
+        toast.success(t("changeNumberPaid"));
+        return;
+      }
+      if (current?.status === "pending") {
+        await cancelOnlineBooking(pending.reference, {
+          contact: paymentLookupContact,
+          reason: "Passenger changed the payment method before paying",
+        });
+      }
+      dismissPaymentDialog();
+      toast.message(t("changeNumberDone"));
+    } catch {
+      toast.error(t("changeNumberFailed"));
+    }
+  };
 
   const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     void handleSubmit(onSubmit)(event);
@@ -638,13 +660,13 @@ export default function CheckoutPage({
     return (
       <main className="mx-auto flex min-h-[40vh] w-full max-w-xl flex-col items-center justify-center gap-3 px-4 py-16 text-center">
         <p className="text-sm text-muted-foreground">
-          No seats selected. Returning to the seat map…
+          {t("noSeats")}
         </p>
         <Button asChild variant="outline" size="sm">
           <Link
             href={`/${locale}/booking/${tripId}/seats?pax=${passengerCount}`}
           >
-            Choose seats
+            {t("chooseSeats")}
           </Link>
         </Button>
       </main>
@@ -661,7 +683,7 @@ export default function CheckoutPage({
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
-          Back to passengers
+          {t("backToPassengers")}
         </Link>
       </div>
 
@@ -677,11 +699,8 @@ export default function CheckoutPage({
 
       <div className="mb-6 mt-2">
         <h1 className="font-heading text-lg font-medium text-black sm:text-xl">
-          Checkout
+          {t("checkoutTitle")}
         </h1>
-        <p className="mt-0.5 max-w-xl text-sm font-normal text-neutral-600">
-          {reserveMode ? t("checkoutSubtitleReserve") : t("checkoutSubtitlePay")}
-        </p>
       </div>
 
       {selectedTrip && !tripDeparted && saleBlockMessage && (
@@ -738,26 +757,47 @@ export default function CheckoutPage({
           className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14"
           noValidate
         >
-          <div className="space-y-10">
-            <section className="space-y-5 border-b border-border pb-10">
+          <div className="space-y-8">
+            <CheckoutPaymentSection
+              control={control}
+              setValue={setValue}
+              paymentMethod={paymentMethod}
+              paymentProvider={paymentProvider}
+              paymentOptions={paymentOptions}
+              onSelect={setPaymentSelection}
+              paymentPhoneError={paymentPhoneError}
+              onClearPhoneError={() => setPaymentPhoneError(null)}
+              contactPhone={customer?.phone}
+              payableMinor={payableMinor}
+              locale={locale}
+              reserveMode={reserveMode}
+              reservationHoldHours={24}
+            />
+
+            <section className="space-y-3 border-t border-border pt-8">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-heading text-base font-medium text-foreground sm:text-lg">
-                    Travelers
+                    {t("travelers")}
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {customer
-                      ? `Contact: ${customer.firstName} ${customer.lastName}${
-                          customer.phone ? ` · ${customer.phone}` : ""
-                        }`
-                      : "Contact details from the previous step."}
+                      ? t("contactLine", {
+                          name: [
+                            `${customer.firstName} ${customer.lastName}`,
+                            customer.phone,
+                          ]
+                            .filter(Boolean)
+                            .join(" · "),
+                        })
+                      : null}
                   </p>
                 </div>
                 <Link
                   href={passengersHref}
                   className="shrink-0 text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
                 >
-                  Edit
+                  {t("edit")}
                 </Link>
               </div>
               <ul className="divide-y divide-border rounded-md border border-border">
@@ -770,7 +810,7 @@ export default function CheckoutPage({
                       {p.firstName} {p.lastName}
                     </span>
                     <span className="tabular-nums text-muted-foreground">
-                      Seat {p.seatNumber}
+                      {t("seatNumber", { seat: p.seatNumber })}
                     </span>
                   </li>
                 ))}
@@ -778,18 +818,22 @@ export default function CheckoutPage({
             </section>
 
             {!reserveMode ? (
-              <section className="space-y-3 border-b border-border pb-10">
-                <div>
-                  <h2 className="font-heading text-base font-medium text-foreground sm:text-lg">
-                    {t("promoTitle")}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t("promoHint")}
-                  </p>
-                </div>
-                {authUser?.id ? (
+              <section className="border-t border-border pt-6">
+                <button
+                  type="button"
+                  aria-expanded={promoOpen}
+                  onClick={() =>
+                    authUser?.id ? setPromoOpen((open) => !open) : openAuthModal()
+                  }
+                  className="min-h-11 text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
+                >
+                  {accountPromos.length > 0
+                    ? t("promoAvailable", { count: accountPromos.length })
+                    : t("promoLink")}
+                </button>
+                {promoOpen && authUser?.id ? (
                   accountPromos.length > 0 ? (
-                    <div className="flex flex-col gap-2">
+                    <div className="mt-2 flex flex-col gap-2">
                       <label className="flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2.5 text-sm">
                         <input
                           type="radio"
@@ -837,36 +881,12 @@ export default function CheckoutPage({
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      {t("promoNone")}
+                      {t("promoEmpty")}
                     </p>
                   )
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal()}
-                    className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400"
-                  >
-                    {t("promoSignIn")}
-                  </button>
-                )}
+                ) : null}
               </section>
             ) : null}
-
-            <CheckoutPaymentSection
-              control={control}
-              setValue={setValue}
-              paymentMethod={paymentMethod}
-              paymentProvider={paymentProvider}
-              paymentOptions={paymentOptions}
-              onSelect={setPaymentSelection}
-              paymentPhoneError={paymentPhoneError}
-              onClearPhoneError={() => setPaymentPhoneError(null)}
-              contactPhone={customer?.phone}
-              payableMinor={payableMinor}
-              locale={locale}
-              reserveMode={reserveMode}
-              reservationHoldHours={24}
-            />
           </div>
 
           <aside>
@@ -880,8 +900,6 @@ export default function CheckoutPage({
                 discountMinor={discountMinor}
                 promoCode={selectedPromoCode || null}
                 appliedRules={appliedRules}
-                passengers={passengersDraft}
-                editPassengersHref={passengersHref}
                 reservationFeeMinor={reserveMode ? reservationFeeMinor : 0}
                 reservationFeeIsDefaultPercent={
                   reserveMode && reservationFeeIsDefaultPercent
@@ -934,9 +952,7 @@ export default function CheckoutPage({
                 <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
                   {reserveMode
                     ? t("dueNowReserve")
-                    : `${seatsToUse.length} ${
-                        seatsToUse.length === 1 ? "seat" : "seats"
-                      }`}
+                    : t("seatCount", { count: seatsToUse.length })}
                 </div>
                 <div className="tabular-nums font-heading text-lg font-medium text-foreground">
                   {formatXAF(payableMinor, locale)}
@@ -978,7 +994,12 @@ export default function CheckoutPage({
         reserveMode={reserveMode}
         failureReason={paymentFailureReason}
         paymentPhone={paymentStatusPhone}
-        instructions={paymentInstructions}
+        paymentProvider={paymentProvider}
+        expiresAt={
+          latestResponse?.booking?.paymentWindowExpiresAt ??
+          latestResponse?.booking?.expiresAt
+        }
+        onChangePayment={changePayment}
         onDismiss={dismissPaymentDialog}
         onRetry={dismissPaymentDialog}
         onSearchAgain={() => router.push(`/${locale}/search`)}

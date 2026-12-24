@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   MagnifyingGlass,
   Question,
+  Ticket,
   UserCircle,
 } from "@phosphor-icons/react";
 import {
@@ -48,6 +49,12 @@ export function BottomTabBar() {
         pathname.startsWith(`/${locale}/search`),
     },
     {
+      href: `/${locale}/manage`,
+      label: t("trips"),
+      icon: Ticket,
+      isActive: pathname.startsWith(`/${locale}/manage`),
+    },
+    {
       href: `/${locale}/help`,
       label: t("help"),
       icon: Question,
@@ -59,8 +66,7 @@ export function BottomTabBar() {
       icon: UserCircle,
       isActive:
         pathname.startsWith(`/${locale}/account`) ||
-        pathname.startsWith(`/${locale}/login`) ||
-        pathname.startsWith(`/${locale}/manage`),
+        pathname.startsWith(`/${locale}/login`),
       onPrefetch: prefetchAccount,
     },
   ];

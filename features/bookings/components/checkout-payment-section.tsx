@@ -93,7 +93,7 @@ export function CheckoutPaymentSection({
       <div
         role="radiogroup"
         aria-label={t("paymentTitle")}
-        className="flex flex-wrap gap-2"
+        className="grid grid-cols-1 gap-2 sm:grid-cols-3"
       >
         {paymentOptions.map((opt) => {
           const active =
@@ -104,16 +104,14 @@ export function CheckoutPaymentSection({
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={opt.title}
-              title={opt.title}
               onClick={() => {
                 onSelect(opt.method, opt.provider);
                 onClearPhoneError();
               }}
               className={cn(
-                "inline-flex h-12 min-w-[72px] items-center justify-center gap-1.5 rounded-md border px-3 transition-colors",
+                "inline-flex h-12 items-center gap-2 rounded-md border px-3 text-sm font-medium text-foreground transition-colors",
                 active
-                  ? "border-black"
+                  ? "border-primary-500 ring-1 ring-primary-500"
                   : "border-border hover:border-neutral-400"
               )}
             >
@@ -127,6 +125,7 @@ export function CheckoutPaymentSection({
                   className="h-5 w-auto object-contain"
                 />
               ))}
+              <span className="whitespace-nowrap">{opt.title}</span>
             </button>
           );
         })}

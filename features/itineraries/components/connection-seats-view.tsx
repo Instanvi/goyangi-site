@@ -127,7 +127,7 @@ export default function ConnectionSeatsPage() {
           if (!result.ok && result.code !== "timeout") {
             toggleConnectionSeat(activeConnectionLeg, normalized);
             patchSeatOptimistic(normalized, "hold");
-            toast.error(result.message ?? "Could not release seat");
+            toast.error(t("releaseFailed"));
           }
         });
         return;
@@ -154,7 +154,7 @@ export default function ConnectionSeatsPage() {
         if (isHoldRefused(result)) {
           toggleConnectionSeat(activeConnectionLeg, normalized);
           patchSeatOptimistic(normalized, "release");
-          toast.error(result.message ?? "Seat is no longer available");
+          toast.error(t("seatGone"));
         }
       });
     },
@@ -168,6 +168,7 @@ export default function ConnectionSeatsPage() {
       toggleConnectionSeat,
       patchSeatOptimistic,
       startHoldTimer,
+      t,
     ]
   );
 
@@ -179,7 +180,7 @@ export default function ConnectionSeatsPage() {
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft size={16} />
-        {tSearch("editSearch")}
+        {t("backToResults")}
       </button>
 
       <BookingStepper currentStep={2} connection canReachSeats />
@@ -211,7 +212,7 @@ export default function ConnectionSeatsPage() {
               )}
             >
               <div className="text-xs font-medium">
-                {tSearch("connectionLabel")} · {legNum}
+                {tSearch("legLabel", { number: legNum })}
               </div>
               <div className="mt-0.5 text-[11px] opacity-90">
                 {item

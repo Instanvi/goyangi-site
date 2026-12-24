@@ -27,25 +27,16 @@ export function SeatMapSkeleton({
       aria-label="Loading seat map"
       className={cn(className)}
     >
-      {/* Legend — categories first, then status */}
+      {/* Legend */}
       <div className="mb-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          {[48, 56, 44].map((w, i) => (
-            <div key={i} className="inline-flex items-center gap-1.5">
-              <Skeleton className="size-1.5 rounded-full" />
-              <Skeleton className="h-3" style={{ width: w }} />
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-border pt-3">
-          {[72, 64, 56, 68, 60].map((w, i) => (
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          {[72, 64, 56].map((w, i) => (
             <div key={i} className="inline-flex items-center gap-1.5">
               <Skeleton className="h-5 w-5 rounded-t-md rounded-b-sm" />
               <Skeleton className="h-3" style={{ width: w }} />
             </div>
           ))}
         </div>
-        <Skeleton className="mx-auto h-3 w-36" />
       </div>
 
       {/* Bus body */}
