@@ -13,3 +13,6 @@ export const GENDER_OPTIONS = [
   { value: "female", label: "Female" },
   { value: "other", label: "Other" },
 ] as const;
+
+/** Core allows 30 lookups a minute per booking and checks the gateway every 10 s. */
+export const PAYMENT_POLL_MS = 5_000;

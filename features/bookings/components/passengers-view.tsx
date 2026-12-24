@@ -70,6 +70,7 @@ import {
   hasDeparted,
   isValidPhone,
   normalizePhone,
+  realEmail,
   routeStopId,
 } from "@/lib/utils";
 
@@ -249,7 +250,7 @@ export default function PassengersPage({
   const defaultLast =
     customer?.lastName || authNameParts.slice(1).join(" ") || "";
   const defaultPhone = customer?.phone || authUser?.phoneNumber || "";
-  const defaultEmail = customer?.email || authUser?.email || "";
+  const defaultEmail = realEmail(customer?.email) || realEmail(authUser?.email);
 
   const draftBySeat = useMemo(() => {
     const map = new Map(passengersDraft.map((p) => [p.seatNumber, p]));

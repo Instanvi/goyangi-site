@@ -26,6 +26,7 @@ import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { getAccountPromocodes } from "@/lib/api/auth";
+import { useConnectionFare } from "@/features/itineraries/hooks/use-connection-fare";
 import type { PassengerDraft } from "@/store/booking";
 import { useBookingStore } from "@/store/booking";
 import { useAuthStore } from "@/store/auth";
@@ -82,6 +83,7 @@ export default function ConnectionCheckoutPage() {
     setPaymentSelection,
     idempotencyKey,
     customer,
+    softHoldHolderId,
     passengersDraft,
     setLatestItineraryResponse,
   } = useBookingStore();
@@ -165,6 +167,13 @@ export default function ConnectionCheckoutPage() {
         ? t("offlineSameDay")
         : t("stationClosed");
 
+  const fare = useConnectionFare(
+    selectedConnection,
+    leg1Seats,
+    leg2Seats,
+    passengerCount
+  );
+
   if (!hydrated) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center text-sm text-muted-foreground">
@@ -192,10 +201,9 @@ export default function ConnectionCheckoutPage() {
   const isMobileMoney = paymentMethod === "mobile_money";
   const selectedPromo = accountPromos.find((p) => p.code === selectedPromoCode);
   const discountMinor = selectedPromo?.discountMinor ?? 0;
-  const payableMinor = Math.max(
-    0,
-    selectedConnection.grandTotalMinor - discountMinor
-  );
+  const payableMinor = reserveMode
+    ? fare.reserveMinor
+    : Math.max(0, fare.bookMinor - discountMinor);
 
   const onSubmit = async (data: CheckoutPaymentValues) => {
     if (submittingRef.current) return;
@@ -255,6 +263,7 @@ export default function ConnectionCheckoutPage() {
         channel: "online",
         mode: reserveMode ? "reserve" : "book",
         idempotencyKey: idempotencyKey ?? generateIdempotencyKey(),
+        softHoldHolderId: softHoldHolderId ?? undefined,
         customer: {
           firstName: customer.firstName,
           lastName: customer.lastName,
@@ -309,7 +318,12 @@ export default function ConnectionCheckoutPage() {
             ? t("reserveSuccess")
             : `Itinerary ${response.itinerary.reference} created`)
       );
-      router.push(`/${locale}/account`);
+      // Opens the journey itself: it follows the payment, then shows the QR codes.
+      const params = new URLSearchParams({
+        ref: response.itinerary.reference,
+        contact: contactPhone || customer.email || "",
+      });
+      router.push(`/${locale}/manage?${params.toString()}`);
     } catch (err) {
       toast.error(
         err instanceof Error
@@ -350,7 +364,7 @@ export default function ConnectionCheckoutPage() {
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {leg1?.origin} → {leg2?.destination} · {formatXAF(payableMinor, locale)}
-        {discountMinor > 0 ? (
+        {discountMinor > 0 && !reserveMode ? (
           <span className="ml-1 text-emerald-700 dark:text-emerald-400">
             (−{formatXAF(discountMinor, locale)})
           </span>

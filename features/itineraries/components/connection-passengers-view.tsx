@@ -18,6 +18,7 @@ import {
   CheckCircle,
   User,
 } from "@phosphor-icons/react";
+import { useConnectionFare } from "@/features/itineraries/hooks/use-connection-fare";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,6 +52,7 @@ import {
   formatXAF,
   isValidPhone,
   normalizePhone,
+  realEmail,
 } from "@/lib/utils";
 
 const travelerSchema = z.object({
@@ -164,13 +166,19 @@ export default function ConnectionPassengersPage() {
   >({});
 
   const pax = Math.max(1, passengerCount);
+  const fare = useConnectionFare(
+    selectedConnection,
+    leg1Seats,
+    leg2Seats,
+    pax
+  );
 
   const authNameParts = (authUser?.name ?? "").trim().split(" ");
   const defaultFirst = customer?.firstName || authNameParts[0] || "";
   const defaultLast =
     customer?.lastName || authNameParts.slice(1).join(" ") || "";
   const defaultPhone = customer?.phone || authUser?.phoneNumber || "";
-  const defaultEmail = customer?.email || authUser?.email || "";
+  const defaultEmail = realEmail(customer?.email) || realEmail(authUser?.email);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -322,7 +330,7 @@ export default function ConnectionPassengersPage() {
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {leg1?.origin} → {leg2?.destination} ·{" "}
-        {formatXAF(selectedConnection.grandTotalMinor)} · {pax}{" "}
+        {formatXAF(fare.bookMinor, locale)} · {pax}{" "}
         {pax === 1 ? "passenger" : "passengers"}
       </p>
       {pax > 1 ? (

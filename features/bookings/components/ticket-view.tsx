@@ -13,6 +13,7 @@ import {
   WhatsappLogo,
   CalendarPlus,
 } from "@phosphor-icons/react";
+import { PAYMENT_POLL_MS } from "@/features/bookings/constants";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { CountdownPill } from "@/components/checkout/CountdownPill";
 import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
@@ -29,7 +30,7 @@ import { lookupOnlineBooking } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
-import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
+import { formatDate, formatTime, formatXAF } from "@/lib/utils";
 
 export default function TicketPage() {
   const t = useTranslations("ticket");
@@ -60,7 +61,7 @@ export default function TicketPage() {
         (booking.status === "pending" ||
           latestResponse?.payment?.status === "pending")
     ),
-    refetchInterval: 4000,
+    refetchInterval: PAYMENT_POLL_MS,
     retry: false,
   });
 
@@ -144,8 +145,9 @@ export default function TicketPage() {
   const destinationLabel = routeParts[1] || "";
 
   const handleDownloadCalendar = () => {
-    const start = toISODateString(departureAt).replace(/-/g, "");
-    const timePart = formatTime(departureAt, "en").replace(":", "");
+    const start = new Date(departureAt)
+      .toISOString()
+      .replace(/[-:]|\.\d{3}/g, "");
     const description = [
       `Booking ${booking.reference}`,
       `Seats: ${seatsList}`,
@@ -156,7 +158,7 @@ export default function TicketPage() {
       "VERSION:2.0",
       "BEGIN:VEVENT",
       `SUMMARY:Goyanki Bus: ${routeName}`,
-      `DTSTART:${start}T${timePart}00`,
+      `DTSTART:${start}`,
       `DESCRIPTION:${description.replace(/\n/g, "\\n")}`,
       "END:VEVENT",
       "END:VCALENDAR",

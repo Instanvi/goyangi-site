@@ -19,11 +19,16 @@ import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
 import {
   applyOptimisticSeatPatch,
+  isHoldRefused,
   SEAT_KEYS,
   useTripSeatsLive,
 } from "@/features/seats/hooks/use-seats";
 import type { LiveSeatMap } from "@/features/seats/types";
-import { prefetchSeatQuote } from "@/features/pricing/hooks/use-pricing";
+import { mergeAppliedRules } from "@/features/bookings/lib/fare";
+import {
+  prefetchSeatQuote,
+  useSeatQuote,
+} from "@/features/pricing/hooks/use-pricing";
 import { getSaleOptions, resolveSaleMode } from "@/features/trips/lib/origin-bookability";
 import { cityIdForUrl } from "@/lib/cities";
 import {
@@ -125,12 +130,12 @@ export default function SeatSelectionPage({
 
   const patchSeatOptimistic = useCallback(
     (seat: string, action: "hold" | "release") => {
-      if (!trip?.id) return;
+      if (!trip) return;
       queryClient.setQueryData<LiveSeatMap>(SEAT_KEYS.map(trip.id), (current) =>
         current ? applyOptimisticSeatPatch(current, seat, action) : current
       );
     },
-    [queryClient, trip?.id]
+    [queryClient, trip]
   );
 
   const bumpSeatGen = useCallback((seat: string) => {
@@ -150,7 +155,22 @@ export default function SeatSelectionPage({
   const fallbackUnit =
     segmentPriceMinor ?? seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
 
-  const { totalPrice, appliedRules } = useMemo(() => {
+  // Seat-map prices cover the whole route; the quote prices the chosen stops.
+  const seatQuoteInput = useMemo(() => {
+    if (!trip || selectedSeats.length === 0) return null;
+    return {
+      tripId: trip.id,
+      channel: "online" as const,
+      seats: selectedSeats.map((seatNumber) => ({
+        seatNumber,
+        boardingStopId: routeStopId(boardingStopId),
+        alightingStopId: routeStopId(alightingStopId),
+      })),
+    };
+  }, [trip, selectedSeats, boardingStopId, alightingStopId]);
+  const { data: seatQuote } = useSeatQuote(seatQuoteInput);
+
+  const mapFare = useMemo(() => {
     const rulesByKey = new Map<string, PricingAppliedRule>();
     let sum = 0;
     for (const seat of selectedSeats) {
@@ -173,6 +193,11 @@ export default function SeatSelectionPage({
       appliedRules: Array.from(rulesByKey.values()),
     };
   }, [selectedSeats, seatMap?.seatPrices, fallbackUnit]);
+
+  const totalPrice = seatQuote?.subtotalMinor ?? mapFare.totalPrice;
+  const appliedRules = seatQuote
+    ? mergeAppliedRules(seatQuote)
+    : mapFare.appliedRules;
 
   const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
   const saleOptions = getSaleOptions({
@@ -206,7 +231,7 @@ export default function SeatSelectionPage({
         patchSeatOptimistic(normalized, "release");
         void releaseSeat(normalized).then((result) => {
           if (seatOpGenRef.current.get(normalized) !== gen) return;
-          if (!result.ok) {
+          if (!result.ok && result.code !== "timeout") {
             toggleSeat(normalized);
             patchSeatOptimistic(normalized, "hold");
             toast.error(result.message ?? "Could not release seat");
@@ -233,7 +258,7 @@ export default function SeatSelectionPage({
 
       void holdSeat(normalized).then((result) => {
         if (seatOpGenRef.current.get(normalized) !== gen) return;
-        if (!result.ok) {
+        if (isHoldRefused(result)) {
           toggleSeat(normalized);
           patchSeatOptimistic(normalized, "release");
           toast.error(result.message ?? "Seat is no longer available");

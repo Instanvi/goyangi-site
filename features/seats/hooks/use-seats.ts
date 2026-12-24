@@ -42,6 +42,19 @@ export type SoftHoldResult = {
   released?: boolean;
 };
 
+/**
+ * True when the server said no to a hold. A dropped or slow live connection is not a
+ * refusal: the passenger keeps the seat and Core checks it again at booking.
+ */
+export function isHoldRefused(result: SoftHoldResult): boolean {
+  return (
+    !result.ok &&
+    (result.code === "taken" ||
+      result.code === "limit" ||
+      result.code === "invalid")
+  );
+}
+
 export function useTripSeatMap(
   tripId: string | null,
   enabled = true,

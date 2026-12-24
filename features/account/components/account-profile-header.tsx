@@ -28,6 +28,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { realEmail } from "@/lib/utils";
 
 const nameSchema = z.object({
   name: z.string().trim().min(2, "Enter at least 2 characters").max(80),
@@ -91,9 +92,9 @@ function EditProfileForm({
           )}
         />
 
-        {(user.email || user.phoneNumber) && (
+        {(realEmail(user.email) || user.phoneNumber) && (
           <div className="space-y-2 rounded-lg border border-border bg-muted/40 px-3 py-3 text-sm text-neutral-600">
-            {user.email ? (
+            {realEmail(user.email) ? (
               <p className="flex flex-wrap items-center gap-1.5">
                 <span className="font-medium text-black">{t("emailLabel")}</span>
                 <span>{user.email}</span>
@@ -291,7 +292,7 @@ export function AccountProfileHeader({
             </div>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/75">
-              {user.email ? (
+              {realEmail(user.email) ? (
                 <span className="inline-flex items-center gap-1">
                   <span>{user.email}</span>
                   {user.emailVerified ? (

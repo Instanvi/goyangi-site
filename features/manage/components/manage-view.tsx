@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import {
   CheckCircle,
@@ -24,8 +25,12 @@ import {
 } from "@/features/bookings/api/bookings.service";
 import {
   cancelItinerary,
+  confirmItinerary,
   lookupItinerary,
 } from "@/features/itineraries/api/itineraries.service";
+import { PAYMENT_POLL_MS } from "@/features/bookings/constants";
+import { CancelBookingDialog } from "@/features/manage/components/cancel-booking-dialog";
+import { ConfirmReservationForm } from "@/features/manage/components/confirm-reservation-form";
 import type { ItineraryDetail } from "@/features/itineraries/types";
 import { useBookingStore } from "@/store/booking";
 import { useAuthStore } from "@/store/auth";
@@ -57,6 +62,7 @@ import {
   formatXAF,
   isValidEmail,
   isValidPhone,
+  normalizeContact,
   normalizePhone,
 } from "@/lib/utils";
 
@@ -139,6 +145,7 @@ export default function ManageBookingPage({
   });
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [confirmProvider, setConfirmProvider] = useState<
     "mtn_momo" | "orange_money"
@@ -173,8 +180,11 @@ export default function ManageBookingPage({
 
   const autoLookup = useQuery({
     queryKey: ["manage-lookup", urlRef, urlContact],
-    queryFn: () => lookupByRef(urlRef, urlContact),
+    queryFn: () => lookupByRef(urlRef, normalizeContact(urlContact)),
     enabled: autoLookupEnabled,
+    // Follow a payment until it settles.
+    refetchInterval: (query) =>
+      query.state.data?.found?.status === "pending" ? PAYMENT_POLL_MS : false,
     retry: false,
     staleTime: 30_000,
   });
@@ -222,7 +232,7 @@ export default function ManageBookingPage({
     try {
       const result = await lookupByRef(
         values.reference.trim().toUpperCase(),
-        values.contact.trim()
+        normalizeContact(values.contact)
       );
       if (!result.found) {
         setNotFound(t("notFound"));
@@ -297,14 +307,20 @@ export default function ManageBookingPage({
     }
   };
 
+  const manageContact = normalizeContact(
+    form.getValues("contact") ||
+      resolvedBooking?.customer?.phone ||
+      resolvedBooking?.customer?.email ||
+      ""
+  );
+
   const handleCancel = async () => {
     if (!resolvedBooking && !resolvedItinerary) return;
     setCancelling(true);
     try {
       if (resolvedItinerary) {
-        const contactValue = form.getValues("contact").trim();
         const updated = await cancelItinerary(resolvedItinerary.reference, {
-          contact: contactValue,
+          contact: manageContact,
           reason: cancelReason.trim() || "Customer requested cancellation",
         });
         setItinerary(updated);
@@ -312,14 +328,9 @@ export default function ManageBookingPage({
         return;
       }
       if (!resolvedBooking) return;
-      const contactValue =
-        form.getValues("contact").trim() ||
-        resolvedBooking.customer?.phone ||
-        resolvedBooking.customer?.email ||
-        "";
       const updated =
         (await cancelOnlineBooking(resolvedBooking.reference, {
-          contact: contactValue,
+          contact: manageContact,
           reason: cancelReason.trim() || "Customer requested cancellation",
         })) ?? {
           ...resolvedBooking,
@@ -334,8 +345,43 @@ export default function ManageBookingPage({
       setBooking(updated);
       upsertSavedBooking(updated);
       toast.info(t("cancelConfirm"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("cancelFailed"));
     } finally {
+      setCancelOpen(false);
       setCancelling(false);
+    }
+  };
+
+  const handlePayItinerary = async () => {
+    if (!resolvedItinerary) return;
+    const phone = normalizePhone(confirmPhone.trim());
+    if (!isValidPhone(phone)) {
+      toast.error(t("confirmPhoneInvalid"));
+      return;
+    }
+    setConfirming(true);
+    try {
+      await confirmItinerary(resolvedItinerary.reference, {
+        contact: manageContact,
+        payment: {
+          method: "mobile_money",
+          provider: confirmProvider,
+          phoneNumber: phone,
+        },
+      });
+      toast.success(t("confirmStarted"));
+      // Hand over to the URL lookup, which follows the payment until it settles.
+      setItinerary(null);
+      const params = new URLSearchParams({
+        ref: resolvedItinerary.reference,
+        contact: manageContact,
+      });
+      router.replace(`/${locale}/manage?${params.toString()}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("confirmFailed"));
+    } finally {
+      setConfirming(false);
     }
   };
 
@@ -762,16 +808,32 @@ export default function ManageBookingPage({
                     tk.qrCode ? (
                       <div
                         key={tk.id}
-                        className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-card px-2 py-1 text-xs font-medium"
+                        className="mr-2 mt-3 inline-flex flex-col items-center gap-1.5 rounded-lg border border-border bg-white p-3 text-xs font-medium text-neutral-800"
                       >
-                        <QrCode size={14} />
-                        Seat {tk.seatNumber}
+                        <QRCodeSVG value={tk.qrCode} size={128} level="M" />
+                        <span>
+                          {tk.passengerName} · {tk.seatNumber}
+                        </span>
+                        <span className="tabular-nums text-[11px]">
+                          {tk.qrCode}
+                        </span>
                       </div>
                     ) : null
                   )}
               </div>
             ))}
           </div>
+          {resolvedItinerary.status === "pending" &&
+          resolvedItinerary.mode === "reserve" ? (
+            <ConfirmReservationForm
+              provider={confirmProvider}
+              onProviderChange={setConfirmProvider}
+              phone={confirmPhone}
+              onPhoneChange={setConfirmPhone}
+              confirming={confirming}
+              onConfirm={() => void handlePayItinerary()}
+            />
+          ) : null}
           <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
             <span className="tabular-nums font-medium text-primary-600">
               {formatXAF(resolvedItinerary.totalMinor, locale)}
@@ -784,10 +846,10 @@ export default function ManageBookingPage({
                 size="sm"
                 disabled={cancelling}
                 loading={cancelling}
-                onClick={() => void handleCancel()}
+                onClick={() => setCancelOpen(true)}
               >
                 <XCircle size={14} />
-                {t("cancelCta")}
+                {t("cancel")}
               </Button>
             )}
           </div>
@@ -946,7 +1008,7 @@ export default function ManageBookingPage({
                 variant="destructive"
                 disabled={cancelling}
                 loading={cancelling}
-                onClick={() => void handleCancel()}
+                onClick={() => setCancelOpen(true)}
                 className="min-h-[44px]"
               >
                 <XCircle size={16} />
@@ -956,6 +1018,16 @@ export default function ManageBookingPage({
           </div>
         </div>
       )}
+
+      {cancelOpen && (resolvedItinerary || resolvedBooking) ? (
+        <CancelBookingDialog
+          reference={(resolvedItinerary ?? resolvedBooking)!.reference}
+          contact={manageContact}
+          cancelling={cancelling}
+          onConfirm={() => void handleCancel()}
+          onClose={() => setCancelOpen(false)}
+        />
+      ) : null}
 
       {!embedded && savedBookings.length > 0 && (
         <section id="recent" className="mt-10">

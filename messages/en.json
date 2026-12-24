@@ -201,6 +201,7 @@
     "tripDeparted": "This bus has already departed. Go back and choose a later trip."
   },
   "checkout": {
+    "dismissBanner": "Dismiss",
     "offlineSameDay": "The departure terminal is offline, so today's trips cannot be booked online. Buy at the counter or choose a later day.",
     "stationClosed": "The departure station is not selling online. Please choose another trip.",
     "reserveClosedBookNow": "This trip cannot be reserved: reservations close 24 hours before departure. You can still book it by paying the full fare.",
@@ -397,7 +398,16 @@
     "kindReservation": "Reservation",
     "reschedule": "Change date",
     "cancel": "Cancel booking",
-    "cancelConfirm": "Booking cancelled. Refund initiated to your original payment method.",
+    "cancelConfirm": "Booking cancelled. If a refund is due, the operator will process it.",
+    "verifyReason_trip_cancelled": "The operator cancelled this trip.",
+    "cancelFailed": "Could not cancel. Please try again.",
+    "cancelDialogTitle": "Cancel {reference}?",
+    "cancelRefund": "Refund",
+    "cancelFee": "Cancellation fee",
+    "cancelRefundNote": "Seats are released immediately. The refund is processed by the operator.",
+    "cancelNoRefundNote": "Seats are released immediately. Nothing will be refunded.",
+    "cancelDialogConfirm": "Cancel booking",
+    "cancelDialogKeep": "Keep booking",
     "rescheduleSuccess": "Trip moved to {date}. Your QR ticket has been updated.",
     "viewTicket": "View QR ticket"
   },

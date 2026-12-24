@@ -296,7 +296,6 @@ export interface OnlinePaymentInput {
   customerName?: string;
   card?: OnlineFlutterwaveCardInput;
   returnUrl?: string;
-  autoConfirm?: boolean;
 }
 
 export interface CreateOnlineBookingInput {
@@ -349,6 +348,7 @@ export type BookingVerifyReason =
   | "cancelled"
   | "refunded"
   | "trip_departed"
+  | "trip_cancelled"
   | "not_boardable";
 
 export interface OnlineBookingVerifyResult {
@@ -538,6 +538,8 @@ export interface AccountBookingItem {
   reference: string;
   kind?: BookingKind;
   status: BookingStatus;
+  /** Leg of a connecting journey: open and pay it with this `IT-` reference. */
+  itineraryReference?: string | null;
   expiresAt?: string | null;
   channel: BookingChannel;
   totalMinor: number;

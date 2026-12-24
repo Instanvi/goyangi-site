@@ -10,6 +10,11 @@ import type {
   UpdateOnlinePendingBookingInput,
 } from "@/lib/types";
 
+export interface CancellationQuote {
+  refundMinor: number;
+  feeMinor: number;
+}
+
 /**
  * POST /api/v1/online/bookings — direct booking or hold (omit payment / mode=reserve).
  */
@@ -112,6 +117,37 @@ export async function lookupOnlineBooking(
         error,
         "Booking not found or contact does not match."
       )
+    );
+  }
+}
+
+/**
+ * GET /api/v1/online/bookings/:reference/cancellation-quote — what the passenger gets back.
+ */
+export async function getCancellationQuote(
+  reference: string,
+  contact: string
+): Promise<CancellationQuote> {
+  const isItinerary = reference.startsWith("IT-");
+  try {
+    const res = await coreApi.get<
+      ApiSuccessResponse<{
+        quote?: { refundMinor: number; agencyFeeMinor: number };
+        totalRefundMinor?: number;
+        totalAgencyFeeMinor?: number;
+      }>
+    >(
+      `/online/${isItinerary ? "itineraries" : "bookings"}/${encodeURIComponent(reference)}/cancellation-quote`,
+      { params: { contact } }
+    );
+    const { quote, totalRefundMinor, totalAgencyFeeMinor } = res.data.data;
+    return {
+      refundMinor: quote?.refundMinor ?? totalRefundMinor ?? 0,
+      feeMinor: quote?.agencyFeeMinor ?? totalAgencyFeeMinor ?? 0,
+    };
+  } catch (error) {
+    throw new Error(
+      extractApiErrorMessage(error, "Could not calculate the refund.")
     );
   }
 }

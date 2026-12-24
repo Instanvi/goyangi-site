@@ -9,9 +9,11 @@ import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   applyOptimisticSeatPatch,
+  isHoldRefused,
   SEAT_KEYS,
   useTripSeatsLive,
 } from "@/features/seats/hooks/use-seats";
+import { useConnectionFare } from "@/features/itineraries/hooks/use-connection-fare";
 import type { LiveSeatMap } from "@/features/seats/types";
 import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
@@ -75,6 +77,13 @@ export default function ConnectionSeatsPage() {
     releaseSeat,
   } = useTripSeatsLive(tripId, Boolean(tripId), holderId);
 
+  const fare = useConnectionFare(
+    selectedConnection,
+    leg1Seats,
+    leg2Seats,
+    targetPax
+  );
+
   if (!selectedConnection || !leg) {
     redirect(`/${locale}/search`);
   }
@@ -115,7 +124,7 @@ export default function ConnectionSeatsPage() {
         patchSeatOptimistic(normalized, "release");
         void releaseSeat(normalized).then((result) => {
           if (seatOpGenRef.current.get(normalized) !== gen) return;
-          if (!result.ok) {
+          if (!result.ok && result.code !== "timeout") {
             toggleConnectionSeat(activeConnectionLeg, normalized);
             patchSeatOptimistic(normalized, "hold");
             toast.error(result.message ?? "Could not release seat");
@@ -142,7 +151,7 @@ export default function ConnectionSeatsPage() {
 
       void holdSeat(normalized).then((result) => {
         if (seatOpGenRef.current.get(normalized) !== gen) return;
-        if (!result.ok) {
+        if (isHoldRefused(result)) {
           toggleConnectionSeat(activeConnectionLeg, normalized);
           patchSeatOptimistic(normalized, "release");
           toast.error(result.message ?? "Seat is no longer available");
@@ -237,7 +246,7 @@ export default function ConnectionSeatsPage() {
       <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-md border border-border bg-background p-4">
         <div>
           <div className="text-xs text-neutral-600 dark:text-neutral-400">
-            {formatXAF(selectedConnection.grandTotalMinor)}
+            {formatXAF(fare.bookMinor, locale)}
           </div>
           <div className="text-sm font-medium text-foreground">
             {leg1Ready && leg2Ready

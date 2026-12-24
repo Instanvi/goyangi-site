@@ -45,6 +45,7 @@ import {
   validatePaymentInput,
   type CheckoutPaymentValues,
 } from "@/features/bookings/lib/payment-options";
+import { PAYMENT_POLL_MS } from "@/features/bookings/constants";
 import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
 import {
   getSaleOptions,
@@ -318,7 +319,7 @@ export default function CheckoutPage({
     enabled: Boolean(
       shouldPollPayment && latestResponse?.booking?.reference
     ),
-    refetchInterval: shouldPollPayment ? 3000 : false,
+    refetchInterval: shouldPollPayment ? PAYMENT_POLL_MS : false,
     retry: false,
   });
 

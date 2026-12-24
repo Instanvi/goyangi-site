@@ -29,6 +29,15 @@ export function formatCurrency(amountMinor: number, locale: string = "en"): stri
   return formatXAF(amountMinor, locale);
 }
 
+/** Every trip runs on Cameroon time, wherever the visitor's device is. */
+const TRAVEL_TIME_ZONE = "Africa/Douala";
+
+function travelDay(at: Date | string | number): string {
+  return new Date(at).toLocaleDateString("en-CA", {
+    timeZone: TRAVEL_TIME_ZONE,
+  });
+}
+
 /**
  * Format date based on locale
  */
@@ -43,10 +52,13 @@ export function formatDate(
 ): string {
   const dateObj =
     typeof date === "string"
-      ? new Date(date.includes("T") ? date : `${date}T12:00:00`)
+      ? new Date(date.includes("T") ? date : `${date}T12:00:00Z`)
       : date;
   const intlLocale = locale === "fr" ? "fr-CM" : "en-CM";
-  return new Intl.DateTimeFormat(intlLocale, options).format(dateObj);
+  return new Intl.DateTimeFormat(intlLocale, {
+    timeZone: TRAVEL_TIME_ZONE,
+    ...options,
+  }).format(dateObj);
 }
 
 /**
@@ -62,16 +74,16 @@ export function formatTime(date: Date | string, locale: string = "en"): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-    timeZone: "Africa/Douala",
+    timeZone: TRAVEL_TIME_ZONE,
   }).format(dateObj);
 }
 
 /**
- * Extract YYYY-MM-DD from an ISO timestamp
+ * Travel day (YYYY-MM-DD, Cameroon time) of an ISO timestamp
  */
 export function toISODateString(isoTimestamp: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(isoTimestamp)) return isoTimestamp;
-  return isoTimestamp.slice(0, 10);
+  return travelDay(isoTimestamp);
 }
 
 /**
@@ -133,6 +145,18 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+/** Phone accounts get a placeholder address (`…@phone.goyanki.local`): never show or use it. */
+export function realEmail(email?: string | null): string {
+  const value = email?.trim() ?? "";
+  return value.toLowerCase().endsWith(".local") ? "" : value;
+}
+
+/** Phone or email as the API stores it. */
+export function normalizeContact(value: string): string {
+  const trimmed = value.trim();
+  return trimmed.includes("@") ? trimmed : normalizePhone(trimmed);
+}
+
 /**
  * Generate backend-matching booking reference: BK-XXXXXX
  */
@@ -168,11 +192,7 @@ export function generateIdempotencyKey(): string {
 }
 
 export function getTodayISO(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return travelDay(Date.now());
 }
 
 const SYNTHETIC_STOP_ID = /^stop-\d+$/;
@@ -189,11 +209,10 @@ export function hasDeparted(departureAt: string, now = Date.now()): boolean {
   return Number.isNaN(departure) || departure <= now;
 }
 
-/** Local calendar-day window for trip search. Today starts at now, so departed buses are excluded. */
+/** Travel-day window for trip search. Today starts at now, so departed buses are excluded. */
 export function bookableDayWindow(dayISO: string): { dateFrom: string; dateTo: string } {
-  const [y, m, d] = dayISO.split("-").map(Number);
-  const dayStart = new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0).getTime();
-  const dayEnd = new Date(y, (m || 1) - 1, d || 1, 23, 59, 59, 999).getTime();
+  const dayStart = new Date(`${dayISO}T00:00:00+01:00`).getTime();
+  const dayEnd = dayStart + 24 * 60 * 60 * 1000 - 1;
   const now = Date.now();
   const from = now > dayStart && now <= dayEnd ? now : dayStart;
   return {

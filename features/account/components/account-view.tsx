@@ -23,7 +23,7 @@ import { useAuthStore } from "@/store/auth";
 import { AuthForm } from "@/components/auth/AuthForm";
 
 export default function AccountPage() {
-  const { user, isOfflineDemo, setSession } = useAuthStore();
+  const { user, isOfflineDemo, setSession, clearSession } = useAuthStore();
   const [activeTab, setActiveTab] = useState<AccountTab>("reservations");
 
   const sessionQuery = useQuery({
@@ -32,6 +32,8 @@ export default function AccountPage() {
       const res = await getAccountProfile();
       if (res.user) {
         setSession(res.user, res.isOfflineDemo);
+      } else if (res.signedOut) {
+        clearSession();
       }
       return res;
     },

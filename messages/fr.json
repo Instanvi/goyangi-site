@@ -201,6 +201,7 @@
     "tripDeparted": "Ce bus est déjà parti. Revenez en arrière et choisissez un départ plus tard."
   },
   "checkout": {
+    "dismissBanner": "Fermer",
     "offlineSameDay": "Le terminal de départ est hors ligne : les trajets d'aujourd'hui ne peuvent pas être achetés en ligne. Achetez au guichet ou choisissez un autre jour.",
     "stationClosed": "La gare de départ ne vend pas en ligne. Choisissez un autre trajet.",
     "reserveClosedBookNow": "Ce trajet ne peut pas être réservé : les réservations ferment 24 h avant le départ. Vous pouvez encore l'acheter en payant le tarif complet.",
@@ -397,7 +398,16 @@
     "kindReservation": "Réservation",
     "reschedule": "Changer la date",
     "cancel": "Annuler le billet",
-    "cancelConfirm": "Réservation annulée. Le remboursement est en cours.",
+    "cancelConfirm": "Réservation annulée. Si un remboursement est dû, l’opérateur le traitera.",
+    "verifyReason_trip_cancelled": "L’opérateur a annulé ce trajet.",
+    "cancelFailed": "Annulation impossible. Veuillez réessayer.",
+    "cancelDialogTitle": "Annuler {reference} ?",
+    "cancelRefund": "Remboursement",
+    "cancelFee": "Frais d’annulation",
+    "cancelRefundNote": "Les sièges sont libérés immédiatement. Le remboursement est traité par l’opérateur.",
+    "cancelNoRefundNote": "Les sièges sont libérés immédiatement. Rien ne sera remboursé.",
+    "cancelDialogConfirm": "Annuler la réservation",
+    "cancelDialogKeep": "Garder la réservation",
     "rescheduleSuccess": "Voyage déplacé au {date}. Votre QR code a été mis à jour.",
     "viewTicket": "Voir le QR billet"
   },
