@@ -40,11 +40,13 @@ const BookingRow = memo(function BookingRow({
       : b.status;
 
   const handleAction = () => {
-    if (b.status === "confirmed") {
+    if (b.status === "confirmed" && !b.itineraryReference) {
       onViewTickets();
       return;
     }
-    const params = new URLSearchParams({ ref: b.reference });
+    const params = new URLSearchParams({
+      ref: b.itineraryReference ?? b.reference,
+    });
     if (contact) params.set("contact", contact);
     router.push(`/${locale}/manage?${params.toString()}`);
   };
@@ -76,7 +78,7 @@ const BookingRow = memo(function BookingRow({
           ) : null}
         </div>
         <div className="mt-1 text-xs text-muted-foreground">
-          {formatDate(b.createdAt, locale)} · {b.channel}
+          {formatDate(b.createdAt, locale)} · {b.itineraryReference ?? b.channel}
         </div>
       </div>
       <div className="text-right">
@@ -88,7 +90,7 @@ const BookingRow = memo(function BookingRow({
           className="text-xs font-medium text-muted-foreground hover:text-primary-600 dark:hover:text-primary-400"
           onClick={handleAction}
         >
-          {b.status === "confirmed" ? t("viewTickets") : t("viewDetails")}
+          {b.status === "confirmed" && !b.itineraryReference ? t("viewTickets") : t("viewDetails")}
         </button>
       </div>
     </li>

@@ -19,11 +19,17 @@ import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
 import {
   applyOptimisticSeatPatch,
+  isHoldRefused,
+  renewSeatHolds,
   SEAT_KEYS,
   useTripSeatsLive,
 } from "@/features/seats/hooks/use-seats";
 import type { LiveSeatMap } from "@/features/seats/types";
-import { prefetchSeatQuote } from "@/features/pricing/hooks/use-pricing";
+import { fareBeforeRules, mergeAppliedRules } from "@/features/bookings/lib/fare";
+import {
+  prefetchSeatQuote,
+  useSeatQuote,
+} from "@/features/pricing/hooks/use-pricing";
 import { getSaleOptions, resolveSaleMode } from "@/features/trips/lib/origin-bookability";
 import { cityIdForUrl } from "@/lib/cities";
 import {
@@ -35,7 +41,7 @@ import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
 import { SeatMapSkeleton, SeatSummarySkeleton } from "@/features/seats/components/seat-map-skeleton";
-import type { PricingAppliedRule } from "@/features/pricing/types";
+import { useRuleLabel } from "@/features/pricing/hooks/use-rule-label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +69,7 @@ export default function SeatSelectionPage({
 }) {
   const { tripId } = use(params);
   const t = useTranslations("seats");
+  const ruleLabel = useRuleLabel();
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -88,6 +95,7 @@ export default function SeatSelectionPage({
   } = useBookingStore();
   const queryClient = useQueryClient();
   const [isContinuing, startContinueTransition] = useTransition();
+  const [isRenewing, setIsRenewing] = useState(false);
   const [reserveBannerDismissed, setReserveBannerDismissed] = useState(false);
   /** Per-seat op generation so stale soft-hold acks cannot roll back newer taps. */
   const seatOpGenRef = useRef(new Map<string, number>());
@@ -125,12 +133,12 @@ export default function SeatSelectionPage({
 
   const patchSeatOptimistic = useCallback(
     (seat: string, action: "hold" | "release") => {
-      if (!trip?.id) return;
+      if (!trip) return;
       queryClient.setQueryData<LiveSeatMap>(SEAT_KEYS.map(trip.id), (current) =>
         current ? applyOptimisticSeatPatch(current, seat, action) : current
       );
     },
-    [queryClient, trip?.id]
+    [queryClient, trip]
   );
 
   const bumpSeatGen = useCallback((seat: string) => {
@@ -150,29 +158,24 @@ export default function SeatSelectionPage({
   const fallbackUnit =
     segmentPriceMinor ?? seatMap?.priceMinor ?? trip?.priceMinor ?? 0;
 
-  const { totalPrice, appliedRules } = useMemo(() => {
-    const rulesByKey = new Map<string, PricingAppliedRule>();
-    let sum = 0;
-    for (const seat of selectedSeats) {
-      const key = seat.trim().toUpperCase();
-      const priced = seatMap?.seatPrices?.[key];
-      sum += priced?.priceMinor ?? fallbackUnit;
-      const breakdown = priced?.breakdown as
-        | { appliedRules?: PricingAppliedRule[] }
-        | undefined;
-      for (const rule of breakdown?.appliedRules ?? []) {
-        if (!rule || rule.deltaMinor === 0) continue;
-        const rk = `${rule.dimension}:${rule.label}`;
-        const existing = rulesByKey.get(rk);
-        if (existing) existing.deltaMinor += rule.deltaMinor;
-        else rulesByKey.set(rk, { ...rule });
-      }
-    }
+  const seatQuoteInput = useMemo(() => {
+    if (!trip || selectedSeats.length === 0) return null;
     return {
-      totalPrice: sum,
-      appliedRules: Array.from(rulesByKey.values()),
+      tripId: trip.id,
+      channel: "online" as const,
+      seats: selectedSeats.map((seatNumber) => ({
+        seatNumber,
+        boardingStopId: routeStopId(boardingStopId),
+        alightingStopId: routeStopId(alightingStopId),
+      })),
     };
-  }, [selectedSeats, seatMap?.seatPrices, fallbackUnit]);
+  }, [trip, selectedSeats, boardingStopId, alightingStopId]);
+  const { data: seatQuote } = useSeatQuote(seatQuoteInput);
+
+  // Until the exact quote arrives, use the searched fare for this ride.
+  const totalPrice =
+    seatQuote?.subtotalMinor ?? fallbackUnit * selectedSeats.length;
+  const appliedRules = seatQuote ? mergeAppliedRules(seatQuote) : [];
 
   const tripDeparted = Boolean(trip && hasDeparted(trip.departureAt));
   const saleOptions = getSaleOptions({
@@ -206,10 +209,10 @@ export default function SeatSelectionPage({
         patchSeatOptimistic(normalized, "release");
         void releaseSeat(normalized).then((result) => {
           if (seatOpGenRef.current.get(normalized) !== gen) return;
-          if (!result.ok) {
+          if (!result.ok && result.code !== "timeout") {
             toggleSeat(normalized);
             patchSeatOptimistic(normalized, "hold");
-            toast.error(result.message ?? "Could not release seat");
+            toast.error(t("releaseFailed"));
           }
         });
         return;
@@ -233,10 +236,10 @@ export default function SeatSelectionPage({
 
       void holdSeat(normalized).then((result) => {
         if (seatOpGenRef.current.get(normalized) !== gen) return;
-        if (!result.ok) {
+        if (isHoldRefused(result)) {
           toggleSeat(normalized);
           patchSeatOptimistic(normalized, "release");
-          toast.error(result.message ?? "Seat is no longer available");
+          toast.error(t("seatGone"));
         }
       });
     },
@@ -251,11 +254,25 @@ export default function SeatSelectionPage({
       peekSeatToDisplace,
       patchSeatOptimistic,
       startHoldTimer,
+      t,
     ]
   );
 
-  const handleContinue = () => {
-    if (!canContinue || !trip || tripDeparted || isContinuing) return;
+  const handleContinue = async () => {
+    if (!canContinue || !trip || tripDeparted || isContinuing || isRenewing) {
+      return;
+    }
+    setIsRenewing(true);
+    const lost = await renewSeatHolds(
+      selectedSeats.map((seatNumber) => ({ seatNumber, tripId: trip.id })),
+      holdSeat
+    );
+    setIsRenewing(false);
+    if (lost.length > 0) {
+      lost.forEach(toggleSeat);
+      toast.error(t("seatGone"));
+      return;
+    }
     startHoldTimer();
     const board = routeStopId(boardingStopId);
     const alight = routeStopId(alightingStopId);
@@ -298,7 +315,7 @@ export default function SeatSelectionPage({
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
-          Back to results
+          {t("backToResults")}
         </Link>
       </div>
 
@@ -364,10 +381,7 @@ export default function SeatSelectionPage({
               alightingStopId={alightingStopId}
               onChangeSegment={setSegment}
             />
-          ) : (
-            /* Desktop sidebar already shows route — keep stops only on mobile */
-            trip && <ChosenStops trip={trip} className="lg:hidden" />
-          )}
+          ) : null}
           {tripLoading || seatsLoading || !trip || !seatMap ? (
             <SeatMapSkeleton />
           ) : (
@@ -378,6 +392,10 @@ export default function SeatSelectionPage({
               liveConnected={liveConnected}
             />
           )}
+          {/* Desktop sidebar already shows the route. */}
+          {trip && !(trip.stops && trip.stops.length > 2) ? (
+            <ChosenStops trip={trip} className="mb-0 mt-6 lg:hidden" />
+          ) : null}
         </div>
 
         {/* Desktop Sticky Summary */}
@@ -421,10 +439,13 @@ export default function SeatSelectionPage({
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Fare</span>
+                  <span className="text-muted-foreground">{t("fare")}</span>
                   <span className="tabular-nums text-foreground">
                     {selectedSeats.length > 0
-                      ? formatXAF(totalPrice, locale)
+                      ? formatXAF(
+                          fareBeforeRules(totalPrice, appliedRules),
+                          locale
+                        )
                       : t("pricePerSeat", {
                           price: formatXAF(fallbackUnit, locale),
                         })}
@@ -435,7 +456,9 @@ export default function SeatSelectionPage({
                     key={`${rule.dimension}-${rule.label}-${i}`}
                     className="flex items-center justify-between text-xs"
                   >
-                    <span className="text-muted-foreground">{rule.label}</span>
+                    <span className="text-muted-foreground">
+                      {ruleLabel(rule)}
+                    </span>
                     <span className="tabular-nums text-foreground">
                       {rule.deltaMinor >= 0 ? "+" : ""}
                       {formatXAF(rule.deltaMinor, locale)}
@@ -452,16 +475,14 @@ export default function SeatSelectionPage({
 
               <Button
                 type="button"
-                disabled={!canContinue || isContinuing}
+                disabled={!canContinue || isContinuing || isRenewing}
                 aria-busy={isContinuing}
-                onClick={handleContinue}
+                onClick={() => void handleContinue()}
                 className="mt-5 w-full"
               >
                 <span>
                   {canContinue || remaining === 0
-                    ? reserveMode
-                      ? t("continueHold")
-                      : t("continue")
+                    ? t("continue")
                     : t("selectMore", { remaining })}
                 </span>
                 {canContinue && <ArrowRight size={16} weight="bold" />}
@@ -489,15 +510,13 @@ export default function SeatSelectionPage({
           </div>
           <Button
             type="button"
-            disabled={!canContinue || isContinuing}
+            disabled={!canContinue || isContinuing || isRenewing}
             aria-busy={isContinuing}
-            onClick={handleContinue}
+            onClick={() => void handleContinue()}
             className="min-h-[48px] shrink-0"
           >
             {canContinue || remaining === 0
-              ? reserveMode
-                ? t("continueHold")
-                : t("continue")
+              ? t("continue")
               : t("selectMore", { remaining })}
           </Button>
         </div>

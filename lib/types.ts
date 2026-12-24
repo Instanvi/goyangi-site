@@ -296,7 +296,6 @@ export interface OnlinePaymentInput {
   customerName?: string;
   card?: OnlineFlutterwaveCardInput;
   returnUrl?: string;
-  autoConfirm?: boolean;
 }
 
 export interface CreateOnlineBookingInput {
@@ -349,6 +348,7 @@ export type BookingVerifyReason =
   | "cancelled"
   | "refunded"
   | "trip_departed"
+  | "trip_cancelled"
   | "not_boardable";
 
 export interface OnlineBookingVerifyResult {
@@ -386,7 +386,16 @@ export interface OnlineCustomer {
   isBlocked: boolean;
 }
 
+/** Where and when a passenger gets on or off. */
+export interface RidePoint {
+  name: string;
+  city: string;
+  at: string | null;
+}
+
 export interface OnlineTicket {
+  boarding?: RidePoint | null;
+  alighting?: RidePoint | null;
   id: string;
   organizationId: string;
   bookingId: string;
@@ -538,6 +547,8 @@ export interface AccountBookingItem {
   reference: string;
   kind?: BookingKind;
   status: BookingStatus;
+  /** Leg of a connecting journey: open and pay it with this `IT-` reference. */
+  itineraryReference?: string | null;
   expiresAt?: string | null;
   channel: BookingChannel;
   totalMinor: number;
@@ -546,6 +557,8 @@ export interface AccountBookingItem {
 }
 
 export interface AccountTicketItem {
+  boarding?: RidePoint | null;
+  alighting?: RidePoint | null;
   id: string;
   bookingId: string;
   seatNumber: string;

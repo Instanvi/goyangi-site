@@ -80,6 +80,14 @@ export function resolveQuotedFare(opts: {
   };
 }
 
+/** Fare before the price rules, so fare + listed rules add up to the total. */
+export function fareBeforeRules(
+  subtotalMinor: number,
+  rules: PricingAppliedRule[]
+) {
+  return subtotalMinor - rules.reduce((sum, rule) => sum + rule.deltaMinor, 0);
+}
+
 /** Collapse per-seat rule lines that share the same dimension+label into one row. */
 export function mergeAppliedRules(
   quote: PricingQuoteResult

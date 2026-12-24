@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useCallback,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,7 +23,9 @@ import {
   CheckCircle,
   User,
 } from "@phosphor-icons/react";
+import { useConnectionFare } from "@/features/itineraries/hooks/use-connection-fare";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { HoldTimer } from "@/components/checkout/HoldTimer";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -51,12 +58,13 @@ import {
   formatXAF,
   isValidPhone,
   normalizePhone,
+  realEmail,
 } from "@/lib/utils";
 
 const travelerSchema = z.object({
-  firstName: z.string().min(2, "First name is required"),
-  lastName: z.string().min(2, "Last name is required"),
-  phone: z.string().refine(isValidPhone, "Enter a valid phone number"),
+  firstName: z.string().min(2, "errorFirstName"),
+  lastName: z.string().min(2, "errorLastName"),
+  phone: z.string().refine(isValidPhone, "errorPhone"),
   gender: z.enum(["", "male", "female", "other"]).optional(),
   idDocType: z
     .enum(["", "national_id", "passport", "driver_license"])
@@ -66,10 +74,10 @@ const travelerSchema = z.object({
 });
 
 const schema = z.object({
-  contactFirstName: z.string().min(2, "First name is required"),
-  contactLastName: z.string().min(2, "Last name is required"),
-  contactPhone: z.string().refine(isValidPhone, "Enter a valid phone number"),
-  contactEmail: z.string().email("Invalid email").optional().or(z.literal("")),
+  contactFirstName: z.string().min(2, "errorFirstName"),
+  contactLastName: z.string().min(2, "errorLastName"),
+  contactPhone: z.string().refine(isValidPhone, "errorPhone"),
+  contactEmail: z.string().email("errorEmail").optional().or(z.literal("")),
   travelers: z.array(travelerSchema).min(1),
 });
 
@@ -87,17 +95,14 @@ type FieldPath =
 function firstFormError(
   formErrors: FieldErrors<FormValues>,
   sameAsContact: boolean
-): { message: string; name: FieldPath } | null {
+): FieldPath | null {
   for (const key of [
     "contactFirstName",
     "contactLastName",
     "contactPhone",
     "contactEmail",
   ] as const) {
-    const message = formErrors[key]?.message;
-    if (typeof message === "string" && message) {
-      return { message, name: key };
-    }
+    if (formErrors[key]?.message) return key;
   }
 
   const travelers = formErrors.travelers;
@@ -107,31 +112,14 @@ function firstFormError(
     const traveler = travelers[index];
     if (!traveler) continue;
     const hidden = index === 0 && sameAsContact;
-    const checks: {
-      key: "firstName" | "lastName" | "phone";
-      name: FieldPath;
-    }[] = [
-      {
-        key: "firstName",
-        name: hidden ? "contactFirstName" : `travelers.${index}.firstName`,
-      },
-      {
-        key: "lastName",
-        name: hidden ? "contactLastName" : `travelers.${index}.lastName`,
-      },
-      {
-        key: "phone",
-        name: hidden ? "contactPhone" : `travelers.${index}.phone`,
-      },
-    ];
-    for (const check of checks) {
-      const message = traveler[check.key]?.message;
-      if (typeof message === "string" && message) {
-        return {
-          message: hidden ? message : `Traveler ${index + 1}: ${message}`,
-          name: check.name,
-        };
-      }
+    if (traveler.firstName?.message) {
+      return hidden ? "contactFirstName" : `travelers.${index}.firstName`;
+    }
+    if (traveler.lastName?.message) {
+      return hidden ? "contactLastName" : `travelers.${index}.lastName`;
+    }
+    if (traveler.phone?.message) {
+      return hidden ? "contactPhone" : `travelers.${index}.phone`;
     }
   }
 
@@ -157,6 +145,9 @@ export default function ConnectionPassengersPage() {
     setPassengersDraft,
   } = useBookingStore();
 
+  const holdExpiresAt = useBookingStore((s) => s.holdExpiresAt);
+  const [holdExpired, setHoldExpired] = useState(false);
+  const markHoldExpired = useCallback(() => setHoldExpired(true), []);
   const hydrated = useBookingStoreHydrated();
   const [sameAsContact, setSameAsContact] = useState(storedSameAsContact);
   const [expandedOptional, setExpandedOptional] = useState<
@@ -164,13 +155,19 @@ export default function ConnectionPassengersPage() {
   >({});
 
   const pax = Math.max(1, passengerCount);
+  const fare = useConnectionFare(
+    selectedConnection,
+    leg1Seats,
+    leg2Seats,
+    pax
+  );
 
   const authNameParts = (authUser?.name ?? "").trim().split(" ");
   const defaultFirst = customer?.firstName || authNameParts[0] || "";
   const defaultLast =
     customer?.lastName || authNameParts.slice(1).join(" ") || "";
   const defaultPhone = customer?.phone || authUser?.phoneNumber || "";
-  const defaultEmail = customer?.email || authUser?.email || "";
+  const defaultEmail = realEmail(customer?.email) || realEmail(authUser?.email);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -208,7 +205,7 @@ export default function ConnectionPassengersPage() {
   if (!hydrated) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center text-sm text-muted-foreground">
-        Loading…
+        {t("loading")}
       </main>
     );
   }
@@ -278,10 +275,9 @@ export default function ConnectionPassengersPage() {
   };
 
   const onInvalid = (formErrors: FieldErrors<FormValues>) => {
-    const first = firstFormError(formErrors, sameAsContact);
-    toast.error(first?.message ?? "Check the form and try again.");
-    if (!first) return;
-    setFocus(first.name);
+    const field = firstFormError(formErrors, sameAsContact);
+    if (field) setFocus(field);
+    else toast.error(t("errorForm"));
   };
 
   const submitForm = handleSubmit(onSubmit, onInvalid);
@@ -306,7 +302,7 @@ export default function ConnectionPassengersPage() {
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
-          Back to seats
+          {t("backToSeats")}
         </Link>
       </div>
 
@@ -322,15 +318,21 @@ export default function ConnectionPassengersPage() {
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {leg1?.origin} → {leg2?.destination} ·{" "}
-        {formatXAF(selectedConnection.grandTotalMinor)} · {pax}{" "}
-        {pax === 1 ? "passenger" : "passengers"}
+        {formatXAF(fare.bookMinor, locale)} · {t("passengerCount", { count: pax })}
       </p>
       {pax > 1 ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          Enter each traveler&apos;s details. Seat order matches the seats you
-          picked on each leg.
+          {t("connectionSeatHint")}
         </p>
       ) : null}
+
+      <div className="mt-4">
+        <HoldTimer
+          holdExpiresAt={holdExpiresAt}
+          onExpired={markHoldExpired}
+          onReselect={() => router.push(`/${locale}/booking/connection/seats`)}
+        />
+      </div>
 
       <Form {...form}>
         <form
@@ -341,10 +343,10 @@ export default function ConnectionPassengersPage() {
           <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
             <div>
               <h2 className="text-sm font-medium text-foreground">
-                Booking contact
+                {t("bookingContact")}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Tickets and SMS updates go here.
+                {t("bookingContactHint")}
               </p>
             </div>
 
@@ -354,7 +356,7 @@ export default function ConnectionPassengersPage() {
                 name="contactFirstName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>First name</FormLabel>
+                    <FormLabel required>{t("firstName")}</FormLabel>
                     <FormControl>
                       <Input className="h-11" {...field} />
                     </FormControl>
@@ -367,7 +369,7 @@ export default function ConnectionPassengersPage() {
                 name="contactLastName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Last name</FormLabel>
+                    <FormLabel required>{t("lastName")}</FormLabel>
                     <FormControl>
                       <Input className="h-11" {...field} />
                     </FormControl>
@@ -402,7 +404,7 @@ export default function ConnectionPassengersPage() {
               name="contactEmail"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email (optional)</FormLabel>
+                  <FormLabel>{t("email")}</FormLabel>
                   <FormControl>
                     <Input type="email" className="h-11" {...field} />
                   </FormControl>
@@ -428,10 +430,10 @@ export default function ConnectionPassengersPage() {
                         <User size={14} weight="bold" aria-hidden="true" />
                       </span>
                       <span className="text-sm font-medium text-foreground">
-                        Traveler {index + 1}
+                        {t("passengerNumber", { number: index + 1 })}
                       </span>
                       <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-                        Leg 1 · {leg1Seat} · Leg 2 · {leg2Seat}
+                        {t("legSeats", { first: leg1Seat, second: leg2Seat })}
                       </span>
                     </div>
 
@@ -445,7 +447,7 @@ export default function ConnectionPassengersPage() {
                             if (next) copyContactOntoFirstTraveler();
                           }}
                         />
-                        <span>Same as booking contact</span>
+                        <span>{t("sameAsContact")}</span>
                       </label>
                     )}
                   </div>
@@ -454,7 +456,7 @@ export default function ConnectionPassengersPage() {
                     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                       <CheckCircle size={15} weight="fill" />
                       <span className="font-medium">
-                        Using booking contact details
+                        {t("usingContact")}
                       </span>
                     </div>
                   ) : (
@@ -464,7 +466,7 @@ export default function ConnectionPassengersPage() {
                         name={`travelers.${index}.firstName`}
                         render={({ field: paxField }) => (
                           <FormItem>
-                            <FormLabel required>First name</FormLabel>
+                            <FormLabel required>{t("firstName")}</FormLabel>
                             <FormControl>
                               <Input className="h-11" {...paxField} />
                             </FormControl>
@@ -477,7 +479,7 @@ export default function ConnectionPassengersPage() {
                         name={`travelers.${index}.lastName`}
                         render={({ field: paxField }) => (
                           <FormItem>
-                            <FormLabel required>Last name</FormLabel>
+                            <FormLabel required>{t("lastName")}</FormLabel>
                             <FormControl>
                               <Input className="h-11" {...paxField} />
                             </FormControl>
@@ -490,7 +492,7 @@ export default function ConnectionPassengersPage() {
                         name={`travelers.${index}.phone`}
                         render={({ field: paxField, fieldState }) => (
                           <FormItem>
-                            <FormLabel required>Phone</FormLabel>
+                            <FormLabel required>{t("phone")}</FormLabel>
                             <FormControl>
                               <CheckoutPhoneField
                                 id={`connection-pax-phone-${index}`}
@@ -519,8 +521,8 @@ export default function ConnectionPassengersPage() {
                   >
                     <span>
                       {isOptOpen
-                        ? "Hide ID & luggage details"
-                        : "+ Add ID document, gender & luggage (optional)"}
+                        ? t("optionalHide")
+                        : t("optionalShow")}
                     </span>
                     <CaretDown
                       size={13}
@@ -539,7 +541,7 @@ export default function ConnectionPassengersPage() {
                         name={`travelers.${index}.idDocType`}
                         render={({ field: paxField }) => (
                           <FormItem>
-                            <FormLabel className="text-xs">ID type</FormLabel>
+                            <FormLabel className="text-xs">{t("idType")}</FormLabel>
                             <Select
                               value={paxField.value || "none"}
                               onValueChange={(v) =>
@@ -548,7 +550,7 @@ export default function ConnectionPassengersPage() {
                             >
                               <FormControl>
                                 <SelectTrigger className="h-10 text-sm">
-                                  <SelectValue placeholder="None" />
+                                  <SelectValue placeholder={t("none")} />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -557,7 +559,7 @@ export default function ConnectionPassengersPage() {
                                     key={option.value}
                                     value={option.value}
                                   >
-                                    {option.label}
+                                    {t(option.labelKey)}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -571,11 +573,11 @@ export default function ConnectionPassengersPage() {
                         name={`travelers.${index}.idDocNumber`}
                         render={({ field: paxField }) => (
                           <FormItem>
-                            <FormLabel className="text-xs">ID number</FormLabel>
+                            <FormLabel className="text-xs">{t("idNumberShort")}</FormLabel>
                             <FormControl>
                               <Input
                                 type="text"
-                                placeholder="e.g. CM-123456"
+                                placeholder="CM-123456"
                                 className="h-10 text-sm"
                                 {...paxField}
                               />
@@ -589,7 +591,7 @@ export default function ConnectionPassengersPage() {
                         name={`travelers.${index}.gender`}
                         render={({ field: paxField }) => (
                           <FormItem>
-                            <FormLabel className="text-xs">Gender</FormLabel>
+                            <FormLabel className="text-xs">{t("gender")}</FormLabel>
                             <Select
                               value={paxField.value || "unspecified"}
                               onValueChange={(v) =>
@@ -600,7 +602,7 @@ export default function ConnectionPassengersPage() {
                             >
                               <FormControl>
                                 <SelectTrigger className="h-10 text-sm">
-                                  <SelectValue placeholder="Unspecified" />
+                                  <SelectValue placeholder={t("unspecified")} />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -609,7 +611,7 @@ export default function ConnectionPassengersPage() {
                                     key={option.value}
                                     value={option.value}
                                   >
-                                    {option.label}
+                                    {t(option.labelKey)}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -624,7 +626,7 @@ export default function ConnectionPassengersPage() {
                         render={({ field: paxField }) => (
                           <FormItem>
                             <FormLabel className="text-xs">
-                              Luggage bags
+                              {t("luggageBags")}
                             </FormLabel>
                             <Select
                               value={String(paxField.value ?? 0)}
@@ -663,9 +665,10 @@ export default function ConnectionPassengersPage() {
             type="submit"
             className="w-full"
             loading={isCheckoutPending}
+            disabled={holdExpired}
             aria-busy={isCheckoutPending}
           >
-            Continue to payment
+            {t("continueToPayment")}
           </Button>
         </form>
       </Form>

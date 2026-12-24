@@ -14,6 +14,8 @@ import type { SaleMode, SaleOptions } from "../lib/origin-bookability";
 interface SaleActionsProps {
   options: SaleOptions;
   soldOut?: boolean;
+  /** Set to the number of passengers when the bus cannot seat them all. */
+  notEnoughSeats?: number;
   onSelect: (mode: SaleMode) => void;
   /** Jump to the next day's trips when only today is blocked. */
   onNextDay?: () => void;
@@ -23,6 +25,7 @@ interface SaleActionsProps {
 export function SaleActions({
   options,
   soldOut = false,
+  notEnoughSeats = 0,
   onSelect,
   onNextDay,
 }: SaleActionsProps) {
@@ -31,10 +34,10 @@ export function SaleActions({
   const [picked, setPicked] = useState<SaleMode | null>(null);
   const { canBook, canReserve, bookBlock } = options;
 
-  if (soldOut) {
+  if (soldOut || notEnoughSeats > 0) {
     return (
-      <Button type="button" disabled className="min-h-[44px] w-full">
-        {t("soldOut")}
+      <Button type="button" disabled className="h-auto min-h-[44px] w-full whitespace-normal">
+        {soldOut ? t("soldOut") : t("notEnoughSeats", { count: notEnoughSeats })}
       </Button>
     );
   }

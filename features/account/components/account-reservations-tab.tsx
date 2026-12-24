@@ -44,7 +44,7 @@ const ReservationRow = memo(function ReservationRow({
             ? `${formatDate(item.departureAt, locale)} · ${formatTime(item.departureAt, locale)}`
             : null}
           {item.seatNumbers.length > 0
-            ? ` · Seats ${item.seatNumbers.join(", ")}`
+            ? ` · ${t("seats", { seats: item.seatNumbers.join(", ") })}`
             : null}
         </div>
         <div className="tabular-nums mt-1 text-[11px] text-muted-foreground">
@@ -55,8 +55,8 @@ const ReservationRow = memo(function ReservationRow({
       <div className="flex flex-wrap items-center gap-3 sm:justify-end">
         <CountdownPill
           expiresAt={item.expiresAt}
-          label={(time) => `Expires in ${time}`}
-          expiredLabel="Hold expired"
+          label={(time) => t("expiresIn", { time })}
+          expiredLabel={t("holdExpired")}
           className="py-1 text-xs"
         />
 
@@ -64,7 +64,7 @@ const ReservationRow = memo(function ReservationRow({
           <div className="tabular-nums text-sm font-medium text-foreground">
             {formatXAF(item.amountDueToBookMinor, locale)}
           </div>
-          <div className="text-[11px] text-muted-foreground">Due to book</div>
+          <div className="text-[11px] text-muted-foreground">{t("dueToBook")}</div>
         </div>
 
         <Button

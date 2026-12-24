@@ -86,7 +86,14 @@ export function BookingStepper({
   ];
 
   return (
-    <nav aria-label="Booking progress" className="no-print mb-6">
+    <nav aria-label={t("progressLabel")} className="no-print mb-6">
+      <p className="mb-2 text-sm font-medium text-foreground sm:hidden">
+        {t("stepOf", {
+          current: currentStep,
+          total: steps.length,
+          label: steps[currentStep - 1].label,
+        })}
+      </p>
       <ol className="flex items-center justify-between gap-1 sm:gap-2">
         {steps.map((step, idx) => {
           const isCompleted = step.num < currentStep;

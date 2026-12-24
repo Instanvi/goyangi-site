@@ -13,6 +13,7 @@ import {
   WhatsappLogo,
   CalendarPlus,
 } from "@phosphor-icons/react";
+import { PAYMENT_POLL_MS } from "@/features/bookings/constants";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { CountdownPill } from "@/components/checkout/CountdownPill";
 import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
@@ -29,7 +30,7 @@ import { lookupOnlineBooking } from "@/lib/api/trips";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
-import { formatDate, formatTime, formatXAF, toISODateString } from "@/lib/utils";
+import { formatDate, formatTime, formatXAF } from "@/lib/utils";
 
 export default function TicketPage() {
   const t = useTranslations("ticket");
@@ -60,7 +61,7 @@ export default function TicketPage() {
         (booking.status === "pending" ||
           latestResponse?.payment?.status === "pending")
     ),
-    refetchInterval: 4000,
+    refetchInterval: PAYMENT_POLL_MS,
     retry: false,
   });
 
@@ -102,18 +103,17 @@ export default function TicketPage() {
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
         <BrandMark className="mx-auto h-12 w-12" />
         <h1 className="mt-4 font-heading text-2xl font-medium text-foreground">
-          No active ticket found
+          {t("noTicketTitle")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Your booking may still be completing, or this browser lost its session.
-          Sign in to Account to see bookings, or start a new search.
+          {t("noTicketBody")}
         </p>
         <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link
-            href={`/${locale}/account`}
+            href={`/${locale}/manage`}
             className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-border px-6 text-sm font-medium text-foreground"
           >
-            Account
+            {t("myTrips")}
           </Link>
           <Link
             href={`/${locale}`}
@@ -136,16 +136,44 @@ export default function TicketPage() {
     .join("\n");
   const customerName = booking.customer
     ? `${booking.customer.firstName} ${booking.customer.lastName}`
-    : firstTicket?.passengerName ?? "Passenger";
-  const departureAt = firstTicket?.departureAt ?? booking.createdAt;
-  const routeName = firstTicket?.routeName ?? "Intercity Bus";
-  const routeParts = routeName.split("→").map((s) => s.trim());
-  const originLabel = routeParts[0] || routeName;
-  const destinationLabel = routeParts[1] || "";
+    : firstTicket?.passengerName ?? t("passenger");
+  // Core names the bus's whole route; the passenger may ride only part of it.
+  const chosenTrip =
+    selectedTrip && selectedTrip.id === firstTicket?.tripId
+      ? selectedTrip
+      : null;
+  const ride =
+    firstTicket?.boarding && firstTicket.alighting
+      ? {
+          originName: firstTicket.boarding.name,
+          originCity: firstTicket.boarding.city,
+          destinationName: firstTicket.alighting.name,
+          destinationCity: firstTicket.alighting.city,
+          departureAt: firstTicket.boarding.at ?? firstTicket.departureAt,
+          estimatedArrivalAt: firstTicket.alighting.at ?? "",
+          intermediateStopsCount: 0,
+        }
+      : chosenTrip;
+  const departureAt =
+    ride?.departureAt ?? firstTicket?.departureAt ?? booking.createdAt;
+  const fullRouteName = firstTicket?.routeName ?? "";
+  const originLabel = ride?.originCity ?? fullRouteName;
+  const destinationLabel = ride?.destinationCity ?? "";
+  const routeName = destinationLabel
+    ? `${originLabel} → ${destinationLabel}`
+    : originLabel;
+  const ticketStatusLabel = (status: string) =>
+    ({
+      valid: t("statusValid"),
+      checked_in: t("statusUsed"),
+      cancelled: t("statusCancelled"),
+      refunded: t("statusRefunded"),
+    })[status] ?? status;
 
   const handleDownloadCalendar = () => {
-    const start = toISODateString(departureAt).replace(/-/g, "");
-    const timePart = formatTime(departureAt, "en").replace(":", "");
+    const start = new Date(departureAt)
+      .toISOString()
+      .replace(/[-:]|\.\d{3}/g, "");
     const description = [
       `Booking ${booking.reference}`,
       `Seats: ${seatsList}`,
@@ -156,7 +184,7 @@ export default function TicketPage() {
       "VERSION:2.0",
       "BEGIN:VEVENT",
       `SUMMARY:Goyanki Bus: ${routeName}`,
-      `DTSTART:${start}T${timePart}00`,
+      `DTSTART:${start}`,
       `DESCRIPTION:${description.replace(/\n/g, "\\n")}`,
       "END:VEVENT",
       "END:VCALENDAR",
@@ -175,11 +203,11 @@ export default function TicketPage() {
     [
       `Goyanki E-Ticket (${booking.reference})`,
       `Route: ${routeName}`,
-      selectedTrip?.originName
-        ? `Board at: ${selectedTrip.originName}`
+      ride?.originName
+        ? `Board at: ${ride.originName}`
         : "",
-      selectedTrip?.destinationName
-        ? `Drop off at: ${selectedTrip.destinationName}`
+      ride?.destinationName
+        ? `Drop off at: ${ride.destinationName}`
         : "",
       `Departure: ${formatDate(departureAt, locale)} at ${formatTime(departureAt, locale)}`,
       `Seats: ${seatsList}`,
@@ -203,7 +231,7 @@ export default function TicketPage() {
       />
 
       {/* Success / Pending Header */}
-      <div className="mb-6 text-center">
+      <div className="mb-5 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
           {booking.status === "pending" ? (
             <ClockCountdown size={34} weight="fill" />
@@ -221,14 +249,13 @@ export default function TicketPage() {
                 : t("holdTitle")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {latestResponse?.instructions ??
-            (booking.status === "confirmed"
-              ? t("successSubtitle")
-              : isAwaiting
-                ? t("awaitingPaymentSubtitle")
-                : isFeeUnpaid
-                  ? t("holdFeeUnpaidSubtitle")
-                  : t("holdSubtitle"))}
+          {booking.status === "confirmed"
+            ? t("successSubtitle")
+            : isAwaiting
+              ? t("awaitingPaymentSubtitle")
+              : isFeeUnpaid
+                ? t("holdFeeUnpaidSubtitle")
+                : t("holdSubtitle")}
         </p>
         {isAwaiting && paymentWindowIso ? (
           <div className="mt-2">
@@ -252,7 +279,6 @@ export default function TicketPage() {
         })}
         reserveMode={isReservation}
         failureReason={latestResponse?.payment?.failureReason ?? null}
-        instructions={latestResponse?.instructions ?? null}
       />
 
       {/* Ticket Card with Motion Reveal */}
@@ -286,33 +312,19 @@ export default function TicketPage() {
         {/* Route & Primary QR */}
         <div className="grid grid-cols-1 gap-6 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <div className="text-xs text-muted-foreground">From</div>
-                <div className="font-heading text-xl font-medium text-foreground">
-                  {originLabel}
-                </div>
-                {firstTicket?.routeCode && (
-                  <div className="text-xs text-muted-foreground">
-                    Route {firstTicket.routeCode}
-                  </div>
-                )}
+            <div>
+              <div className="font-heading text-xl font-medium text-foreground">
+                {routeName}
               </div>
-              {destinationLabel && (
-                <div className="text-right">
-                  <div className="text-xs text-muted-foreground">To</div>
-                  <div className="font-heading text-xl font-medium text-foreground">
-                    {destinationLabel}
-                  </div>
-                  <div className="text-xs capitalize text-emerald-600 dark:text-emerald-400">
-                    {booking.status}
-                  </div>
+              {firstTicket?.routeCode && (
+                <div className="text-xs text-muted-foreground">
+                  {t("route")} {firstTicket.routeCode}
                 </div>
               )}
             </div>
 
-            {selectedTrip && (
-              <ChosenStops trip={selectedTrip} compact className="mt-0" />
+            {ride && (
+              <ChosenStops trip={ride} compact className="mt-0" />
             )}
 
             <div className="grid grid-cols-2 gap-3 border-t border-dashed border-border pt-4 text-sm">
@@ -347,29 +359,36 @@ export default function TicketPage() {
                 </div>
                 {(booking.bookingFeeMinor ?? 0) > 0 ? (
                   <div className="tabular-nums text-[11px] text-muted-foreground">
-                    Incl. {formatXAF(booking.bookingFeeMinor!, locale)} booking
-                    fee
+                    {t("inclFee", {
+                      fee: formatXAF(booking.bookingFeeMinor!, locale),
+                    })}
                   </div>
                 ) : null}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white p-4">
+          <div className="order-first flex flex-col items-center justify-center rounded-2xl border border-border bg-white p-4 sm:order-none">
             {booking.status === "confirmed" ? (
               <>
                 <QRCodeSVG
                   value={firstTicket?.qrCode ?? booking.reference}
-                  size={140}
+                  size={168}
                   level="M"
                 />
                 <span className="tabular-nums mt-2 text-[11px] font-medium text-neutral-700">
                   {firstTicket?.qrCode ?? booking.reference}
                 </span>
+                {booking.tickets.length > 1 && firstTicket ? (
+                  <span className="mt-1 text-xs font-medium text-neutral-900">
+                    {t("seat", { seat: firstTicket.seatNumber })} ·{" "}
+                    {firstTicket.passengerName}
+                  </span>
+                ) : null}
               </>
             ) : (
               <div className="flex h-[140px] w-[140px] flex-col items-center justify-center rounded-xl bg-amber-50 px-3 text-center text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                Boarding QR available after payment is confirmed
+                {t("qrAfterPayment")}
               </div>
             )}
           </div>
@@ -379,7 +398,7 @@ export default function TicketPage() {
         {booking.tickets.length > 1 && (
           <div className="border-t border-border bg-muted/40 px-6 py-5">
             <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Individual Passenger Tickets ({booking.tickets.length})
+              {t("passengerTickets", { count: booking.tickets.length })}
             </h2>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {booking.tickets.map((tk) => (
@@ -394,7 +413,7 @@ export default function TicketPage() {
                       </span>
                     </div>
                     <div className="tabular-nums font-medium text-primary-600 dark:text-primary-400">
-                      Seat {tk.seatNumber}
+                      {t("seat", { seat: tk.seatNumber })}
                     </div>
                     {tk.passengerPhone && (
                       <div className="tabular-nums text-muted-foreground">
@@ -409,10 +428,10 @@ export default function TicketPage() {
                   </div>
                   <div className="flex shrink-0 flex-col items-center gap-1.5 rounded-lg border border-border bg-white p-2">
                     {booking.status === "confirmed" ? (
-                      <QRCodeSVG value={tk.qrCode} size={64} level="M" />
+                      <QRCodeSVG value={tk.qrCode} size={96} level="M" />
                     ) : (
                       <div className="flex h-16 w-16 items-center justify-center rounded bg-amber-50 text-center text-[10px] font-medium text-amber-800">
-                        After pay
+                        {t("qrAfterPay")}
                       </div>
                     )}
                     <span
@@ -428,7 +447,7 @@ export default function TicketPage() {
                         ? isAwaiting
                           ? t("awaitingPaymentTitle")
                           : t("kindReservation")
-                        : tk.status}
+                        : ticketStatusLabel(tk.status)}
                     </span>
                   </div>
                 </div>

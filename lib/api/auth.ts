@@ -1,3 +1,4 @@
+import axios from "axios";
 import { authApi, coreApi, extractApiErrorMessage } from "@/lib/client-api";
 import type {
   AccountBookingItem,
@@ -122,14 +123,20 @@ export async function signOutAccount(): Promise<void> {
 
 export async function getAccountProfile(): Promise<{
   user: AccountUser | null;
+  /** The server no longer knows this session. */
+  signedOut?: boolean;
   isOfflineDemo: boolean;
 }> {
   try {
     const { data } =
       await coreApi.get<ApiSuccessResponse<AccountUser>>("/account/me");
     return { user: data.data ?? null, isOfflineDemo: false };
-  } catch {
-    return { user: null, isOfflineDemo: false };
+  } catch (error) {
+    return {
+      user: null,
+      isOfflineDemo: false,
+      signedOut: axios.isAxiosError(error) && error.response?.status === 401,
+    };
   }
 }
 

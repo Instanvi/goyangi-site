@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -9,9 +9,12 @@ import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   applyOptimisticSeatPatch,
+  isHoldRefused,
+  renewSeatHolds,
   SEAT_KEYS,
   useTripSeatsLive,
 } from "@/features/seats/hooks/use-seats";
+import { useConnectionFare } from "@/features/itineraries/hooks/use-connection-fare";
 import type { LiveSeatMap } from "@/features/seats/types";
 import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
@@ -38,6 +41,7 @@ export default function ConnectionSeatsPage() {
   const paxParam = Number(searchParams.get("pax") || "0");
   const queryClient = useQueryClient();
   const [isContinuing, startContinueTransition] = useTransition();
+  const [isRenewing, setIsRenewing] = useState(false);
   const seatOpGenRef = useRef(new Map<string, number>());
 
   const {
@@ -74,6 +78,13 @@ export default function ConnectionSeatsPage() {
     holdSeat,
     releaseSeat,
   } = useTripSeatsLive(tripId, Boolean(tripId), holderId);
+
+  const fare = useConnectionFare(
+    selectedConnection,
+    leg1Seats,
+    leg2Seats,
+    targetPax
+  );
 
   if (!selectedConnection || !leg) {
     redirect(`/${locale}/search`);
@@ -115,10 +126,10 @@ export default function ConnectionSeatsPage() {
         patchSeatOptimistic(normalized, "release");
         void releaseSeat(normalized).then((result) => {
           if (seatOpGenRef.current.get(normalized) !== gen) return;
-          if (!result.ok) {
+          if (!result.ok && result.code !== "timeout") {
             toggleConnectionSeat(activeConnectionLeg, normalized);
             patchSeatOptimistic(normalized, "hold");
-            toast.error(result.message ?? "Could not release seat");
+            toast.error(t("releaseFailed"));
           }
         });
         return;
@@ -142,10 +153,10 @@ export default function ConnectionSeatsPage() {
 
       void holdSeat(normalized).then((result) => {
         if (seatOpGenRef.current.get(normalized) !== gen) return;
-        if (!result.ok) {
+        if (isHoldRefused(result)) {
           toggleConnectionSeat(activeConnectionLeg, normalized);
           patchSeatOptimistic(normalized, "release");
-          toast.error(result.message ?? "Seat is no longer available");
+          toast.error(t("seatGone"));
         }
       });
     },
@@ -159,8 +170,30 @@ export default function ConnectionSeatsPage() {
       toggleConnectionSeat,
       patchSeatOptimistic,
       startHoldTimer,
+      t,
     ]
   );
+
+  const handleContinue = async () => {
+    if (!canContinue || isContinuing || isRenewing) return;
+    const seats = selectedConnection.legs.flatMap((item) =>
+      (item.legSequence === 1 ? leg1Seats : leg2Seats).map((seatNumber) => ({
+        seatNumber,
+        tripId: item.tripId,
+      }))
+    );
+    setIsRenewing(true);
+    const lost = await renewSeatHolds(seats, holdSeat);
+    setIsRenewing(false);
+    if (lost.length > 0) {
+      toast.error(t("seatGone"));
+      return;
+    }
+    startHoldTimer();
+    startContinueTransition(() => {
+      router.push(`/${locale}/booking/connection/passengers`);
+    });
+  };
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-8">
@@ -170,7 +203,7 @@ export default function ConnectionSeatsPage() {
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft size={16} />
-        {tSearch("editSearch")}
+        {t("backToResults")}
       </button>
 
       <BookingStepper currentStep={2} connection canReachSeats />
@@ -202,7 +235,7 @@ export default function ConnectionSeatsPage() {
               )}
             >
               <div className="text-xs font-medium">
-                {tSearch("connectionLabel")} · {legNum}
+                {tSearch("legLabel", { number: legNum })}
               </div>
               <div className="mt-0.5 text-[11px] opacity-90">
                 {item
@@ -237,7 +270,7 @@ export default function ConnectionSeatsPage() {
       <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-md border border-border bg-background p-4">
         <div>
           <div className="text-xs text-neutral-600 dark:text-neutral-400">
-            {formatXAF(selectedConnection.grandTotalMinor)}
+            {formatXAF(fare.bookMinor, locale)}
           </div>
           <div className="text-sm font-medium text-foreground">
             {leg1Ready && leg2Ready
@@ -251,14 +284,10 @@ export default function ConnectionSeatsPage() {
         </div>
         <Button
           type="button"
-          disabled={!canContinue || isContinuing}
+          disabled={!canContinue || isContinuing || isRenewing}
           aria-busy={isContinuing}
           onClick={() => {
-            if (!canContinue || isContinuing) return;
-            startHoldTimer();
-            startContinueTransition(() => {
-              router.push(`/${locale}/booking/connection/passengers`);
-            });
+            void handleContinue();
           }}
         >
           {t("continue")}

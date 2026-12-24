@@ -30,11 +30,15 @@ export interface CreateItineraryInput {
   customer: OnlineCustomerInput;
   legs: CreateItineraryLegInput[];
   payment?: OnlinePaymentInput;
+  /** Lets Core recognise the seats this browser is holding. */
+  softHoldHolderId?: string;
   /** Admin-assigned promocode for the signed-in account */
   promoCode?: string;
 }
 
 export interface ItineraryTicket {
+  boarding?: import("@/lib/types").RidePoint | null;
+  alighting?: import("@/lib/types").RidePoint | null;
   id: string;
   seatNumber: string;
   passengerName: string;
@@ -63,6 +67,7 @@ export interface ItineraryDetail {
   id: string;
   reference: string;
   status: ItineraryStatus;
+  mode?: ItineraryMode;
   currency: string;
   totalMinor: number;
   serviceFeeMinor: number;

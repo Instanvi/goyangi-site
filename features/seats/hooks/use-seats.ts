@@ -42,6 +42,19 @@ export type SoftHoldResult = {
   released?: boolean;
 };
 
+/**
+ * True when the server said no to a hold. A dropped or slow live connection is not a
+ * refusal: the passenger keeps the seat and Core checks it again at booking.
+ */
+export function isHoldRefused(result: SoftHoldResult): boolean {
+  return (
+    !result.ok &&
+    (result.code === "taken" ||
+      result.code === "limit" ||
+      result.code === "invalid")
+  );
+}
+
 export function useTripSeatMap(
   tripId: string | null,
   enabled = true,
@@ -240,10 +253,13 @@ export function useTripSeatsLive(
   }, [enabled, tripId, queryClient]);
 
   const holdSeat = useCallback(
-    async (seatNumber: string): Promise<SoftHoldResult> => {
+    async (
+      seatNumber: string,
+      forTripId: string | null = tripId
+    ): Promise<SoftHoldResult> => {
       const socket = socketRef.current;
       const holder = holderIdRef.current;
-      if (!tripId || !holder) {
+      if (!forTripId || !holder) {
         return { ok: false, code: "invalid", message: "Missing trip or holder" };
       }
       if (!socket?.connected) {
@@ -254,7 +270,7 @@ export function useTripSeatsLive(
         };
       }
       return emitAck(socket, "live:seat.hold", {
-        tripId,
+        tripId: forTripId,
         seatNumber,
         holderId: holder,
       });
@@ -289,6 +305,22 @@ export function useTripSeatsLive(
     isSeatBlocked: (seatNumber: string) =>
       query.data ? isSeatBlocked(query.data, seatNumber) : true,
   };
+}
+
+/**
+ * Holding a seat again gives it the full time back. Returns the seats that were
+ * lost; with no live connection nothing is lost, core checks again at booking.
+ */
+export async function renewSeatHolds(
+  seats: Array<{ seatNumber: string; tripId: string }>,
+  holdSeat: (seatNumber: string, tripId: string) => Promise<SoftHoldResult>
+): Promise<string[]> {
+  const results = await Promise.all(
+    seats.map((seat) => holdSeat(seat.seatNumber, seat.tripId))
+  );
+  return seats
+    .filter((_, index) => isHoldRefused(results[index]))
+    .map((seat) => seat.seatNumber);
 }
 
 /** Optimistic local patch before soft-hold ack (same merge rules as live events). */

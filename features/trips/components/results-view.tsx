@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ import {
   WarningCircle,
   Bus,
   LockSimple,
+  MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { findCity } from "@/lib/cities";
 import { SearchCard } from "@/components/search/SearchCard";
@@ -92,6 +93,7 @@ export function ResultsClient({
   amenities: initialAmenities = [],
 }: ResultsClientProps) {
   const t = useTranslations("search");
+  const tHome = useTranslations("home");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -119,14 +121,6 @@ export function ResultsClient({
     "date",
     parseAsString.withDefault(getTodayISO())
   );
-  const [returnDate, setReturnDate] = useQueryState(
-    "returnDate",
-    parseAsString.withDefault("")
-  );
-  const [tripType, setTripType] = useQueryState(
-    "tripType",
-    parseAsString.withDefault("one-way")
-  );
   const [pax, setPax] = useQueryState("pax", parseAsInteger.withDefault(1));
   const [sort, setSort] = useQueryState("sort", parseAsString.withDefault("best"));
   const [operatorParam] = useQueryState("operator", parseAsString.withDefault(""));
@@ -138,8 +132,12 @@ export function ResultsClient({
     operatorParam ? [operatorParam] : []
   );
   const [selectedAmenities, setSelectedAmenities] = useState<Amenity[]>([]);
-  const [maxPrice, setMaxPrice] = useState<number>(25000);
+  /** `null` = no limit. */
+  const [priceLimit, setPriceLimit] = useState<number | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  /** Phones show a one-line search until the passenger wants to change it. */
+  const [searchOpen, setSearchOpen] = useState(false);
+  const dayStripRef = useRef<HTMLDivElement>(null);
 
   // Resolve id, slug, or legacy name params to the towns directory entry
   const fromCity =
@@ -228,6 +226,23 @@ export function ResultsClient({
     return Array.from({ length: 7 }, (_, index) => addDaysISO(start, index));
   }, [date]);
 
+  // The strip overflows on phones: keep the chosen day in view.
+  useEffect(() => {
+    const strip = dayStripRef.current;
+    if (!strip) return;
+    const center = () => {
+      const day = strip.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!day) return;
+      const offset =
+        day.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      strip.scrollLeft += offset - (strip.clientWidth - day.clientWidth) / 2;
+    };
+    // Also runs once the page is shown: before that the strip has no size.
+    const observer = new ResizeObserver(center);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [date]);
+
   const priceByDate = useMemo(() => {
     const prices = new Map<string, number>();
     for (const entry of datePrices ?? []) prices.set(entry.date, entry.lowestPriceMinor);
@@ -260,9 +275,13 @@ export function ResultsClient({
     setSelectedClasses([]);
     setSelectedOperators([]);
     setSelectedAmenities([]);
-    setMaxPrice(25000);
+    setPriceLimit(null);
   };
 
+  const priceCeiling = Math.max(
+    25000,
+    ...trips.map((trip) => Math.ceil(trip.priceMinor / 1000) * 1000)
+  );
   const afterMinutes = parseTimeToMinutes(departAfter);
   const beforeMinutes = parseTimeToMinutes(departBefore);
   const hasDepartureTimeFilter =
@@ -273,7 +292,7 @@ export function ResultsClient({
     selectedClasses.length +
     selectedOperators.length +
     selectedAmenities.length +
-    (maxPrice < 25000 ? 1 : 0);
+    (priceLimit !== null ? 1 : 0);
 
   const filteredTrips = useMemo(() => {
     return trips.filter((trip) => {
@@ -302,8 +321,7 @@ export function ResultsClient({
       ) {
         return false;
       }
-      // The slider's top end means "no limit".
-      if (maxPrice < 25000 && trip.priceMinor > maxPrice) return false;
+      if (priceLimit !== null && trip.priceMinor > priceLimit) return false;
       return true;
     });
   }, [
@@ -314,7 +332,7 @@ export function ResultsClient({
     selectedClasses,
     selectedOperators,
     selectedAmenities,
-    maxPrice,
+    priceLimit,
   ]);
 
   const sortedTrips = useMemo(() => {
@@ -338,6 +356,19 @@ export function ResultsClient({
     }
     return copy;
   }, [filteredTrips, sort]);
+
+  /**
+   * One clear suggestion: a direct bus with enough seats, else the quickest trip
+   * with a change. Shown only when the passenger has to choose between the two.
+   */
+  const recommendedTripId =
+    connections.length > 0
+      ? sortedTrips.find((trip) => trip.seatsAvailable >= pax)?.id
+      : undefined;
+  const recommendedConnectionKey = recommendedTripId
+    ? undefined
+    : connections.find((c) => c.legs.every((leg) => leg.seatsAvailable >= pax))
+        ?.connectionKey;
 
   const cheapestPrice = useMemo(
     () =>
@@ -399,7 +430,7 @@ export function ResultsClient({
         <div className="mt-2 space-y-1.5">
           {operators.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No operators available
+              {t("noOperators")}
             </p>
           ) : (
             operators.map((op) => {
@@ -493,16 +524,20 @@ export function ResultsClient({
         <div className="flex items-center justify-between">
           <h3 className={filterHeadingClass}>{t("maxPrice")}</h3>
           <span className="tabular-nums text-sm font-medium text-primary-600 dark:text-primary-400">
-            {formatXAF(maxPrice, locale)}
+            {formatXAF(priceLimit ?? priceCeiling, locale)}
           </span>
         </div>
         <input
           type="range"
           min={2000}
-          max={25000}
+          max={priceCeiling}
           step={500}
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
+          value={priceLimit ?? priceCeiling}
+          onChange={(e) => {
+            const next = Number(e.target.value);
+            // The top end means "no limit".
+            setPriceLimit(next >= priceCeiling ? null : next);
+          }}
           className="mt-2.5 w-full accent-primary-500"
         />
       </div>
@@ -538,20 +573,49 @@ export function ResultsClient({
   );
 
   const today = getTodayISO();
+  const passengersLabel =
+    pax === 1
+      ? tHome("passengerSingular")
+      : tHome("passengerPlural", { count: pax });
 
   return (
     <div className="min-h-dvh bg-white dark:bg-neutral-950">
       {/* Sticky strip: full-bleed card chrome; fields stay max-w-6xl */}
       <div className="sticky top-14 z-30 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md lg:top-[3.75rem]">
-        <div className="w-full pb-3 pt-3">
+        {!searchOpen ? (
+          <div className="px-4 py-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="flex min-h-[48px] w-full items-center gap-3 rounded-lg border border-border bg-card px-3 text-left shadow-xs"
+            >
+              <MagnifyingGlass
+                size={18}
+                weight="bold"
+                className="shrink-0 text-primary-500"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-foreground">
+                  {fromCity.name} → {toCity.name}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {formatDate(date, locale)} · {passengersLabel}
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-medium text-primary-600 dark:text-primary-400">
+                {t("editSearch")}
+              </span>
+            </button>
+          </div>
+        ) : null}
+        <div className={cn("w-full pb-3 pt-3", !searchOpen && "hidden lg:block")}>
           <SearchCard
-            key={`${from}-${to}-${date}-${returnDate}-${tripType}-${pax}`}
+            key={`${from}-${to}-${date}-${pax}`}
             cities={cities}
             initialFrom={from}
             initialTo={to}
             initialDate={date}
-            initialReturnDate={returnDate || undefined}
-            initialTripType={tripType === "round-trip" ? "round-trip" : "one-way"}
             initialPax={pax}
             variant="compact"
             fullBleed
@@ -559,14 +623,13 @@ export function ResultsClient({
               setFrom(params.from);
               setTo(params.to);
               setDate(params.date);
-              setTripType(params.tripType);
-              setReturnDate(params.returnDate || "");
               setPax(params.pax);
+              setSearchOpen(false);
             }}
           />
 
           {/* Real Payment Logos Trust Strip */}
-          <div className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
+          <div className="mx-auto mt-3 hidden max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-sm text-muted-foreground sm:px-6 lg:flex lg:px-8">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <LockSimple size={13} weight="fill" className="text-emerald-600" />
               {t("paySecurely")}
@@ -618,15 +681,7 @@ export function ResultsClient({
                 day: "numeric",
                 month: "short",
               })}{" "}
-              ·{" "}
-              {tripType === "round-trip" && returnDate
-                ? `Round-trip (Return ${formatDate(returnDate, locale, {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                  })})`
-                : "One way"}{" "}
-              · Buses from {fromCity.name}
+              · {passengersLabel}
             </p>
           </div>
 
@@ -657,13 +712,16 @@ export function ResultsClient({
                 type="button"
                 disabled={date <= today}
                 onClick={() => selectDay(addDaysISO(date, -1))}
-                aria-label="Previous day"
+                aria-label={t("previousDay")}
                 className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground disabled:opacity-35"
               >
                 <CaretLeft size={16} weight="bold" />
               </button>
 
-              <div className="no-scrollbar grid flex-1 auto-cols-[minmax(124px,1fr)] grid-flow-col gap-2 overflow-x-auto py-0.5">
+              <div
+                ref={dayStripRef}
+                className="no-scrollbar grid flex-1 auto-cols-[minmax(124px,1fr)] grid-flow-col gap-2 overflow-x-auto py-0.5"
+              >
                 {stripDays.map((day) => {
                   const price = priceByDate.get(day);
                   const isSelected = day === date;
@@ -677,6 +735,7 @@ export function ResultsClient({
                     <motion.button
                       key={day}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => selectDay(day)}
                       onMouseEnter={() => {
                         if (day === date) return;
@@ -743,7 +802,7 @@ export function ResultsClient({
               <button
                 type="button"
                 onClick={() => selectDay(addDaysISO(date, 1))}
-                aria-label="Next day"
+                aria-label={t("nextDay")}
                 className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground"
               >
                 <CaretRight size={16} weight="bold" />
@@ -878,6 +937,16 @@ export function ResultsClient({
                     {t("emptySubtitle")}
                   </p>
                 ) : null}
+                {nextAvailable && trips.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={showNextDay}
+                    className="mt-5 min-h-[44px] rounded-lg bg-primary-500 px-5 text-sm font-medium text-white hover:bg-primary-600"
+                  >
+                    {t("seeNextDay")} ·{" "}
+                    {formatDate(nextAvailable.date, locale)}
+                  </button>
+                ) : null}
                 {activeFilterCount > 0 && trips.length > 0 && (
                   <button
                     type="button"
@@ -890,9 +959,16 @@ export function ResultsClient({
               </div>
             )}
 
+            {/* The options that fit the passengers come first. */}
+            <div className="flex flex-col gap-6">
             {/* Trip Cards */}
             {!isLoading && !isError && sortedTrips.length > 0 && (
-              <div className="space-y-3.5">
+              <div
+                className={cn(
+                  "space-y-3.5",
+                  recommendedConnectionKey && "order-2"
+                )}
+              >
                 {connections.length > 0 ? (
                   <h2 className="text-sm font-medium text-foreground">
                     {t("directTripsTitle")}
@@ -916,8 +992,14 @@ export function ResultsClient({
                   >
                     <TripCard
                       trip={trip}
-                      isCheapest={trip.priceMinor === cheapestPrice}
+                      pax={pax}
+                      isRecommended={trip.id === recommendedTripId}
+                      isCheapest={
+                        sortedTrips.length > 1 &&
+                        trip.priceMinor === cheapestPrice
+                      }
                       isFastest={
+                        sortedTrips.length > 1 &&
                         trip.estimatedDurationMin === fastestDuration
                       }
                       onSelect={handleSelectTrip}
@@ -929,7 +1011,7 @@ export function ResultsClient({
             )}
 
             {!isLoading && !isError && connections.length > 0 && (
-              <div className="mt-6 space-y-3.5">
+              <div className="space-y-3.5">
                 <div>
                   <h2 className="text-sm font-medium text-foreground">
                     {t("connectionsTitle")}
@@ -956,6 +1038,10 @@ export function ResultsClient({
                   >
                     <ConnectionCard
                       connection={connection}
+                      pax={pax}
+                      isRecommended={
+                        connection.connectionKey === recommendedConnectionKey
+                      }
                       onSelect={handleSelectConnection}
                       onNextDay={showNextDay}
                     />
@@ -963,6 +1049,7 @@ export function ResultsClient({
                 ))}
               </div>
             )}
+            </div>
           </div>
         </div>
 

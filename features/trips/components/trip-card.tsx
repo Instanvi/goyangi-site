@@ -23,8 +23,8 @@ import {
   busClassBadgeClass,
   formatCatalogCode,
 } from "@/features/trips/constants";
-import { StationStatusBadge } from "@/features/trips/components/station-status-badge";
 import { SaleActions } from "@/features/trips/components/sale-actions";
+import { RecommendedBar } from "@/features/trips/components/recommended-bar";
 import {
   getSaleOptions,
   type SaleMode,
@@ -35,6 +35,9 @@ import { cn, formatDuration, formatTime, formatXAF } from "@/lib/utils";
 
 interface TripCardProps {
   trip: OnlineTrip;
+  /** Passengers travelling together. */
+  pax: number;
+  isRecommended?: boolean;
   isCheapest?: boolean;
   isFastest?: boolean;
   amenityByCode?: Record<string, AmenityCatalogItem>;
@@ -44,6 +47,8 @@ interface TripCardProps {
 
 export const TripCard = memo(function TripCard({
   trip,
+  pax,
+  isRecommended = false,
   isCheapest = false,
   isFastest = false,
   amenityByCode: externalAmenityByCode,
@@ -96,6 +101,7 @@ export const TripCard = memo(function TripCard({
         "overflow-hidden rounded-[5px] border border-border bg-white shadow-sm transition-shadow hover:shadow-md dark:border-neutral-800 dark:bg-card"
       )}
     >
+      {isRecommended ? <RecommendedBar /> : null}
       {/* Main Horizontal Row */}
       <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[130px_1fr_215px] lg:items-center lg:gap-0">
         {/* Left: Operator Badge & Name */}
@@ -223,6 +229,7 @@ export const TripCard = memo(function TripCard({
           <SaleActions
             options={saleOptions}
             soldOut={isSoldOut}
+            notEnoughSeats={!isSoldOut && trip.seatsAvailable < pax ? pax : 0}
             onNextDay={onNextDay}
             onSelect={(mode) => {
               prefetchTrip();
@@ -232,18 +239,9 @@ export const TripCard = memo(function TripCard({
         </div>
       </div>
 
-      {/* Compact footer: status + class + details only */}
+      {/* Compact footer: class + details only */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 px-4 py-2 dark:border-neutral-800 sm:px-5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {(trip.originOperatingStatus || trip.originConnectivity) && (
-            <StationStatusBadge
-              operatingStatus={trip.originOperatingStatus}
-              connectivity={trip.originConnectivity}
-            />
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2">
           <span
             className={cn(
               "rounded-full px-2.5 py-1 text-sm font-medium tracking-wide",
@@ -391,7 +389,7 @@ export const TripCard = memo(function TripCard({
                         {" · "}
                         {formatCatalogCode(trip.busClass)}
                         {" · "}
-                        {trip.seatsTotal} seats
+                        {t("busSeats", { count: trip.seatsTotal })}
                       </p>
                     ) : null}
                   </div>
