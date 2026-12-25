@@ -92,9 +92,24 @@
     "errorTo": "Select a destination city",
     "errorDate": "Select a date",
     "errorSame": "Departure and destination must be different",
-    "errorCheck": "Check your search details"
+    "errorCheck": "Check your search details",
+    "errorReturn": "Return must be on or after departure",
+    "oneWay": "One-way",
+    "roundTrip": "Round-trip",
+    "flexibleDates": "Flexible dates (±3 days)",
+    "returnDate": "Return",
+    "addReturn": "+ Add return"
+  },
+  "returnTrip": {
+    "title": "Now book your return",
+    "cta": "Choose return bus",
+    "dismiss": "Hide return reminder"
   },
   "search": {
+    "outboundLeg": "Outbound",
+    "returnLeg": "Return",
+    "flexibleRange": "{from} to {to}",
+    "chosenDay": "your day",
     "emptyTodayTitle": "No more buses today",
     "emptyDayTitle": "No buses on this day",
     "seeNextDay": "See next available day",

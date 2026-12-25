@@ -22,6 +22,7 @@ import { AccountTicketsTab } from "@/features/account/components/account-tickets
 import { HeroHeaderSentinel } from "@/components/layout/HeroHeaderSentinel";
 import { useAuthStore } from "@/store/auth";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { ReturnTripPrompt } from "@/features/bookings/components/return-trip-prompt";
 
 export default function AccountPage() {
   const t = useTranslations("account");
@@ -150,6 +151,7 @@ export default function AccountPage() {
       </section>
 
       <main className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+        <ReturnTripPrompt className="mb-6" />
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
           <AccountSidebar
             activeTab={activeTab}

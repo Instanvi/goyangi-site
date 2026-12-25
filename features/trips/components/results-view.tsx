@@ -16,7 +16,7 @@ import {
   WarningCircle,
   Bus,
   LockSimple,
-  MagnifyingGlass,
+  ArrowRight,
 } from "@phosphor-icons/react";
 import { findCity } from "@/lib/cities";
 import { SearchCard } from "@/components/search/SearchCard";
@@ -35,6 +35,7 @@ import {
   prefetchSegmentSearch,
   prefetchTripDetail,
   useDatePrices,
+  useMultiDaySegmentSearch,
   usePrefetchAdjacentSearchDays,
   useSegmentSearch,
   useTripConnections,
@@ -100,6 +101,7 @@ export function ResultsClient({
   const prefersReducedMotion = useReducedMotion();
   const setSelectedTrip = useBookingStore((s) => s.setSelectedTrip);
   const setSelectedConnection = useBookingStore((s) => s.setSelectedConnection);
+  const setPendingReturn = useBookingStore((s) => s.setPendingReturn);
   const { data: operators = initialOperators } = useOrganizations({
     initialData: initialOperators,
   });
@@ -121,6 +123,16 @@ export function ResultsClient({
     "date",
     parseAsString.withDefault(getTodayISO())
   );
+  const [returnDate, setReturnDate] = useQueryState(
+    "returnDate",
+    parseAsString.withDefault("")
+  );
+  const [tripType, setTripType] = useQueryState(
+    "tripType",
+    parseAsString.withDefault("one-way")
+  );
+  const [flex, setFlex] = useQueryState("flex", parseAsString.withDefault(""));
+  const [leg, setLeg] = useQueryState("leg", parseAsString.withDefault("out"));
   const [pax, setPax] = useQueryState("pax", parseAsInteger.withDefault(1));
   const [sort, setSort] = useQueryState("sort", parseAsString.withDefault("best"));
   const [operatorParam] = useQueryState("operator", parseAsString.withDefault(""));
@@ -135,8 +147,6 @@ export function ResultsClient({
   /** `null` = no limit. */
   const [priceLimit, setPriceLimit] = useState<number | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  /** Phones show a one-line search until the passenger wants to change it. */
-  const [searchOpen, setSearchOpen] = useState(false);
   const dayStripRef = useRef<HTMLDivElement>(null);
 
   // Resolve id, slug, or legacy name params to the towns directory entry
@@ -149,26 +159,70 @@ export function ResultsClient({
     cities[1] ??
     ({ id: to, slug: to, name: to } as City);
 
+  const today = getTodayISO();
+  const isRoundTrip = tripType === "round-trip" && Boolean(returnDate);
+  const isReturnLeg = isRoundTrip && leg === "return";
+  const isFlexible = flex === "1";
+
+  // The return leg is the same search, reversed, on the return day.
+  const legFrom = isReturnLeg ? toCity : fromCity;
+  const legTo = isReturnLeg ? fromCity : toCity;
+  const legDate = isReturnLeg ? returnDate : date;
+  /** The return can't leave before the outbound. */
+  const minLegDate = isReturnLeg && date > today ? date : today;
+
   const {
     data: tripsResponse,
     isLoading: isFirstLoad,
     isPlaceholderData,
-    isFetching,
+    isFetching: isFetchingDay,
     isError,
     refetch,
-  } = useSegmentSearch(fromCity.id, toCity.id, date);
+  } = useSegmentSearch(legFrom.id, legTo.id, legDate);
 
-  // Placeholder rows belong to the previous date/route: never show them as this one's.
-  const isLoading = isFirstLoad || isPlaceholderData;
+  const flexDays = useMemo(() => {
+    if (!isFlexible) return [];
+    return [-3, -2, -1, 1, 2, 3]
+      .map((offset) => addDaysISO(legDate, offset))
+      .filter((day) => day >= minLegDate);
+  }, [isFlexible, legDate, minLegDate]);
 
-  usePrefetchAdjacentSearchDays(
-    fromCity.id,
-    toCity.id,
-    date,
-    Boolean(fromCity.id && toCity.id && date && !isLoading)
+  const flexSearch = useMultiDaySegmentSearch(
+    legFrom.id,
+    legTo.id,
+    flexDays,
+    isFlexible
   );
 
-  const trips = tripsResponse ?? [];
+  // Placeholder rows belong to the previous date/route: never show them as this one's.
+  const isLoading =
+    isFirstLoad || isPlaceholderData || (isFlexible && flexSearch.isLoading);
+  const isFetching = isFetchingDay || (isFlexible && flexSearch.isFetching);
+
+  usePrefetchAdjacentSearchDays(
+    legFrom.id,
+    legTo.id,
+    legDate,
+    Boolean(legFrom.id && legTo.id && legDate && !isLoading && !isFlexible)
+  );
+
+  /** Trip id → the searched day it was found on (flexible dates mix several days). */
+  const { trips, tripDay } = useMemo(() => {
+    const dayOf = new Map<string, string>();
+    const list: OnlineTrip[] = [];
+    const add = (day: string, dayTrips: OnlineTrip[]) => {
+      for (const trip of dayTrips) {
+        if (dayOf.has(trip.id)) continue;
+        dayOf.set(trip.id, day);
+        list.push(trip);
+      }
+    };
+    add(legDate, tripsResponse ?? []);
+    if (isFlexible) {
+      for (const entry of flexSearch.days) add(entry.day, entry.trips);
+    }
+    return { trips: list, tripDay: dayOf };
+  }, [tripsResponse, legDate, isFlexible, flexSearch.days]);
 
   /** Bus classes present on the current search results (org category codes). */
   const busClassOptions = useMemo(() => {
@@ -198,8 +252,8 @@ export function ResultsClient({
   }, [amenityCatalog, trips]);
 
   const { data: calendar, isPlaceholderData: calendarStale } = useDatePrices(
-    fromCity.id,
-    toCity.id
+    legFrom.id,
+    legTo.id
   );
   // Undefined until this route's own calendar is known.
   const datePrices = calendarStale ? undefined : calendar;
@@ -209,10 +263,10 @@ export function ResultsClient({
     isLoading: connectionsFirstLoad,
     isPlaceholderData: connectionsStale,
   } = useTripConnections(
-    fromCity.name,
-    toCity.name,
-    date,
-    Boolean(fromCity.name && toCity.name)
+    legFrom.name,
+    legTo.name,
+    legDate,
+    Boolean(legFrom.name && legTo.name)
   );
   const connectionsLoading = connectionsFirstLoad || connectionsStale;
   const connections = connectionsLoading
@@ -220,11 +274,10 @@ export function ResultsClient({
     : (connectionSearch?.connections ?? []);
 
   const stripDays = useMemo(() => {
-    const todayISO = getTodayISO();
-    const anchoredEnd = addDaysISO(todayISO, 6);
-    const start = date > anchoredEnd ? addDaysISO(date, -6) : todayISO;
+    const anchoredEnd = addDaysISO(minLegDate, 6);
+    const start = legDate > anchoredEnd ? addDaysISO(legDate, -6) : minLegDate;
     return Array.from({ length: 7 }, (_, index) => addDaysISO(start, index));
-  }, [date]);
+  }, [legDate, minLegDate]);
 
   // The strip overflows on phones: keep the chosen day in view.
   useEffect(() => {
@@ -241,7 +294,7 @@ export function ResultsClient({
     const observer = new ResizeObserver(center);
     observer.observe(strip);
     return () => observer.disconnect();
-  }, [date]);
+  }, [legDate]);
 
   const priceByDate = useMemo(() => {
     const prices = new Map<string, number>();
@@ -250,7 +303,19 @@ export function ResultsClient({
   }, [datePrices]);
 
   const selectDay = (next: string) => {
+    if (isReturnLeg) {
+      void setReturnDate(next < date ? date : next, { scroll: false });
+      return;
+    }
     void setDate(next, { scroll: false });
+    // Keep the return on or after the new departure.
+    if (isRoundTrip && returnDate < next) {
+      void setReturnDate(next, { scroll: false });
+    }
+  };
+
+  const switchLeg = (next: "out" | "return") => {
+    void setLeg(next === "out" ? null : "return", { scroll: false });
   };
 
   /** First day with a bus after the selected one, for trips closed to online sale today. */
@@ -258,8 +323,8 @@ export function ResultsClient({
     const days = [...(datePrices ?? [])].sort((a, b) =>
       a.date.localeCompare(b.date)
     );
-    return days.find((d) => d.date > date);
-  }, [datePrices, date]);
+    return days.find((d) => d.date > legDate);
+  }, [datePrices, legDate]);
 
   const showNextDay = nextAvailable
     ? () => selectDay(nextAvailable.date)
@@ -354,8 +419,14 @@ export function ResultsClient({
             (b.organizationRating ?? 4.5))
       );
     }
+    if (isFlexible) {
+      // Group by day (stable sort keeps the chosen order inside each day).
+      copy.sort((a, b) =>
+        (tripDay.get(a.id) ?? "").localeCompare(tripDay.get(b.id) ?? "")
+      );
+    }
     return copy;
-  }, [filteredTrips, sort]);
+  }, [filteredTrips, sort, isFlexible, tripDay]);
 
   /**
    * One clear suggestion: a direct bus with enough seats, else the quickest trip
@@ -404,10 +475,27 @@ export function ResultsClient({
     };
   }, [filteredTrips, sortedTrips]);
 
+  /** Choosing the outbound of a round trip queues the return; anything else clears it. */
+  const rememberReturnLeg = () => {
+    if (isRoundTrip && !isReturnLeg) {
+      setPendingReturn({
+        from: to,
+        fromName: toCity.name,
+        to: from,
+        toName: fromCity.name,
+        date: returnDate,
+        pax,
+      });
+    } else {
+      setPendingReturn(null);
+    }
+  };
+
   const handleSelectTrip = (trip: OnlineTrip, mode: SaleMode) => {
     void prefetchTripDetail(queryClient, trip.id);
     void prefetchTripSeatMap(queryClient, trip.id);
     setSelectedTrip(trip, pax, mode);
+    rememberReturnLeg();
     router.push(`/${locale}/booking/${trip.id}/seats?pax=${pax}`);
   };
 
@@ -416,6 +504,7 @@ export function ResultsClient({
     mode: SaleMode
   ) => {
     setSelectedConnection(connection, pax, mode);
+    rememberReturnLeg();
     router.push(`/${locale}/booking/connection/seats?pax=${pax}`);
   };
 
@@ -572,50 +661,28 @@ export function ResultsClient({
     </div>
   );
 
-  const today = getTodayISO();
   const passengersLabel =
     pax === 1
       ? tHome("passengerSingular")
       : tHome("passengerPlural", { count: pax });
 
+  const shortDay = (day: string) =>
+    formatDate(day, locale, { weekday: "short", day: "numeric", month: "short" });
+
   return (
     <div className="min-h-dvh bg-white dark:bg-neutral-950">
       {/* Sticky strip: full-bleed card chrome; fields stay max-w-6xl */}
       <div className="sticky top-14 z-30 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md lg:top-[3.75rem]">
-        {!searchOpen ? (
-          <div className="px-4 py-2 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="flex min-h-[48px] w-full items-center gap-3 rounded-lg border border-border bg-card px-3 text-left shadow-xs"
-            >
-              <MagnifyingGlass
-                size={18}
-                weight="bold"
-                className="shrink-0 text-primary-500"
-                aria-hidden="true"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-foreground">
-                  {fromCity.name} → {toCity.name}
-                </span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {formatDate(date, locale)} · {passengersLabel}
-                </span>
-              </span>
-              <span className="shrink-0 text-sm font-medium text-primary-600 dark:text-primary-400">
-                {t("editSearch")}
-              </span>
-            </button>
-          </div>
-        ) : null}
-        <div className={cn("w-full pb-3 pt-3", !searchOpen && "hidden lg:block")}>
+        <div className="w-full pb-3 pt-3">
           <SearchCard
-            key={`${from}-${to}-${date}-${pax}`}
+            key={`${from}-${to}-${date}-${returnDate}-${tripType}-${flex}-${pax}`}
             cities={cities}
             initialFrom={from}
             initialTo={to}
             initialDate={date}
+            initialReturnDate={returnDate || undefined}
+            initialTripType={tripType === "round-trip" ? "round-trip" : "one-way"}
+            initialFlexible={isFlexible}
             initialPax={pax}
             variant="compact"
             fullBleed
@@ -623,13 +690,16 @@ export function ResultsClient({
               setFrom(params.from);
               setTo(params.to);
               setDate(params.date);
+              setTripType(params.tripType);
+              setReturnDate(params.returnDate || null);
+              setFlex(params.flexible ? "1" : null);
+              setLeg(null);
               setPax(params.pax);
-              setSearchOpen(false);
             }}
           />
 
           {/* Real Payment Logos Trust Strip */}
-          <div className="mx-auto mt-3 hidden max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-sm text-muted-foreground sm:px-6 lg:flex lg:px-8">
+          <div className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <LockSimple size={13} weight="fill" className="text-emerald-600" />
               {t("paySecurely")}
@@ -669,19 +739,76 @@ export function ResultsClient({
       </div>
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
+        {isRoundTrip ? (
+          <div
+            role="tablist"
+            aria-label={tHome("roundTrip")}
+            className="mb-4 grid grid-cols-2 gap-2"
+          >
+            {(
+              [
+                { key: "out", label: t("outboundLeg"), a: fromCity, b: toCity, day: date },
+                { key: "return", label: t("returnLeg"), a: toCity, b: fromCity, day: returnDate },
+              ] as const
+            ).map((option, index) => {
+              const active = (option.key === "return") === isReturnLeg;
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchLeg(option.key)}
+                  className={cn(
+                    "min-h-[56px] rounded-lg border px-3 py-2 text-left transition-colors",
+                    active
+                      ? "border-primary-500 bg-primary-50 dark:bg-primary-950/60"
+                      : "border-border bg-card hover:bg-muted/40"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "block text-xs font-medium uppercase tracking-wide",
+                      active
+                        ? "text-primary-700 dark:text-primary-300"
+                        : "text-muted-foreground"
+                    )}
+                  >
+                    {index + 1}. {option.label}
+                  </span>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-sm font-medium text-foreground">
+                    <span className="truncate">{option.a.name}</span>
+                    <ArrowRight size={12} weight="bold" className="shrink-0" aria-hidden="true" />
+                    <span className="truncate">{option.b.name}</span>
+                  </span>
+                  <span className="block font-date text-xs text-muted-foreground">
+                    {shortDay(option.day)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
         {/* Route Heading & Count Pill */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-heading text-xl font-medium text-foreground sm:text-2xl">
-              {fromCity.name} → {toCity.name}
+              {legFrom.name} → {legTo.name}
             </h1>
             <p className="mt-0.5 font-date text-[13px] text-muted-foreground">
-              {formatDate(date, locale, {
-                weekday: "long",
-                day: "numeric",
-                month: "short",
-              })}{" "}
-              · {passengersLabel}
+              {isFlexible
+                ? t("flexibleRange", {
+                    from: shortDay(flexDays.find((day) => day < legDate) ?? legDate),
+                    to: shortDay(addDaysISO(legDate, 3)),
+                  })
+                : formatDate(legDate, locale, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "short",
+                  })}{" "}
+              · {passengersLabel} ·{" "}
+              {isRoundTrip ? tHome("roundTrip") : tHome("oneWay")}
             </p>
           </div>
 
@@ -710,8 +837,8 @@ export function ResultsClient({
             <div className="mb-6 flex items-center gap-2">
               <button
                 type="button"
-                disabled={date <= today}
-                onClick={() => selectDay(addDaysISO(date, -1))}
+                disabled={legDate <= minLegDate}
+                onClick={() => selectDay(addDaysISO(legDate, -1))}
                 aria-label={t("previousDay")}
                 className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground disabled:opacity-35"
               >
@@ -724,7 +851,7 @@ export function ResultsClient({
               >
                 {stripDays.map((day) => {
                   const price = priceByDate.get(day);
-                  const isSelected = day === date;
+                  const isSelected = day === legDate;
                   const isLowest = price !== undefined && price === minDatePrice;
                   const dayLabel = formatDate(day, locale, { weekday: "short" });
                   const dateNumLabel = formatDate(day, locale, {
@@ -738,20 +865,20 @@ export function ResultsClient({
                       aria-pressed={isSelected}
                       onClick={() => selectDay(day)}
                       onMouseEnter={() => {
-                        if (day === date) return;
+                        if (day === legDate) return;
                         void prefetchSegmentSearch(
                           queryClient,
-                          fromCity.id,
-                          toCity.id,
+                          legFrom.id,
+                          legTo.id,
                           day
                         );
                       }}
                       onFocus={() => {
-                        if (day === date) return;
+                        if (day === legDate) return;
                         void prefetchSegmentSearch(
                           queryClient,
-                          fromCity.id,
-                          toCity.id,
+                          legFrom.id,
+                          legTo.id,
                           day
                         );
                       }}
@@ -801,7 +928,7 @@ export function ResultsClient({
 
               <button
                 type="button"
-                onClick={() => selectDay(addDaysISO(date, 1))}
+                onClick={() => selectDay(addDaysISO(legDate, 1))}
                 aria-label={t("nextDay")}
                 className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground"
               >
@@ -928,7 +1055,7 @@ export function ResultsClient({
                 <h3 className="mt-3 font-heading text-base font-medium text-foreground">
                   {trips.length > 0
                     ? t("emptyTitle")
-                    : date === today
+                    : legDate === today
                       ? t("emptyTodayTitle")
                       : t("emptyDayTitle")}
                 </h3>
@@ -974,7 +1101,13 @@ export function ResultsClient({
                     {t("directTripsTitle")}
                   </h2>
                 ) : null}
-                {sortedTrips.map((trip, index) => (
+                {sortedTrips.map((trip, index) => {
+                  const day = tripDay.get(trip.id) ?? legDate;
+                  const startsDay =
+                    isFlexible &&
+                    (index === 0 ||
+                      tripDay.get(sortedTrips[index - 1].id) !== day);
+                  return (
                   <motion.div
                     key={trip.id}
                     initial={
@@ -990,6 +1123,23 @@ export function ResultsClient({
                         : Math.min(index * 0.04, 0.28),
                     }}
                   >
+                    {startsDay ? (
+                      <h3
+                        className={cn(
+                          "mb-2 font-date text-sm font-medium",
+                          day === legDate
+                            ? "text-primary-700 dark:text-primary-300"
+                            : "text-foreground"
+                        )}
+                      >
+                        {formatDate(day, locale, {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "short",
+                        })}
+                        {day === legDate ? ` · ${t("chosenDay")}` : ""}
+                      </h3>
+                    ) : null}
                     <TripCard
                       trip={trip}
                       pax={pax}
@@ -1006,7 +1156,8 @@ export function ResultsClient({
                       onNextDay={showNextDay}
                     />
                   </motion.div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
