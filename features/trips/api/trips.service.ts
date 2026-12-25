@@ -225,10 +225,8 @@ export async function getExploreDestinations(
       }
     );
     const trips = Array.isArray(res.data?.data) ? res.data.data : [];
-    const byDest = new Map<
-      string,
-      ExploreDestination & { orgIds: Set<string> }
-    >();
+    const byDest = new Map<string, ExploreDestination>();
+    const orgIdsByDest = new Map<string, Set<string>>();
     trips.forEach((trip) => {
       const destCity = findCity(cities, trip.destinationCity);
       // Explore links use slugs in the URL when present.
@@ -245,18 +243,19 @@ export async function getExploreDestinations(
           lowestPriceMinor: trip.priceMinor,
           durationMinutes: trip.estimatedDurationMin,
           operatorsCount: 1,
-          orgIds: new Set([trip.organizationId]),
         });
+        orgIdsByDest.set(key, new Set([trip.organizationId]));
       } else {
         existing.lowestPriceMinor = Math.min(
           existing.lowestPriceMinor,
           trip.priceMinor
         );
-        existing.orgIds.add(trip.organizationId);
-        existing.operatorsCount = existing.orgIds.size;
+        const orgIds = orgIdsByDest.get(key)!;
+        orgIds.add(trip.organizationId);
+        existing.operatorsCount = orgIds.size;
       }
     });
-    return Array.from(byDest.values()).map(({ orgIds: _, ...rest }) => rest);
+    return Array.from(byDest.values());
   } catch {
     return [];
   }

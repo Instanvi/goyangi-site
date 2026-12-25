@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   useFieldArray,
   useForm,
+  useWatch,
   type FieldErrors,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -269,7 +270,7 @@ export default function PassengersPage({
     },
   });
 
-  const { control, handleSubmit, getValues, setValue, setFocus, watch } = form;
+  const { control, handleSubmit, getValues, setValue, setFocus } = form;
   const { fields, replace } = useFieldArray({
     control,
     name: "passengers",
@@ -364,7 +365,7 @@ export default function PassengersPage({
     setValue,
   ]);
 
-  const watchedPassengers = watch("passengers");
+  const watchedPassengers = useWatch({ control, name: "passengers" });
 
   useEffect(() => {
     if (!defaultTicketCategoryId) return;
@@ -511,11 +512,13 @@ export default function PassengersPage({
     [fields, sameAsContact]
   );
 
-  useEffect(() => {
-    if (openPaxPanel !== undefined) return;
-    const first = editablePaxIndices[0];
-    if (first !== undefined) setOpenPaxPanel(`pax-${first}`);
-  }, [editablePaxIndices, openPaxPanel]);
+  if (
+    hydrated &&
+    openPaxPanel === undefined &&
+    editablePaxIndices[0] !== undefined
+  ) {
+    setOpenPaxPanel(`pax-${editablePaxIndices[0]}`);
+  }
 
   const onInvalid = (formErrors: FieldErrors<PassengersFormValues>) => {
     const field = firstPassengersError(formErrors, sameAsContact);

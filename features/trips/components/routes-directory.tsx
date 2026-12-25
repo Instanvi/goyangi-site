@@ -45,7 +45,7 @@ export function RoutesDirectory({
     [cities, selectedFrom]
   );
 
-  const exploreQueries = useQueries({
+  const { data: exploreData, isLoading } = useQueries({
     queries: origins.map((origin) => ({
       queryKey: ["explore-destinations", origin.id],
       queryFn: () => getExploreDestinations(origin.id),
@@ -53,13 +53,15 @@ export function RoutesDirectory({
       staleTime: DIRECTORY_QUERY_STALE_MS,
       gcTime: DIRECTORY_QUERY_GC_MS,
     })),
+    combine: (results) => ({
+      data: results.map((q) => q.data),
+      isLoading: results.some((q) => q.isLoading),
+    }),
   });
-
-  const isLoading = exploreQueries.some((q) => q.isLoading);
 
   const allRoutes = useMemo(() => {
     return origins.flatMap((origin, index) => {
-      const destinations = exploreQueries[index]?.data ?? [];
+      const destinations = exploreData[index] ?? [];
       return destinations.map((dest) => ({
         id: `${origin.slug || origin.id}-${dest.cityId}`,
         fromId: origin.slug || origin.id,
@@ -73,8 +75,7 @@ export function RoutesDirectory({
         operatorsCount: dest.operatorsCount,
       }));
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- depend on fetched data payloads
-  }, [origins, ...exploreQueries.map((q) => q.dataUpdatedAt)]);
+  }, [origins, exploreData]);
 
   const filteredRoutes = useMemo(() => {
     const q = query.trim().toLowerCase();

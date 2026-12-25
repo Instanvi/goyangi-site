@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/routing";
 import { buildPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -22,8 +20,6 @@ export async function generateMetadata({
 }
 
 export default async function PrivacyPage() {
-  const t = await getTranslations("privacy");
-
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
       <div className="mb-8">
@@ -41,7 +37,7 @@ export default async function PrivacyPage() {
             1. Introduction
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Welcome to Goyanki Cameroon ("<strong>Goyanki</strong>", "<strong>we</strong>", "<strong>us</strong>", or "<strong>our</strong>"). We operate the goyanki.cm website and mobile applications (collectively, the "<strong>Platform</strong>"). This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our bus booking services across Cameroon.
+            Welcome to Goyanki Cameroon (&quot;<strong>Goyanki</strong>&quot;, &quot;<strong>we</strong>&quot;, &quot;<strong>us</strong>&quot;, or &quot;<strong>our</strong>&quot;). We operate the goyanki.cm website and mobile applications (collectively, the &quot;<strong>Platform</strong>&quot;). This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our bus booking services across Cameroon.
           </p>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             By using Goyanki, you agree to the collection and use of information in accordance with this policy. If you do not agree with our policies and practices, please do not use our Platform.
@@ -177,7 +173,7 @@ export default async function PrivacyPage() {
 
         <section className="mb-8">
           <h2 className="mb-3 font-heading text-2xl font-medium text-foreground">
-            9. Children's Privacy
+            9. Children&apos;s Privacy
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
             Goyanki is not intended for users under 18 years old. We do not knowingly collect personal information from minors. If a parent or guardian becomes aware that their child has provided us with personal information without consent, please contact us immediately at <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a>.

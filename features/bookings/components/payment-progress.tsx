@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, X } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
@@ -244,9 +244,11 @@ export function PaymentProgressDialog({
   const t = useTranslations("checkout");
   const [confirmingChange, setConfirmingChange] = useState(false);
   const [changing, setChanging] = useState(false);
-  useEffect(() => {
+  const [prevPhase, setPrevPhase] = useState(phase);
+  if (phase !== prevPhase) {
+    setPrevPhase(phase);
     if (phase !== "awaiting") setConfirmingChange(false);
-  }, [phase]);
+  }
   if (phase === "idle") return null;
 
   const failed = phase === "failed";

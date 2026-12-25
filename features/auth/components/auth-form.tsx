@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type BaseSyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -100,7 +100,7 @@ export function AuthForm({
     defaultValues: { phone: "" },
   });
 
-  const phone = phoneForm.watch("phone");
+  const phone = useWatch({ control: phoneForm.control, name: "phone" });
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -122,19 +122,20 @@ export function AuthForm({
     }
   };
 
-  const handleSendOtp = phoneForm.handleSubmit(async (values) => {
-    setErrorMsg(null);
-    try {
-      const res = await sendPhoneOtp(values.phone);
-      setStep("otp");
-      setResendSeconds(30);
-      setOtpDigits(["", "", "", "", "", ""]);
-      toast.success(res.isOfflineDemo ? res.message : t("otpSent"));
-      setTimeout(() => otpRefs.current[0]?.focus(), 80);
-    } catch {
-      setErrorMsg(t("otpSendError"));
-    }
-  });
+  const handleSendOtp = (event?: BaseSyntheticEvent) =>
+    phoneForm.handleSubmit(async (values) => {
+      setErrorMsg(null);
+      try {
+        const res = await sendPhoneOtp(values.phone);
+        setStep("otp");
+        setResendSeconds(30);
+        setOtpDigits(["", "", "", "", "", ""]);
+        toast.success(res.isOfflineDemo ? res.message : t("otpSent"));
+        setTimeout(() => otpRefs.current[0]?.focus(), 80);
+      } catch {
+        setErrorMsg(t("otpSendError"));
+      }
+    })(event);
 
   const handleVerifyOtp = async (codeOverride?: string) => {
     const code = codeOverride ?? otpDigits.join("");

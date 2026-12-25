@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -22,8 +21,6 @@ export async function generateMetadata({
 }
 
 export default async function TermsPage() {
-  const t = await getTranslations("terms");
-
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
       <div className="mb-8">
@@ -41,7 +38,7 @@ export default async function TermsPage() {
             1. Agreement to Terms
           </h2>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Welcome to Goyanki Cameroon ("<strong>Goyanki</strong>", "<strong>we</strong>", "<strong>us</strong>", or "<strong>our</strong>"). These Terms and Conditions ("<strong>Terms</strong>") govern your use of the goyanki.cm website and mobile applications (collectively, the "<strong>Platform</strong>") and the bus booking services we provide across Cameroon.
+            Welcome to Goyanki Cameroon (&quot;<strong>Goyanki</strong>&quot;, &quot;<strong>we</strong>&quot;, &quot;<strong>us</strong>&quot;, or &quot;<strong>our</strong>&quot;). These Terms and Conditions (&quot;<strong>Terms</strong>&quot;) govern your use of the goyanki.cm website and mobile applications (collectively, the &quot;<strong>Platform</strong>&quot;) and the bus booking services we provide across Cameroon.
           </p>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             By accessing or using the Platform, you agree to be bound by these Terms and our <Link href="/privacy" className="text-primary-500 underline">Privacy Policy</Link>. If you disagree with any part of these Terms, you must not use our Platform or services.
@@ -127,7 +124,7 @@ export default async function TermsPage() {
             4.4 Passenger Information
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
-            You must provide accurate passenger details (full name, phone number). The name on your ticket must match a government-issued ID (national ID card, passport, or driver's license) for boarding verification by bus operators.
+            You must provide accurate passenger details (full name, phone number). The name on your ticket must match a government-issued ID (national ID card, passport, or driver&apos;s license) for boarding verification by bus operators.
           </p>
         </section>
 
@@ -203,7 +200,7 @@ export default async function TermsPage() {
           </h3>
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
             <li>Arrive at the boarding station at least 30 minutes before departure (60 minutes during peak travel periods)</li>
-            <li>Present your QR e-ticket (on your phone or printed) and a valid government-issued ID at the operator's check-in counter</li>
+            <li>Present your QR e-ticket (on your phone or printed) and a valid government-issued ID at the operator&apos;s check-in counter</li>
             <li>Board only from designated boarding points listed on your ticket</li>
             <li>Boarding closes 5-10 minutes before scheduled departure</li>
           </ul>
@@ -230,7 +227,7 @@ export default async function TermsPage() {
             Passengers must:
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
-            <li>Follow the bus operator's safety instructions and onboard rules</li>
+            <li>Follow the bus operator&apos;s safety instructions and onboard rules</li>
             <li>Respect fellow passengers, drivers, and staff</li>
             <li>Not consume alcohol or smoke onboard</li>
             <li>Not engage in disruptive or illegal behavior</li>
@@ -249,7 +246,7 @@ export default async function TermsPage() {
             7.1 Service Limitations
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Goyanki provides the Platform and booking technology "as is" without warranties of any kind. We do not guarantee:
+            Goyanki provides the Platform and booking technology &quot;as is&quot; without warranties of any kind. We do not guarantee:
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Uninterrupted or error-free Platform operation</li>
@@ -274,7 +271,7 @@ export default async function TermsPage() {
             7.3 Limitation of Liability
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
-            To the maximum extent permitted by Cameroon law, Goyanki's liability is limited to the amount you paid for your booking. We are not liable for:
+            To the maximum extent permitted by Cameroon law, Goyanki&apos;s liability is limited to the amount you paid for your booking. We are not liable for:
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Indirect, incidental, or consequential damages (e.g., missed connections, lost business opportunities)</li>
@@ -313,7 +310,7 @@ export default async function TermsPage() {
           </p>
           <ul className="ml-6 mt-2 list-disc space-y-2 text-base text-muted-foreground">
             <li>Reproduce, distribute, or modify Platform content without written permission</li>
-            <li>Use Goyanki's name, logo, or branding for commercial purposes</li>
+            <li>Use Goyanki&apos;s name, logo, or branding for commercial purposes</li>
             <li>Create derivative works or competing services based on our technology</li>
           </ul>
         </section>

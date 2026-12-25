@@ -28,7 +28,7 @@ export function ReviewsCarousel({ reviews }: ReviewsCarouselProps) {
   const [api, setApi] = React.useState<CarouselApi>();
   const [current, setCurrent] = React.useState(0);
 
-  const plugin = React.useRef(
+  const [plugin] = React.useState(() =>
     Autoplay({
       delay: 4200,
       stopOnInteraction: false,
@@ -55,10 +55,10 @@ export function ReviewsCarousel({ reviews }: ReviewsCarouselProps) {
           align: "center",
           loop: true,
         }}
-        plugins={[plugin.current]}
+        plugins={[plugin]}
         className="w-full"
-        onMouseEnter={() => plugin.current.stop()}
-        onMouseLeave={() => plugin.current.play()}
+        onMouseEnter={() => plugin.stop()}
+        onMouseLeave={() => plugin.play()}
       >
         <CarouselContent className="-ml-3 sm:-ml-4">
           {reviews.map((rev) => (

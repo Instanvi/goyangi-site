@@ -76,12 +76,16 @@ export function TimeInput({
     snapMinute(parts.minute)
   );
 
-  React.useEffect(() => {
-    if (!open) return;
-    const next = parseParts(value || "00:00");
-    setDraftHour(next.hour);
-    setDraftMinute(snapMinute(next.minute));
-  }, [open, value]);
+  const [syncedFrom, setSyncedFrom] = React.useState({ open, value });
+
+  if (syncedFrom.open !== open || syncedFrom.value !== value) {
+    setSyncedFrom({ open, value });
+    if (open) {
+      const next = parseParts(value || "00:00");
+      setDraftHour(next.hour);
+      setDraftMinute(snapMinute(next.minute));
+    }
+  }
 
   const commit = (hour: string, minute: string) => {
     onChange(`${hour}:${minute}`);

@@ -349,33 +349,48 @@ export default function CheckoutPage({
             : latestResponse.instructions ?? null,
       });
     }
+  }, [polledBooking, latestResponse, setLatestBookingResponse]);
 
-    const polledKind = polledBooking.kind ?? latestResponse.booking.kind;
-    const isPolledReservation = polledKind
-      ? polledKind === "reservation"
-      : reserveMode;
-    const nextPhase = resolvePaymentProgressPhase({
-      bookingStatus: polledBooking.status,
-      paymentStatus: polledPayment?.status ?? latestResponse.payment?.status,
-      reservationActive: Boolean(polledBooking.reservationActive),
-      reserveMode: isPolledReservation,
-    });
+  const [phaseSyncedFrom, setPhaseSyncedFrom] = useState<{
+    polledBooking: typeof polledBooking;
+    latestResponse: typeof latestResponse;
+    reserveMode: boolean;
+    t: typeof t;
+  } | null>(null);
+  if (
+    phaseSyncedFrom === null ||
+    phaseSyncedFrom.polledBooking !== polledBooking ||
+    phaseSyncedFrom.latestResponse !== latestResponse ||
+    phaseSyncedFrom.reserveMode !== reserveMode ||
+    phaseSyncedFrom.t !== t
+  ) {
+    setPhaseSyncedFrom({ polledBooking, latestResponse, reserveMode, t });
+    if (polledBooking && latestResponse?.booking) {
+      const polledPayment = polledBooking.payments?.[0] ?? null;
+      const polledKind = polledBooking.kind ?? latestResponse.booking.kind;
+      const isPolledReservation = polledKind
+        ? polledKind === "reservation"
+        : reserveMode;
+      const nextPhase = resolvePaymentProgressPhase({
+        bookingStatus: polledBooking.status,
+        paymentStatus: polledPayment?.status ?? latestResponse.payment?.status,
+        reservationActive: Boolean(polledBooking.reservationActive),
+        reserveMode: isPolledReservation,
+      });
 
-    if (nextPhase === "failed") {
-      setPaymentPhase("failed");
-      setPaymentFailureReason(
-        polledPayment?.failureReason ||
-          (isPolledReservation
-            ? t("progressReserveFailedDetail")
-            : t("progressBookingFailedDetail"))
-      );
-      return;
+      if (nextPhase === "failed") {
+        setPaymentPhase("failed");
+        setPaymentFailureReason(
+          polledPayment?.failureReason ||
+            (isPolledReservation
+              ? t("progressReserveFailedDetail")
+              : t("progressBookingFailedDetail"))
+        );
+      } else if (nextPhase === "complete" || nextPhase === "paid") {
+        setPaymentPhase(nextPhase);
+      }
     }
-
-    if (nextPhase === "complete" || nextPhase === "paid") {
-      setPaymentPhase(nextPhase);
-    }
-  }, [polledBooking, latestResponse, reserveMode, setLatestBookingResponse, t]);
+  }
 
   const goToSuccessDestination = useCallback(() => {
     if (!selectedTrip) return;

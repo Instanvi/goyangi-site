@@ -71,7 +71,6 @@ import type {
   City,
   OnlineTrip,
   Operator,
-  SortOption,
 } from "@/lib/types";
 import {
   addDaysISO,

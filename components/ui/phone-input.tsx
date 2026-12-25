@@ -202,7 +202,9 @@ export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
   const country: Country = selectedCountry;
 
   const onChangeRef = React.useRef(onChange);
-  onChangeRef.current = onChange;
+  React.useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  });
 
   const handleNumberChange = React.useCallback(
     (next: E164Value | undefined) => {
@@ -219,8 +221,6 @@ export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
   React.useEffect(() => {
     if (desktopOpen) {
       requestAnimationFrame(() => searchInputRef.current?.focus());
-    } else {
-      setSearch("");
     }
   }, [desktopOpen]);
 
@@ -378,7 +378,9 @@ export const PhoneInput = React.forwardRef<HTMLDivElement, PhoneInputProps>(
               if (open) setMobileOpen(true);
               return;
             }
-            if (!disabled) setDesktopOpen(open);
+            if (disabled) return;
+            setDesktopOpen(open);
+            if (!open) setSearch("");
           }}
         >
           <PopoverTrigger asChild>

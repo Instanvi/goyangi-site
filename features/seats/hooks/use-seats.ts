@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   useQuery,
   useQueryClient,
@@ -176,7 +176,9 @@ export function useTripSeatsLive(
   });
   const socketRef = useRef<LiveSocket | null>(null);
   const holderIdRef = useRef(holderId ?? null);
-  holderIdRef.current = holderId ?? null;
+  useLayoutEffect(() => {
+    holderIdRef.current = holderId ?? null;
+  });
 
   useEffect(() => {
     if (!enabled || !tripId) return;

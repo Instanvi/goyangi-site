@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useRef,
   useState,
   type ClipboardEvent,
@@ -79,20 +78,20 @@ export function VerifyCodeOtpInput({
 }: VerifyCodeOtpInputProps) {
   const count = slotCount(kind);
   const [slots, setSlots] = useState(() => parseSlots(kind, value));
+  const [syncedFrom, setSyncedFrom] = useState({ kind, value });
   const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const completeRef = useRef(onComplete);
-  completeRef.current = onComplete;
 
-  useEffect(() => {
+  if (syncedFrom.kind !== kind || syncedFrom.value !== value) {
+    setSyncedFrom({ kind, value });
     setSlots(parseSlots(kind, value));
-  }, [kind, value]);
+  }
 
   const emit = (next: string[]) => {
     setSlots(next);
     const code = buildCode(kind, next);
     onChange(code);
     if (next.every((c) => c.length === 1) && isCompleteVerifyCode(kind, code)) {
-      completeRef.current?.(code);
+      onComplete?.(code);
     }
   };
 

@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -168,7 +168,7 @@ export function SearchCard({
     },
   });
 
-  const { control, handleSubmit, getValues, setValue, watch } = form;
+  const { control, handleSubmit, getValues, setValue } = form;
 
   // When towns arrive from axios (after empty SSR), resolve slug → UUID and seed blanks.
   useEffect(() => {
@@ -194,12 +194,13 @@ export function SearchCard({
       setValue("to", resolvedTo);
     }
   }, [cities, getValues, setValue, initialFrom, initialTo]);
-  const tripType = watch("tripType");
-  const from = watch("from");
-  const to = watch("to");
-  const date = watch("date");
-  const returnDate = watch("returnDate") || addDaysISO(date, 2);
-  const pax = watch("pax");
+  const tripType = useWatch({ control, name: "tripType" });
+  const from = useWatch({ control, name: "from" });
+  const to = useWatch({ control, name: "to" });
+  const date = useWatch({ control, name: "date" });
+  const watchedReturnDate = useWatch({ control, name: "returnDate" });
+  const returnDate = watchedReturnDate || addDaysISO(date, 2);
+  const pax = useWatch({ control, name: "pax" });
 
   // Availability calendars load as soon as the route is known, before any search.
   const samePlace = from === to;

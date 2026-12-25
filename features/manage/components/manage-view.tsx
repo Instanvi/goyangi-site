@@ -4,7 +4,7 @@ import { rideName } from "@/features/bookings/lib/ride";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
@@ -213,7 +213,7 @@ export default function ManageBookingPage({
     staleTime: 15_000,
   });
 
-  const watchedVerifyCode = verifyForm.watch("code");
+  const watchedVerifyCode = useWatch({ control: verifyForm.control, name: "code" });
   const verifyCodeReady = isCompleteVerifyCode(verifyKind, watchedVerifyCode ?? "");
 
   const resolvedBooking =

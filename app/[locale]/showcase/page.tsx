@@ -1,6 +1,5 @@
 "use client";
 
-import { useTranslations } from 'next-intl';
 import {
   Button,
   Card,
@@ -30,8 +29,6 @@ import {
 } from '@/components/ui';
 
 export default function ShowcasePage() {
-  const t = useTranslations('common');
-
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
