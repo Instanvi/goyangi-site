@@ -1,11 +1,16 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, ArrowsCounterClockwise, X } from "@phosphor-icons/react";
 import { useBookingStore } from "@/store/booking";
 import { useBookingStoreHydrated } from "@/lib/hooks/use-store-hydrated";
+import { useLookupOnlineBooking } from "@/features/bookings/hooks/use-bookings";
+import { useLookupItinerary } from "@/features/itineraries/hooks/use-itineraries";
 import { cn, formatDate } from "@/lib/utils";
+
+const ENDED_STATUSES = new Set(["cancelled", "expired", "refunded"]);
 
 /** Second half of a round trip: shown once the outbound has been booked. */
 export function ReturnTripPrompt({ className }: { className?: string }) {
@@ -14,14 +19,54 @@ export function ReturnTripPrompt({ className }: { className?: string }) {
   const hydrated = useBookingStoreHydrated();
   const pendingReturn = useBookingStore((s) => s.pendingReturn);
   const setPendingReturn = useBookingStore((s) => s.setPendingReturn);
+  const outbound = pendingReturn?.outbound;
+  const savedBooking = useBookingStore((s) =>
+    outbound?.kind === "booking"
+      ? s.savedBookings.find((b) => b.reference === outbound.reference)
+      : undefined
+  );
 
-  if (!hydrated || !pendingReturn) return null;
+  const bookingQuery = useLookupOnlineBooking(
+    outbound?.kind === "booking" ? outbound.reference : null,
+    outbound?.contact ?? undefined,
+    { enabled: hydrated }
+  );
+  const itineraryQuery = useLookupItinerary(
+    outbound?.kind === "itinerary" ? outbound.reference : null,
+    outbound?.contact ?? undefined,
+    { enabled: hydrated }
+  );
+
+  // A cancellation saved on this device wins over an older server read.
+  const booking =
+    savedBooking && ENDED_STATUSES.has(savedBooking.status)
+      ? savedBooking
+      : bookingQuery.data ?? savedBooking;
+  const itinerary = itineraryQuery.data;
+
+  const status =
+    outbound?.kind === "itinerary" ? itinerary?.status : booking?.status;
+  const ended = Boolean(status && ENDED_STATUSES.has(status));
+  const secured =
+    outbound?.kind === "itinerary"
+      ? status === "confirmed"
+      : status === "confirmed" ||
+        status === "completed" ||
+        Boolean(booking?.reservationActive);
+
+  useEffect(() => {
+    if (ended) setPendingReturn(null);
+  }, [ended, setPendingReturn]);
+
+  if (!hydrated || !pendingReturn?.outboundTripIds || !secured || ended) {
+    return null;
+  }
 
   // Same search as the outbound, opened on its return leg.
   const qs = new URLSearchParams({
     from: pendingReturn.to,
     to: pendingReturn.from,
-    date: pendingReturn.date,
+    date: pendingReturn.outboundDate,
     returnDate: pendingReturn.date,
     tripType: "round-trip",
     leg: "return",

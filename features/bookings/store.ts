@@ -37,6 +37,55 @@ export interface PendingReturn {
   toName: string;
   date: string;
   pax: number;
+  outboundDate: string;
+  /** Trip(s) of the chosen outbound: one bus, or both legs of a connection. */
+  outboundTripIds: string[];
+  /** Set once the outbound booking or itinerary has been created. */
+  outbound?: {
+    kind: "booking" | "itinerary";
+    reference: string;
+    contact: string | null;
+  };
+  /** Return trip picked from the return leg; booking it ends the round trip. */
+  returnTripIds?: string[];
+}
+
+function bookingTripIds(booking: OnlineBookingDetail): string[] {
+  return (booking.tickets ?? []).map((t) => t.tripId);
+}
+
+function isBookingSecured(booking: OnlineBookingDetail): boolean {
+  return (
+    booking.status === "confirmed" ||
+    booking.status === "completed" ||
+    Boolean(booking.reservationActive)
+  );
+}
+
+/** Links a newly created booking to the round trip it belongs to. */
+function trackRoundTrip(
+  pendingReturn: PendingReturn | null,
+  booking: OnlineBookingDetail,
+  contact: string | null
+): PendingReturn | null {
+  if (!pendingReturn?.outboundTripIds) return pendingReturn;
+  const tripIds = bookingTripIds(booking);
+  if (
+    isBookingSecured(booking) &&
+    pendingReturn.returnTripIds?.some((id) => tripIds.includes(id))
+  ) {
+    return null;
+  }
+  if (
+    !pendingReturn.outbound &&
+    pendingReturn.outboundTripIds.some((id) => tripIds.includes(id))
+  ) {
+    return {
+      ...pendingReturn,
+      outbound: { kind: "booking", reference: booking.reference, contact },
+    };
+  }
+  return pendingReturn;
 }
 
 /** Draft passenger row filled on the passengers step (before payment). */
@@ -313,6 +362,11 @@ export const useBookingStore = create<BookingState>()(
           latestBookingResponse: response,
           holdContact,
           holdExpiresAt: expiresAt,
+          pendingReturn: trackRoundTrip(
+            state.pendingReturn,
+            response.booking,
+            holdContact
+          ),
           savedBookings: [
             response.booking,
             ...state.savedBookings.filter(
@@ -352,6 +406,13 @@ export const useBookingStore = create<BookingState>()(
         set((state) => ({
           latestBookingResponse: response,
           idempotencyKey: generateIdempotencyKey(),
+          pendingReturn: trackRoundTrip(
+            state.pendingReturn,
+            response.booking,
+            response.booking.customer?.phone ||
+              response.booking.customer?.email ||
+              state.holdContact
+          ),
           savedBookings: [
             response.booking,
             ...state.savedBookings.filter(
@@ -364,6 +425,20 @@ export const useBookingStore = create<BookingState>()(
         set((state) => ({
           latestItineraryResponse: response,
           idempotencyKey: generateIdempotencyKey(),
+          pendingReturn:
+            state.pendingReturn?.outboundTripIds?.length &&
+            state.pendingReturn.outboundTripIds.length > 1 &&
+            !state.pendingReturn.outbound
+              ? {
+                  ...state.pendingReturn,
+                  outbound: {
+                    kind: "itinerary",
+                    reference: response.itinerary.reference,
+                    contact:
+                      state.customer?.phone || state.customer?.email || null,
+                  },
+                }
+              : state.pendingReturn,
           savedItineraries: [
             response.itinerary,
             ...state.savedItineraries.filter(
@@ -374,6 +449,11 @@ export const useBookingStore = create<BookingState>()(
 
       upsertSavedBooking: (booking) =>
         set((state) => ({
+          pendingReturn: trackRoundTrip(
+            state.pendingReturn,
+            booking,
+            booking.customer?.phone || booking.customer?.email || null
+          ),
           savedBookings: [
             booking,
             ...state.savedBookings.filter((b) => b.reference !== booking.reference),

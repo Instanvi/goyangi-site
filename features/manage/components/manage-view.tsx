@@ -68,6 +68,10 @@ import {
   normalizePhone,
 } from "@/lib/utils";
 
+function hasUsableTicket(booking: OnlineBookingDetail) {
+  return !["cancelled", "expired", "refunded"].includes(booking.status);
+}
+
 const lookupSchema = z.object({
   reference: z.string().trim().min(4, "Enter a booking or itinerary reference"),
   contact: z
@@ -1008,15 +1012,17 @@ export default function ManageBookingPage({
             </div>
           )}
 
-          <div className="mt-5 flex flex-wrap gap-2.5 border-t border-border pt-4">
-            <Button
-              type="button"
-              onClick={() => handleViewTicket(resolvedBooking)}
-              className="min-h-[44px]"
-            >
-              <QrCode size={16} weight="bold" />
-              {t("viewTicket")}
-            </Button>
+          <div className="mt-5 flex flex-wrap gap-2.5 border-t border-border pt-4 empty:hidden">
+            {hasUsableTicket(resolvedBooking) && (
+              <Button
+                type="button"
+                onClick={() => handleViewTicket(resolvedBooking)}
+                className="min-h-[44px]"
+              >
+                <QrCode size={16} weight="bold" />
+                {t("viewTicket")}
+              </Button>
+            )}
 
             {(resolvedBooking.status === "confirmed" ||
               resolvedBooking.status === "pending") && (
@@ -1068,14 +1074,16 @@ export default function ManageBookingPage({
                     · Seats {b.tickets.map((tk) => tk.seatNumber).join(", ")}
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleViewTicket(b)}
-                >
-                  {t("viewTicket")}
-                </Button>
+                {hasUsableTicket(b) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleViewTicket(b)}
+                  >
+                    {t("viewTicket")}
+                  </Button>
+                )}
               </div>
             ))}
           </div>

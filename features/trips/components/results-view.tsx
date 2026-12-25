@@ -475,9 +475,17 @@ export function ResultsClient({
     };
   }, [filteredTrips, sortedTrips]);
 
-  /** Choosing the outbound of a round trip queues the return; anything else clears it. */
-  const rememberReturnLeg = () => {
-    if (isRoundTrip && !isReturnLeg) {
+  /**
+   * Choosing the outbound of a round trip queues the return, and choosing on the
+   * return leg marks which trip will close it. A one-way choice clears it.
+   */
+  const rememberReturnLeg = (tripIds: string[]) => {
+    if (!isRoundTrip) {
+      setPendingReturn(null);
+    } else if (isReturnLeg) {
+      const current = useBookingStore.getState().pendingReturn;
+      if (current) setPendingReturn({ ...current, returnTripIds: tripIds });
+    } else {
       setPendingReturn({
         from: to,
         fromName: toCity.name,
@@ -485,9 +493,9 @@ export function ResultsClient({
         toName: fromCity.name,
         date: returnDate,
         pax,
+        outboundDate: date,
+        outboundTripIds: tripIds,
       });
-    } else {
-      setPendingReturn(null);
     }
   };
 
@@ -495,7 +503,7 @@ export function ResultsClient({
     void prefetchTripDetail(queryClient, trip.id);
     void prefetchTripSeatMap(queryClient, trip.id);
     setSelectedTrip(trip, pax, mode);
-    rememberReturnLeg();
+    rememberReturnLeg([trip.id]);
     router.push(`/${locale}/booking/${trip.id}/seats?pax=${pax}`);
   };
 
@@ -504,7 +512,7 @@ export function ResultsClient({
     mode: SaleMode
   ) => {
     setSelectedConnection(connection, pax, mode);
-    rememberReturnLeg();
+    rememberReturnLeg(connection.legs.map((leg) => leg.tripId));
     router.push(`/${locale}/booking/connection/seats?pax=${pax}`);
   };
 

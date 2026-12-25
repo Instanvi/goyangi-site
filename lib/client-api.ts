@@ -46,12 +46,20 @@ coreApi.interceptors.request.use(attachSessionToken);
 /**
  * Extracts a clean human-readable message from standard Core API error envelopes
  * ({ success: false, statusCode, error, message: string | string[] }).
+ * Server failures (5xx) and network errors fall back to `fallback`: their text is
+ * meant for logs, not passengers.
  */
 export function extractApiErrorMessage(
   error: unknown,
   fallback = "Request failed. Please try again."
 ): string {
   if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return "We couldn't reach Goyanki. Check your connection and try again.";
+    }
+    if (error.response.status >= 500) {
+      return /try again/i.test(fallback) ? fallback : `${fallback} Please try again.`;
+    }
     const data = error.response?.data as
       | { message?: string | string[]; error?: string }
       | undefined;
@@ -64,7 +72,7 @@ export function extractApiErrorMessage(
     if (typeof data?.error === "string" && data.error.trim()) {
       return data.error;
     }
-    if (error.message) return error.message;
+    return fallback;
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;
