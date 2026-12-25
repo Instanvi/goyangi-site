@@ -2,6 +2,7 @@
 
 import {
   keepPreviousData,
+  useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -83,6 +84,32 @@ export function useSegmentSearch(
     enabled: enabled && Boolean(fromTownId && toTownId && date),
     staleTime: TRIPS_QUERY_STALE_MS,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** One segment search per day, for "flexible dates" results. */
+export function useMultiDaySegmentSearch(
+  fromTownId: string,
+  toTownId: string,
+  days: string[],
+  enabled = true
+) {
+  return useQueries({
+    queries: days.map((day) => ({
+      queryKey: TRIP_KEYS.segments(fromTownId, toTownId, day),
+      queryFn: () =>
+        searchOnlineSegments({ fromTownId, toTownId, date: day }),
+      enabled: enabled && Boolean(fromTownId && toTownId && day),
+      staleTime: TRIPS_QUERY_STALE_MS,
+    })),
+    combine: (results) => ({
+      days: results.map((result, index) => ({
+        day: days[index],
+        trips: result.data ?? [],
+      })),
+      isLoading: results.some((result) => result.isLoading),
+      isFetching: results.some((result) => result.isFetching),
+    }),
   });
 }
 

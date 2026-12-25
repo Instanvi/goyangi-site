@@ -36,6 +36,7 @@ import type { ItineraryDetail } from "@/features/itineraries/types";
 import { useBookingStore } from "@/store/booking";
 import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
+import { ReturnTripPrompt } from "@/features/bookings/components/return-trip-prompt";
 import {
   Form,
   FormControl,
@@ -444,6 +445,9 @@ export default function ManageBookingPage({
           : "mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 lg:px-8"
       }
     >
+      {!embedded && forcedMode !== "verify" ? (
+        <ReturnTripPrompt className="mb-6" />
+      ) : null}
       {!embedded ? (
         <div className="mb-6">
           <h1 className="font-heading text-xl font-medium text-foreground">

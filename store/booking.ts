@@ -3,4 +3,5 @@ export type {
   RecentSearch,
   CheckoutMode,
   PassengerDraft,
+  PendingReturn,
 } from "@/features/bookings/store";

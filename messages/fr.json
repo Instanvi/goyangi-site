@@ -92,9 +92,24 @@
     "errorTo": "Choisissez une ville d'arrivée",
     "errorDate": "Choisissez une date",
     "errorSame": "Le départ et l'arrivée doivent être différents",
-    "errorCheck": "Vérifiez votre recherche"
+    "errorCheck": "Vérifiez votre recherche",
+    "errorReturn": "Le retour doit être le jour du départ ou après",
+    "oneWay": "Aller simple",
+    "roundTrip": "Aller-retour",
+    "flexibleDates": "Dates flexibles (±3 jours)",
+    "returnDate": "Retour",
+    "addReturn": "+ Ajouter un retour"
+  },
+  "returnTrip": {
+    "title": "Réservez maintenant votre retour",
+    "cta": "Choisir le bus retour",
+    "dismiss": "Masquer le rappel du retour"
   },
   "search": {
+    "outboundLeg": "Aller",
+    "returnLeg": "Retour",
+    "flexibleRange": "du {from} au {to}",
+    "chosenDay": "votre jour",
     "emptyTodayTitle": "Plus de bus aujourd'hui",
     "emptyDayTitle": "Aucun bus ce jour-là",
     "seeNextDay": "Voir le prochain jour disponible",

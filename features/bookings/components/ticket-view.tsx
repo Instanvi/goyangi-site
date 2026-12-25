@@ -17,6 +17,7 @@ import { PAYMENT_POLL_MS } from "@/features/bookings/constants";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { CountdownPill } from "@/components/checkout/CountdownPill";
 import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
+import { ReturnTripPrompt } from "@/features/bookings/components/return-trip-prompt";
 import {
   isAwaitingPayment,
   isFeeUnpaidReservation,
@@ -268,6 +269,8 @@ export default function TicketPage() {
           </div>
         ) : null}
       </div>
+
+      <ReturnTripPrompt className="mb-5" />
 
       <PaymentProgress
         className="mb-6"

@@ -28,6 +28,17 @@ export interface RecentSearch {
 
 export type CheckoutMode = "book" | "reserve";
 
+/** Return leg of a round trip, still to be booked once the outbound ticket is done. */
+export interface PendingReturn {
+  /** URL slugs: the return goes from the outbound destination back to its origin. */
+  from: string;
+  fromName: string;
+  to: string;
+  toName: string;
+  date: string;
+  pax: number;
+}
+
 /** Draft passenger row filled on the passengers step (before payment). */
 export interface PassengerDraft {
   seatNumber: string;
@@ -70,6 +81,7 @@ interface BookingState {
   savedItineraries: ItineraryDetail[];
   recentSearches: RecentSearch[];
   savedBookings: OnlineBookingDetail[];
+  pendingReturn: PendingReturn | null;
 
   setSelectedTrip: (trip: OnlineTrip, pax: number, mode?: CheckoutMode) => void;
   setSelectedConnection: (
@@ -111,6 +123,7 @@ interface BookingState {
   setLatestItineraryResponse: (response: CreateItineraryResponse) => void;
   upsertSavedBooking: (booking: OnlineBookingDetail) => void;
   addRecentSearch: (search: RecentSearch) => void;
+  setPendingReturn: (pendingReturn: PendingReturn | null) => void;
   resetFlow: () => void;
 }
 
@@ -155,6 +168,7 @@ export const useBookingStore = create<BookingState>()(
       savedItineraries: [],
       recentSearches: [],
       savedBookings: [],
+      pendingReturn: null,
 
       setSelectedTrip: (trip, pax, mode = "book") =>
         set({
@@ -380,6 +394,8 @@ export const useBookingStore = create<BookingState>()(
           ].slice(0, 4),
         })),
 
+      setPendingReturn: (pendingReturn) => set({ pendingReturn }),
+
       resetFlow: () =>
         set({
           selectedTrip: null,
@@ -407,6 +423,7 @@ export const useBookingStore = create<BookingState>()(
       partialize: (state) => ({
         recentSearches: state.recentSearches,
         savedBookings: state.savedBookings,
+        pendingReturn: state.pendingReturn,
         savedItineraries: state.savedItineraries,
         customer: state.customer,
         passengersDraft: state.passengersDraft,
