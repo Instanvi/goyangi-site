@@ -6,7 +6,7 @@
    GOYANKI DESIGN SYSTEM - CENTRALIZED TOKENS
    Brand Color: #A00C0C
    Mobile-First: 360px base
-   Typography: Instrument Sans (matches Laravel site body font)
+   Typography: Faculty Glyphic headings, Lato body
    ============================================ */
 
 :root {
@@ -74,10 +74,10 @@
   --ring: #a00c0c;
 
   /* ========== TYPOGRAPHY ========== */
-  --font-sans: var(--font-instrument-sans), "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-instrument-sans), "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-lato), "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-faculty-glyphic), "Faculty Glyphic", ui-sans-serif, system-ui, sans-serif;
 
-  /* Instrument Sans reads small at 16px — bump scale for legibility */
+  /* Keep the existing fluid scale so Lato stays readable at 16px */
   --text-xs: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem);
   --text-sm: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
   --text-base: clamp(1.0625rem, 1.03rem + 0.15vw, 1.125rem);
@@ -209,13 +209,13 @@
   --leading-normal: var(--leading-normal);
   --leading-relaxed: var(--leading-relaxed);
   --spacing: 0.28rem;
-  /* No bold UI — Instrument Sans capped at medium (500) */
+  /* Lato has 400 and 700. Keep the passenger UI on regular; headings stay 400. */
   --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 500;
-  --font-weight-bold: 500;
-  --font-weight-extrabold: 500;
-  --font-weight-black: 500;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 400;
+  --font-weight-bold: 400;
+  --font-weight-extrabold: 400;
+  --font-weight-black: 400;
   --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -274,8 +274,7 @@
     font-size: var(--text-base);
     font-weight: 400;
     line-height: var(--leading-normal);
-    /* Laravel: no positive tracking — keeps Instrument Sans smooth */
-    letter-spacing: -0.011em;
+    letter-spacing: 0;
     font-optical-sizing: auto;
     min-height: 100dvh;
     overflow-x: clip;
@@ -291,31 +290,32 @@
     padding-right: 0 !important;
   }
 
-  /* Shared heading size — weight 400 + tighter tracking like laravel.com */
-  h1, h2, h3, h4, h5, h6 {
+  /* Faculty Glyphic has only regular. Keep titles at 400 so the browser does not faux-bold. */
+  h1, h2, h3, h4, h5, h6,
+  .font-heading {
     font-family: var(--font-heading);
     font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
     font-size: var(--text-xl);
     line-height: var(--leading-snug);
-    letter-spacing: -0.025em;
     color: var(--foreground);
   }
 
   strong,
   b {
-    font-weight: 500;
+    font-weight: 400;
   }
 
   /* Hard cap: never render bold type anywhere on the passenger site */
+  .font-medium,
   .font-semibold,
   .font-bold,
   .font-extrabold,
   .font-black {
-    font-weight: 500 !important;
-  }
-
-  .font-medium {
-    letter-spacing: -0.02em;
+    font-weight: 400 !important;
   }
 
   /* Rectangular outline ignores border-radius — components use ring instead */
@@ -358,12 +358,162 @@
   }
 }
 
+/* 80 mm thermal slip. WhatsApp share captures this same paper. */
+.thermal-receipt {
+  width: 80mm;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 5mm 4.5mm 6mm;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #e5e5e5;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 0.08);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.thermal-receipt-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.thermal-receipt-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.thermal-receipt-brand {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.thermal-receipt-kind,
+.thermal-receipt-code-label,
+.thermal-receipt-route-code,
+.thermal-receipt-fee,
+.thermal-receipt-qr-meta,
+.thermal-receipt-footer {
+  margin: 0;
+  color: #444444;
+  font-size: 11px;
+  text-align: center;
+}
+
+.thermal-receipt-kind,
+.thermal-receipt-code-label {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.thermal-receipt-code {
+  margin: 2px 0 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.thermal-receipt-route {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  text-align: center;
+}
+
+.thermal-receipt-rule {
+  margin: 10px 0;
+  border-top: 1px dashed #111111;
+}
+
+.thermal-receipt-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.thermal-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.thermal-receipt-row span {
+  color: #555555;
+  flex: 0 0 38%;
+}
+
+.thermal-receipt-row strong {
+  flex: 1 1 auto;
+  font-weight: 400;
+  text-align: right;
+}
+
+.thermal-receipt-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.thermal-receipt-qr-code {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.thermal-receipt-pending {
+  margin: 0;
+  padding: 12px 8px;
+  border: 1px dashed #111111;
+  text-align: center;
+  font-size: 12px;
+}
+
+.thermal-receipt-extra-name,
+.thermal-receipt-extra-seat {
+  margin: 0;
+  text-align: center;
+}
+
+.thermal-receipt-extra-name {
+  font-family: var(--font-heading);
+  font-size: 14px;
+}
+
+.thermal-receipt-footer {
+  padding-top: 2px;
+}
+
 @media print {
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
+  @page {
+    size: 80mm auto;
+    margin: 2mm;
   }
+
+  html,
+  body {
+    width: 80mm !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
   .no-print {
     display: none !important;
+  }
+
+  .thermal-receipt {
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
 }

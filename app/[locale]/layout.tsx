@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
-import { Instrument_Sans, Inter } from "next/font/google";
+import { Faculty_Glyphic, Inter, Lato } from "next/font/google";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -10,11 +10,20 @@ import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { LocaleFooter } from "@/components/layout/LocaleFooter";
 import { AuthModal } from "@/components/auth/AuthModal";
 
-/** Same body font as laravel.com — variable Instrument Sans, light optical feel. */
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-instrument-sans",
+/** Body copy. Lato has no variable axis, so load the weights the UI actually uses. */
+const lato = Lato({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "700"],
+  variable: "--font-lato",
+  display: "swap",
+  adjustFontFallback: true,
+});
+
+/** Headings and titles. Faculty Glyphic ships a single regular weight. */
+const facultyGlyphic = Faculty_Glyphic({
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  variable: "--font-faculty-glyphic",
   display: "swap",
   adjustFontFallback: true,
 });
@@ -44,10 +53,10 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={`${instrumentSans.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang={locale} className={`${lato.variable} ${facultyGlyphic.variable} ${inter.variable}`} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${instrumentSans.className} flex min-h-dvh flex-col bg-background font-sans font-normal text-foreground antialiased`}
+        className={`${lato.className} flex min-h-dvh flex-col bg-background font-sans font-normal text-foreground antialiased`}
       >
         <NextIntlClientProvider messages={messages}>
           <Providers>
