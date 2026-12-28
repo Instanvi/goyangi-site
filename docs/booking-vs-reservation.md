@@ -6,7 +6,7 @@ A **booking** and a **reservation** are two distinct scenarios across the site a
 | --- | --- | --- |
 | Meaning | Pay full fare now | Hold seats now, pay fare later |
 | When offered | Origin station is `active`; if its terminal is `offline`, only for departures on a later day (Africa/Douala) | Departure is 24h or more away and the operator allows online reservations |
-| Card action | **Book now** · *Pay the full fare* | **Reserve** · *Pay a deposit, fare later* |
+| Card action | **Book** | **Reserve** |
 | Charged at checkout | Seat fares (+ platform booking fee if enabled) | Reservation fee only (flat operator fee if `> 0`, otherwise default **20%** deposit) |
 | Promo codes | Available when signed in | Hidden and not sent (never redeemed early on a hold) |
 | Pending state | **Awaiting payment** with live countdown to `paymentWindowExpiresAt` (15 min) | **Reserved** (fee paid, hold active) or **Fee unpaid** (awaiting reservation fee) |

@@ -99,10 +99,9 @@ export function SaleActions({
           disabled={isPending}
           loading={isPending && picked === "book"}
           onClick={() => select("book")}
-          className="h-auto min-h-[52px] w-full flex-col gap-0.5 rounded-[5px] bg-primary-500 px-3 py-2 shadow-xs hover:bg-primary-600"
+          className="min-h-[44px] w-full rounded-[5px] bg-primary-500 px-3 text-base font-medium shadow-xs hover:bg-primary-600"
         >
-          <span className="text-base font-medium">{t("bookAction")}</span>
-          <span className="text-sm font-normal">{t("bookActionHint")}</span>
+          {t("bookAction")}
         </Button>
       ) : null}
       {canReserve ? (
@@ -112,12 +111,9 @@ export function SaleActions({
           disabled={isPending}
           loading={isPending && picked === "reserve"}
           onClick={() => select("reserve")}
-          className="h-auto min-h-[52px] w-full flex-col gap-0.5 rounded-[5px] border px-3 py-2"
+          className="min-h-[44px] w-full rounded-[5px] border px-3 text-base font-medium"
         >
-          <span className="text-base font-medium">{t("reserveAction")}</span>
-          <span className="text-sm font-normal">
-            {t("reserveActionHint")}
-          </span>
+          {t("reserveAction")}
         </Button>
       ) : null}
     </div>
