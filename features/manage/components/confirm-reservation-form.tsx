@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-interface ConfirmReservationFormProps {
+export interface ConfirmReservationFormProps {
   provider: "mtn_momo" | "orange_money";
   onProviderChange: (provider: "mtn_momo" | "orange_money") => void;
   phone: string;
