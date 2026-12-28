@@ -6,13 +6,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle, QrCode } from "@phosphor-icons/react";
 import { CountdownPill } from "@/components/checkout/CountdownPill";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { PaymentProgress } from "@/features/bookings/components/payment-progress";
+import { useCheckoutPaymentForm } from "@/features/bookings/hooks/use-checkout-form";
+import { validatePaymentInput } from "@/features/bookings/lib/payment-options";
 import type { RescheduleTrip } from "@/features/manage/api/reschedule.service";
+import { ChangePaymentFields } from "@/features/manage/components/change-payment-fields";
 import {
   useAbandonReschedule,
   useChangeBlockLabel,
@@ -28,7 +30,12 @@ import { SEAT_KEYS, useTripSeatsLive } from "@/features/seats/hooks/use-seats";
 import { DatePriceStrip } from "@/features/trips/components/date-price-strip";
 import { TripCard } from "@/features/trips/components/trip-card";
 import { getSaleOptions } from "@/features/trips/lib/origin-bookability";
-import type { DatePrice, OnlineBookingDetail, OnlineTicket } from "@/lib/types";
+import type {
+  DatePrice,
+  OnlineBookingDetail,
+  OnlinePaymentInput,
+  OnlineTicket,
+} from "@/lib/types";
 import {
   cn,
   formatXAF,
@@ -36,12 +43,12 @@ import {
   getTodayISO,
   isValidPhone,
   normalizePhone,
+  realEmail,
   toISODateString,
 } from "@/lib/utils";
 
 type Step = "tickets" | "departure" | "seats" | "review";
 const STEPS: Step[] = ["tickets", "departure", "seats", "review"];
-type Provider = "mtn_momo" | "orange_money";
 
 const noop = () => {};
 
@@ -63,17 +70,21 @@ function departureOf(ticket: OnlineTicket) {
 export function RescheduleFlow({
   booking,
   contact,
+  resumeChangeId,
   onUpdated,
   onViewTicket,
   onClose,
 }: {
   booking: OnlineBookingDetail;
   contact: string;
+  /** Change to show again after returning from a card payment. */
+  resumeChangeId?: string | null;
   onUpdated: (booking: OnlineBookingDetail) => void;
   onViewTicket: (booking: OnlineBookingDetail) => void;
   onClose: () => void;
 }) {
   const t = useTranslations("changeTrip");
+  const tCheckout = useTranslations("checkout");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const blockLabel = useChangeBlockLabel();
@@ -93,13 +104,18 @@ export function RescheduleFlow({
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [trip, setTrip] = useState<RescheduleTrip | null>(null);
   const [seats, setSeats] = useState<string[]>([]);
-  const [provider, setProvider] = useState<Provider>("mtn_momo");
+  const { form: cardForm, paymentOptions } = useCheckoutPaymentForm(undefined);
+  const [optionKey, setOptionKey] = useState(paymentOptions[0].key);
+  const option = paymentOptions.find((o) => o.key === optionKey) ?? paymentOptions[0];
   const [phone, setPhone] = useState(
-    () => (isValidPhone(contact) ? contact : (booking.customer?.phone ?? ""))
+    () => normalizePhone(isValidPhone(contact) ? contact : (booking.customer?.phone ?? ""))
   );
   const [idempotencyKey, setIdempotencyKey] = useState(generateIdempotencyKey);
   const [changeId, setChangeId] = useState<string | null>(
-    () => booking.changes?.find((c) => c.status === "pending_payment")?.id ?? null
+    () =>
+      resumeChangeId ??
+      booking.changes?.find((c) => c.status === "pending_payment")?.id ??
+      null
   );
 
   const chosen = ticketIds.flatMap((id) => candidates.filter((tk) => tk.id === id));
@@ -195,23 +211,52 @@ export function RescheduleFlow({
   const confirm = async () => {
     if (!quoteInput || !quote.data) return;
     const total = quote.data.totalMinor;
-    const phoneNumber = normalizePhone(phone.trim());
-    if (total > 0 && !isValidPhone(phoneNumber)) {
-      toast.error(t("phoneInvalid"));
-      return;
+    let payment: OnlinePaymentInput | undefined;
+    if (total > 0 && option.method === "card") {
+      const check = validatePaymentInput({
+        values: cardForm.getValues(),
+        paymentMethod: option.method,
+        paymentProvider: option.provider,
+        t: (key, values) => tCheckout(key as "errorCard", values),
+      });
+      if (!check.ok) {
+        toast.error(check.message);
+        return;
+      }
+      const customer = booking.customer;
+      const back = new URLSearchParams({ ref: reference, contact, action: "change" });
+      payment = {
+        method: "card",
+        provider: option.provider,
+        card: check.cardPayload,
+        email: realEmail(customer?.email) || undefined,
+        customerName: customer
+          ? `${customer.firstName} ${customer.lastName}`.trim() || undefined
+          : undefined,
+        returnUrl: `${window.location.origin}/${locale}/manage?${back.toString()}`,
+      };
+    } else if (total > 0) {
+      const phoneNumber = normalizePhone(phone.trim());
+      if (!isValidPhone(phoneNumber)) {
+        toast.error(t("phoneInvalid"));
+        return;
+      }
+      payment = { method: "mobile_money", provider: option.provider, phoneNumber };
     }
     try {
       const res = await submit.mutateAsync({
         ...quoteInput,
         idempotencyKey,
         expectedTotalMinor: total,
-        ...(total > 0
-          ? { payment: { method: "mobile_money" as const, provider, phoneNumber } }
-          : {}),
+        ...(payment ? { payment } : {}),
       });
       queryClient.setQueryData(["reschedule-status", reference, res.change.id, contact], res);
       setChangeId(res.change.id);
-      if (res.change.status === "pending_payment") onUpdated(res.booking);
+      if (payment?.method === "card") cardForm.reset();
+      if (res.change.status === "pending_payment") {
+        onUpdated(res.booking);
+        if (res.checkoutUrl) window.location.assign(res.checkoutUrl);
+      }
     } catch (err) {
       setIdempotencyKey(generateIdempotencyKey());
       toast.error(err instanceof Error ? err.message : t("failed"));
@@ -240,6 +285,7 @@ export function RescheduleFlow({
   if (changeId) {
     const pending = !change || change.status === "pending_payment";
     const applied = change?.status === "applied";
+    const byCard = change?.paymentMethod === "card";
     return (
       <section className="mx-auto mt-6 max-w-xl space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
         {applied && change ? (
@@ -282,8 +328,8 @@ export function RescheduleFlow({
             ) : null}
             <PaymentProgress
               phase={pending ? "awaiting" : "failed"}
-              paymentPhone={pending && trip ? normalizePhone(phone.trim()) : null}
-              paymentProvider={provider}
+              paymentPhone={pending && trip && !byCard ? normalizePhone(phone.trim()) : null}
+              paymentProvider={byCard ? "flutterwave" : option.provider}
               failureReason={
                 change?.status === "expired"
                   ? t("expired")
@@ -300,6 +346,16 @@ export function RescheduleFlow({
                     label={(time) => t("heldFor", { time })}
                     className="rounded-full px-3 py-1 text-sm"
                   />
+                ) : null}
+                {result?.checkoutUrl ? (
+                  <div>
+                    <a
+                      href={result.checkoutUrl}
+                      className={buttonVariants({ className: "min-h-[44px] w-full" })}
+                    >
+                      {t("continueCardPayment")}
+                    </a>
+                  </div>
                 ) : null}
                 <p className="text-sm text-muted-foreground">{t("originalStaysValid")}</p>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -572,39 +628,14 @@ export function RescheduleFlow({
               ) : null}
 
               {q.totalMinor > 0 ? (
-                <div className="space-y-3 border-t border-border pt-4">
-                  <div className="flex flex-wrap gap-2" role="group" aria-label={t("payWith")}>
-                    {(["mtn_momo", "orange_money"] as const).map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        aria-pressed={provider === opt}
-                        onClick={() => setProvider(opt)}
-                        className={cn(
-                          "min-h-[44px] flex-1 rounded-md border px-3 text-sm font-medium transition-colors",
-                          provider === opt
-                            ? "border-foreground bg-foreground text-background"
-                            : "border-border bg-background text-foreground hover:border-foreground/40"
-                        )}
-                      >
-                        {opt === "mtn_momo" ? "MTN MoMo" : "Orange Money"}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="changePhone" className="font-medium">
-                      {t("phone")}
-                    </Label>
-                    <Input
-                      id="changePhone"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+2376XXXXXXXX"
-                      className="min-h-[44px] text-sm"
-                    />
-                  </div>
-                </div>
+                <ChangePaymentFields
+                  options={paymentOptions.filter((o) => q.paymentMethods.includes(o.method))}
+                  selected={option}
+                  onSelect={(o) => setOptionKey(o.key)}
+                  phone={phone}
+                  onPhoneChange={setPhone}
+                  cardForm={cardForm}
+                />
               ) : null}
 
               <Button

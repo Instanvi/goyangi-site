@@ -46,7 +46,11 @@ import {
   type VerifyKind,
   type VerifyValues,
 } from "@/features/manage/lib/manage";
-import type { OnlineBookingDetail, OnlineBookingVerifyResult } from "@/lib/types";
+import type {
+  BookingChange,
+  OnlineBookingDetail,
+  OnlineBookingVerifyResult,
+} from "@/lib/types";
 import { isValidPhone, normalizeContact, normalizePhone } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { useBookingStore } from "@/store/booking";
@@ -93,7 +97,11 @@ export default function ManageBookingPage({
   const [verifyKind, setVerifyKind] = useState<VerifyKind>(() =>
     verifyKindFor(autoVerifyCode)
   );
-  const [changingRef, setChangingRef] = useState<string | null>(null);
+  const returningFromChange = urlAction === "change" && Boolean(urlRef);
+  const [changingRef, setChangingRef] = useState<string | null>(
+    returningFromChange ? urlRef : null
+  );
+  const [resumeChange, setResumeChange] = useState(returningFromChange);
   const [cancelling, setCancelling] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -311,7 +319,15 @@ export default function ManageBookingPage({
     setBooking(updated);
     upsertSavedBooking(updated);
   };
-  const showChangeFlow = Boolean(resolvedBooking && changingRef === resolvedBooking.reference);
+  const latestChange = resolvedBooking?.changes?.reduce<BookingChange | null>(
+    (latest, c) => (!latest || c.createdAt > latest.createdAt ? c : latest),
+    null
+  );
+  const showChangeFlow = Boolean(
+    resolvedBooking &&
+      changingRef === resolvedBooking.reference &&
+      (!resumeChange || latestChange)
+  );
 
   const confirmProps = {
     provider: confirmProvider,
@@ -413,15 +429,26 @@ export default function ManageBookingPage({
           key={resolvedBooking.reference}
           booking={resolvedBooking}
           contact={manageContact}
+          resumeChangeId={resumeChange ? latestChange?.id : null}
           onUpdated={handleChanged}
           onViewTicket={handleViewTicket}
-          onClose={() => setChangingRef(null)}
+          onClose={() => {
+            setChangingRef(null);
+            if (resumeChange) {
+              setResumeChange(false);
+              const params = new URLSearchParams({ ref: urlRef, contact: urlContact });
+              router.replace(`/${locale}/manage?${params.toString()}`);
+            }
+          }}
         />
       ) : resolvedBooking ? (
         <ManagedBookingCard
           booking={resolvedBooking}
           confirm={{ ...confirmProps, onConfirm: handleConfirmReservation }}
-          onChangeTrip={() => setChangingRef(resolvedBooking.reference)}
+          onChangeTrip={() => {
+            setResumeChange(false);
+            setChangingRef(resolvedBooking.reference);
+          }}
           onViewTicket={() => handleViewTicket(resolvedBooking)}
           {...cancelProps}
         />

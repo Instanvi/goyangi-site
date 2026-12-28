@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { cn, normalizePhone } from "@/lib/utils";
 
 export interface ConfirmReservationFormProps {
   provider: "mtn_momo" | "orange_money";
@@ -53,13 +53,10 @@ export function ConfirmReservationForm({
         <Label htmlFor="confirmPhone" className="font-medium">
           {t("confirmPhoneLabel")}
         </Label>
-        <Input
+        <PhoneInput
           id="confirmPhone"
-          type="tel"
-          value={phone}
-          onChange={(e) => onPhoneChange(e.target.value)}
-          placeholder="+2376XXXXXXXX"
-          className="min-h-[42px] text-sm"
+          value={normalizePhone(phone)}
+          onChange={onPhoneChange}
         />
       </div>
       <Button

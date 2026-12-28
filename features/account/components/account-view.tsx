@@ -135,7 +135,7 @@ export default function AccountPage() {
 
   return (
     <div className="pb-24">
-      <section className="relative isolate -mt-14 overflow-hidden bg-primary-950 text-white lg:-mt-[3.75rem]">
+      <section className="relative isolate -mt-[calc(var(--spacing)*14+1px)] overflow-hidden bg-primary-950 text-white lg:-mt-[calc(var(--spacing)*15+1px)]">
         <div
           className="absolute inset-0 bg-gradient-to-br from-[#1a0505] via-[#6E0808] to-[#A00C0C]/90"
           aria-hidden="true"

@@ -54,6 +54,12 @@ function usePaymentStatusCopy(input: {
         detail: t("progressProcessingDetail"),
       };
     case "awaiting":
+      if (paymentProvider === "flutterwave" && !paymentPhone) {
+        return {
+          title: t("progressCardTitle"),
+          detail: t("progressCardDetail"),
+        };
+      }
       return {
         title: t("progressApproveTitle"),
         detail: paymentPhone

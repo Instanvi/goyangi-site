@@ -171,7 +171,7 @@ export default async function HomePage({
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }}
       />
 
-      <section className="relative isolate -mt-14 overflow-hidden bg-primary-950 text-white lg:-mt-[3.75rem]">
+      <section className="relative isolate -mt-[calc(var(--spacing)*14+1px)] overflow-hidden bg-primary-950 text-white lg:-mt-[calc(var(--spacing)*15+1px)]">
         <Image
           src="/images/hero-bus-right.jpg"
           alt={
@@ -193,7 +193,7 @@ export default async function HomePage({
           aria-hidden="true"
         />
 
-        <div className="relative z-10 mx-auto flex max-w-6xl flex-col justify-end px-4 pb-28 pt-20 sm:px-6 sm:pb-32 sm:pt-24 lg:px-8">
+        <div className="relative z-10 mx-auto flex max-w-6xl flex-col justify-end px-4 pb-36 pt-28 sm:px-6 sm:pb-40 sm:pt-32 lg:px-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
               <BrandMark onBrand className="h-12 w-12 sm:h-14 sm:w-14" />

@@ -7,7 +7,7 @@ import { WarningCircle } from "@phosphor-icons/react";
 import { getCancellationQuote } from "@/features/bookings/api/bookings.service";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import type { OnlineTicket } from "@/lib/types";
@@ -198,14 +198,14 @@ export function CancelBookingDialog({
             <Label htmlFor="cancelReason" className="text-xs text-muted-foreground">
               {t("cancelReasonLabel")}
             </Label>
-            <Input
+            <Textarea
               id="cancelReason"
-              type="text"
+              rows={3}
               value={reason}
               maxLength={300}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t("cancelReasonPlaceholder")}
-              className="min-h-[42px] text-sm"
+              className="min-h-[84px] px-3 py-2 text-sm"
             />
           </div>
         ) : null}

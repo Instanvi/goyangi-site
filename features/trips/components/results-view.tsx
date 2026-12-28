@@ -270,7 +270,7 @@ export function ResultsClient({
   return (
     <div className="min-h-dvh bg-white dark:bg-neutral-950">
       {/* Sticky strip: full-bleed card chrome; fields stay max-w-6xl */}
-      <div className="sticky top-14 z-30 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md lg:top-[3.75rem]">
+      <div className="sticky top-[calc(var(--spacing)*14+1px)] z-30 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md lg:top-[calc(var(--spacing)*15+1px)]">
         <div className="w-full pb-3 pt-3">
           <SearchCard
             key={`${from}-${to}-${date}-${returnDate}-${tripType}-${flex}-${pax}`}

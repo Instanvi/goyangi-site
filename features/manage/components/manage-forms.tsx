@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
@@ -18,12 +18,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import type {
   LookupValues,
   VerifyKind,
   VerifyValues,
 } from "@/features/manage/lib/manage";
-import { cn } from "@/lib/utils";
+import { cn, normalizePhone } from "@/lib/utils";
 
 export function ManageTabs<T extends string>({
   label,
@@ -72,13 +73,15 @@ function SearchButton({
   label,
   loading,
   disabled = false,
+  align = "end",
 }: {
   label: string;
   loading: boolean;
   disabled?: boolean;
+  align?: "start" | "end";
 }) {
   return (
-    <div className="flex justify-end">
+    <div className={cn("flex", align === "start" ? "justify-start" : "justify-end")}>
       <Button
         type="submit"
         disabled={loading || disabled}
@@ -104,6 +107,14 @@ export function LookupForm({
   onSubmit: SubmitHandler;
 }) {
   const t = useTranslations("manage");
+  const [useEmail, setUseEmail] = useState(() => form.getValues("contact").includes("@"));
+
+  const switchContact = () => {
+    setUseEmail((current) => !current);
+    form.setValue("contact", "");
+    form.clearErrors("contact");
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -118,7 +129,7 @@ export function LookupForm({
                   <Input
                     type="text"
                     placeholder={t("codePlaceholder")}
-                    className="min-h-[48px] uppercase"
+                    className="h-12 rounded-md uppercase"
                     {...field}
                   />
                 </FormControl>
@@ -129,16 +140,36 @@ export function LookupForm({
           <FormField
             control={form.control}
             name="contact"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="font-medium">{t("phoneLabel")}</FormLabel>
+            render={({ field, fieldState }) => (
+              <FormItem className="relative">
+                <FormLabel className="font-medium">
+                  {useEmail ? t("emailLabel") : t("phoneLabel")}
+                </FormLabel>
+                <button
+                  type="button"
+                  onClick={switchContact}
+                  className="absolute top-1.5 right-0 text-xs leading-none font-medium text-primary-500 hover:underline"
+                >
+                  {useEmail ? t("usePhone") : t("useEmail")}
+                </button>
                 <FormControl>
-                  <Input
-                    type="text"
-                    placeholder={t("contactPlaceholder")}
-                    className="min-h-[48px]"
-                    {...field}
-                  />
+                  {useEmail ? (
+                    <Input
+                      type="email"
+                      autoComplete="email"
+                      placeholder={t("contactPlaceholder")}
+                      className="h-12 rounded-md"
+                      {...field}
+                    />
+                  ) : (
+                    <PhoneInput
+                      ref={field.ref}
+                      value={normalizePhone(field.value)}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      error={Boolean(fieldState.error)}
+                    />
+                  )}
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -221,6 +252,7 @@ export function VerifyForm({
           />
           <SearchButton
             label={t("verifyCta")}
+            align="start"
             loading={loading}
             disabled={!isCompleteVerifyCode(kind, code ?? "")}
           />
