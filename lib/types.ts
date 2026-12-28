@@ -25,7 +25,7 @@ export type BookingChannel = "online" | "mobile_app";
 
 export type BookingKind = "booking" | "reservation";
 
-export type PaymentPurpose = "reservation_fee" | "booking_fare";
+export type PaymentPurpose = "reservation_fee" | "booking_fare" | "reschedule";
 
 export type BookingStatus =
   | "pending"
@@ -35,7 +35,13 @@ export type BookingStatus =
   | "completed"
   | "refunded";
 
-export type TicketStatus = "valid" | "cancelled" | "checked_in";
+export type TicketStatus =
+  | "valid"
+  | "cancelled"
+  | "checked_in"
+  | "used"
+  | "no_show"
+  | "refunded";
 
 export type PaymentMethod = "mobile_money" | "card" | "bank_transfer" | "wallet";
 
@@ -349,7 +355,8 @@ export type BookingVerifyReason =
   | "refunded"
   | "trip_departed"
   | "trip_cancelled"
-  | "not_boardable";
+  | "not_boardable"
+  | "replaced";
 
 export interface OnlineBookingVerifyResult {
   code: string;
@@ -415,6 +422,7 @@ export interface OnlineTicket {
   passengerName: string;
   passengerPhone: string | null;
   departureAt: string;
+  tripStatus?: string;
   routeName: string;
   routeCode: string;
 }
@@ -471,6 +479,84 @@ export interface OnlineBookingDetail {
   customer: OnlineCustomer;
   tickets: OnlineTicket[];
   payments: OnlinePayment[];
+  itineraryId?: string | null;
+  agentId?: string | null;
+  changes?: BookingChange[];
+  reschedule?: ChangeAvailability | null;
+  refunds?: BookingRefund[];
+}
+
+export type ChangeBlockReason =
+  | "reschedule_disabled"
+  | "self_service_disabled"
+  | "channel_not_online"
+  | "itinerary_excluded"
+  | "booking_not_confirmed"
+  | "change_pending"
+  | "no_tickets"
+  | "trip_departed"
+  | "reschedule_cutoff"
+  | "max_changes_reached";
+
+export interface ChangeAvailability {
+  allowed: boolean;
+  reason: ChangeBlockReason | null;
+  message: string | null;
+  waived: boolean;
+  maxChangesPerTicket: number;
+  cutoffMinutes: number;
+  tickets: Array<{
+    ticketId: string;
+    changesUsed: number;
+    reason: ChangeBlockReason | null;
+  }>;
+}
+
+export interface BookingChangeTicket {
+  ticketId: string;
+  fromSeat: string;
+  toSeat: string;
+  oldFareMinor: number;
+  newFareMinor: number;
+  feeMinor: number;
+  fareDifferenceMinor: number;
+  oldCode?: string | null;
+  newCode?: string | null;
+}
+
+export interface BookingChange {
+  id: string;
+  bookingId: string;
+  status: "pending_payment" | "applied" | "failed" | "expired" | "cancelled";
+  fromTripId: string;
+  toTripId: string;
+  fromDepartureAt: string;
+  toDepartureAt: string;
+  tickets: BookingChangeTicket[];
+  oldFareMinor: number;
+  newFareMinor: number;
+  feeMinor: number;
+  fareDifferenceMinor: number;
+  totalMinor: number;
+  currency: string;
+  waived: boolean;
+  paymentId: string | null;
+  paymentMethod: string | null;
+  source: "staff" | "pos" | "online";
+  failureReason: string | null;
+  expiresAt: string | null;
+  appliedAt: string | null;
+  createdAt: string;
+}
+
+export interface BookingRefund {
+  id: string;
+  amountMinor: number;
+  currency: string;
+  method: string;
+  status: "pending" | "paid";
+  paidAt: string | null;
+  createdAt: string;
 }
 
 export interface OnlinePaymentSummary {
@@ -497,6 +583,8 @@ export interface CreateOnlineBookingResponse {
 export interface CancelOnlineBookingInput {
   contact: string;
   reason?: string;
+  /** Subset of tickets; all of them when omitted. */
+  ticketIds?: string[];
 }
 
 // ---------------- UI Helpers ----------------

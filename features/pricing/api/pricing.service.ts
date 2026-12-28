@@ -1,6 +1,6 @@
 import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
 import type { ApiSuccessResponse } from "@/lib/types";
-import type { PricingQuoteInput, PricingQuoteResult } from "../types";
+import type { ChangePolicy, PricingQuoteInput, PricingQuoteResult } from "../types";
 
 /**
  * POST /api/v1/online/pricing/quote
@@ -22,6 +22,15 @@ export async function quoteSeats(
   }
 }
 
+/** GET /api/v1/online/pricing/change-policy/:organizationId */
+export async function getChangePolicy(organizationId: string): Promise<ChangePolicy> {
+  const res = await coreApi.get<ApiSuccessResponse<ChangePolicy>>(
+    `/online/pricing/change-policy/${encodeURIComponent(organizationId)}`
+  );
+  return res.data.data;
+}
+
 export const pricingService = {
   quoteSeats,
+  getChangePolicy,
 };

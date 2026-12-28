@@ -65,7 +65,10 @@ export function isCancellable(status: string) {
 }
 
 export function seatList(booking: OnlineBookingDetail) {
-  return booking.tickets.map((ticket) => ticket.seatNumber).join(", ");
+  const kept = booking.tickets.filter(
+    (ticket) => ticket.status !== "cancelled" && ticket.status !== "refunded"
+  );
+  return (kept.length ? kept : booking.tickets).map((ticket) => ticket.seatNumber).join(", ");
 }
 
 export function dateTime(iso: string, locale: string) {

@@ -53,3 +53,28 @@ export interface PricingQuoteResult {
   /** Reservation fee only (pay to activate a hold). */
   amountDueToReserveMinor?: number;
 }
+
+export interface ChangePolicy {
+  organizationId: string;
+  cancellation: {
+    cutoffMinutes: number;
+    tiers: Array<{
+      name: string;
+      minHoursBeforeDeparture: number;
+      refundPercent: number;
+      minFeeMinor: number;
+    }>;
+  };
+  reschedule: {
+    enabled: boolean;
+    selfService: boolean;
+    cutoffMinutes: number;
+    maxChangesPerTicket: number;
+    tiers: Array<{
+      name: string;
+      minHoursBeforeDeparture: number;
+      feeType: "percentage" | "fixed_minor";
+      feeValue: number;
+    }>;
+  };
+}

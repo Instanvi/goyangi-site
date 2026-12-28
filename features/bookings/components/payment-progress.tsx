@@ -156,14 +156,14 @@ function PaymentStatusVisual({
         <p
           id="payment-progress-title"
           className={cn(
-            "font-medium text-black",
+            "font-medium text-foreground",
             compact ? "text-base" : "text-lg"
           )}
         >
           {title}
         </p>
         {detail ? (
-          <p className="text-sm font-normal leading-relaxed text-neutral-600">
+          <p className="text-sm font-normal leading-relaxed text-muted-foreground">
             {detail}
           </p>
         ) : null}

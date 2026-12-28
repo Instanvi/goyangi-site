@@ -1,10 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { QrCode, Ticket, XCircle } from "@phosphor-icons/react";
+import { ArrowsClockwise, QrCode, Ticket, XCircle } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { BookingKindBadge } from "@/features/bookings/components/booking-kind-badge";
 import { resolveBookingKind } from "@/features/bookings/lib/kind";
 import { rideName } from "@/features/bookings/lib/ride";
@@ -20,6 +18,7 @@ import {
   seatList,
   statusBadgeClass,
 } from "@/features/manage/lib/manage";
+import { useChangeBlockLabel } from "@/features/manage/hooks/use-reschedule";
 import type { OnlineBookingDetail } from "@/lib/types";
 import { cn, formatDate, formatXAF } from "@/lib/utils";
 
@@ -43,30 +42,40 @@ function Detail({
 export function ManagedBookingCard({
   booking,
   confirm,
-  cancelReason,
-  onCancelReasonChange,
   cancelling,
   onCancel,
+  onChangeTrip,
   onViewTicket,
 }: {
   booking: OnlineBookingDetail;
   confirm: ConfirmReservationFormProps;
-  cancelReason: string;
-  onCancelReasonChange: (reason: string) => void;
   cancelling: boolean;
   onCancel: () => void;
+  onChangeTrip: () => void;
   onViewTicket: () => void;
 }) {
   const t = useTranslations("manage");
+  const tc = useTranslations("changeTrip");
+  const blockLabel = useChangeBlockLabel();
   const locale = useLocale();
   const kind = resolveBookingKind(booking);
   const statusKey = bookingStatusKey(booking);
-  const firstTicket = booking.tickets[0];
+  const liveTickets = booking.tickets.filter((tk) => tk.status === "valid");
+  const firstTicket = liveTickets[0] ?? booking.tickets[0];
   const departureAt = firstTicket?.boarding?.at ?? firstTicket?.departureAt;
   const passenger = booking.customer
     ? `${booking.customer.firstName} ${booking.customer.lastName}`
     : firstTicket?.passengerName ?? "";
   const cancellable = isCancellable(booking.status);
+  const availability = booking.reschedule;
+  const pendingChange = booking.changes?.find((c) => c.status === "pending_payment");
+  const appliedChanges = (booking.changes ?? []).filter((c) => c.status === "applied");
+  const showChange =
+    booking.status === "confirmed" &&
+    Boolean(availability) &&
+    availability?.reason !== "reschedule_disabled" &&
+    availability?.reason !== "itinerary_excluded";
+  const departures = [...new Set(liveTickets.map((tk) => tk.tripId))];
 
   return (
     <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
@@ -118,21 +127,59 @@ export function ManagedBookingCard({
 
       {booking.reservationActive ? <ConfirmReservationForm {...confirm} /> : null}
 
-      {cancellable && (
-        <div className="mt-4 space-y-1.5 border-t border-border pt-4">
-          <Label htmlFor="cancelReason" className="text-xs text-muted-foreground">
-            {t("cancelReasonLabel")}
-          </Label>
-          <Input
-            id="cancelReason"
-            type="text"
-            value={cancelReason}
-            onChange={(e) => onCancelReasonChange(e.target.value)}
-            placeholder={t("cancelReasonPlaceholder")}
-            className="min-h-[42px] text-sm"
-          />
+      {departures.length > 1 ? (
+        <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
+          {liveTickets.map((tk) => (
+            <li key={tk.id}>
+              {t("seatNumber", { seat: tk.seatNumber })} ·{" "}
+              {dateTime(tk.boarding?.at ?? tk.departureAt, locale)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {pendingChange ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+          <span>{tc("pendingNotice", { date: dateTime(pendingChange.toDepartureAt, locale) })}</span>
+          <Button type="button" size="sm" variant="secondary" onClick={onChangeTrip}>
+            {tc("viewPending")}
+          </Button>
         </div>
-      )}
+      ) : null}
+
+      {appliedChanges.length > 0 ? (
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground">{tc("history")}</p>
+          <ul className="mt-1.5 space-y-1 text-sm text-foreground">
+            {appliedChanges.map((c) => (
+              <li key={c.id} className="tabular-nums">
+                {dateTime(c.fromDepartureAt, locale)} → {dateTime(c.toDepartureAt, locale)}
+                <span className="text-muted-foreground">
+                  {" · "}
+                  {c.totalMinor > 0 ? formatXAF(c.totalMinor, locale) : tc("free")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {booking.refunds?.length ? (
+        <ul className="mt-4 space-y-1 border-t border-border pt-4 text-sm text-foreground">
+          {(["pending", "paid"] as const).map((status) => {
+            const total = (booking.refunds ?? [])
+              .filter((r) => r.status === status)
+              .reduce((sum, r) => sum + r.amountMinor, 0);
+            return total > 0 ? (
+              <li key={status} className="tabular-nums">
+                {t(status === "paid" ? "refundPaid" : "refundPending", {
+                  amount: formatXAF(total, locale),
+                })}
+              </li>
+            ) : null;
+          })}
+        </ul>
+      ) : null}
 
       <div className="mt-5 flex flex-wrap gap-2.5 border-t border-border pt-4 empty:hidden">
         {hasUsableTicket(booking) && (
@@ -141,6 +188,18 @@ export function ManagedBookingCard({
             {t("viewTicket")}
           </Button>
         )}
+        {showChange && !pendingChange ? (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!availability?.allowed}
+            onClick={onChangeTrip}
+            className="min-h-[44px]"
+          >
+            <ArrowsClockwise size={16} weight="bold" />
+            {tc("action")}
+          </Button>
+        ) : null}
         {cancellable && (
           <Button
             type="button"
@@ -155,6 +214,11 @@ export function ManagedBookingCard({
           </Button>
         )}
       </div>
+      {showChange && !pendingChange && availability && !availability.allowed ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {blockLabel(availability.reason, availability.message)}
+        </p>
+      ) : null}
     </div>
   );
 }

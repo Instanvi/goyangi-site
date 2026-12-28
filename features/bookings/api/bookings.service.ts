@@ -13,6 +13,21 @@ import type {
 export interface CancellationQuote {
   refundMinor: number;
   feeMinor: number;
+  canCancel: boolean;
+  blockedReason: string | null;
+  blockedMessage: string | null;
+  changeFeeMinor: number;
+  serviceFeeMinor: number;
+}
+
+interface CoreCancellationQuote {
+  refundMinor: number;
+  agencyFeeMinor: number;
+  canCancel?: boolean;
+  blockedReason?: string | null;
+  reasonIfBlocked?: string | null;
+  nonRefundableChangeFeeMinor?: number;
+  nonRefundableServiceFeeMinor?: number;
 }
 
 /**
@@ -126,24 +141,35 @@ export async function lookupOnlineBooking(
  */
 export async function getCancellationQuote(
   reference: string,
-  contact: string
+  contact: string,
+  ticketIds?: string[]
 ): Promise<CancellationQuote> {
   const isItinerary = reference.startsWith("IT-");
   try {
     const res = await coreApi.get<
       ApiSuccessResponse<{
-        quote?: { refundMinor: number; agencyFeeMinor: number };
+        quote?: CoreCancellationQuote;
         totalRefundMinor?: number;
         totalAgencyFeeMinor?: number;
       }>
     >(
       `/online/${isItinerary ? "itineraries" : "bookings"}/${encodeURIComponent(reference)}/cancellation-quote`,
-      { params: { contact } }
+      {
+        params: {
+          contact,
+          ...(ticketIds?.length && !isItinerary ? { ticketIds: ticketIds.join(",") } : {}),
+        },
+      }
     );
     const { quote, totalRefundMinor, totalAgencyFeeMinor } = res.data.data;
     return {
       refundMinor: quote?.refundMinor ?? totalRefundMinor ?? 0,
       feeMinor: quote?.agencyFeeMinor ?? totalAgencyFeeMinor ?? 0,
+      canCancel: quote?.canCancel ?? true,
+      blockedReason: quote?.blockedReason ?? null,
+      blockedMessage: quote?.reasonIfBlocked ?? null,
+      changeFeeMinor: quote?.nonRefundableChangeFeeMinor ?? 0,
+      serviceFeeMinor: quote?.nonRefundableServiceFeeMinor ?? 0,
     };
   } catch (error) {
     throw new Error(

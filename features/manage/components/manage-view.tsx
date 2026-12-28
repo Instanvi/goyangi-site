@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
@@ -50,6 +51,11 @@ import { isValidPhone, normalizeContact, normalizePhone } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { useBookingStore } from "@/store/booking";
 
+const RescheduleFlow = dynamic(
+  () => import("@/features/manage/components/reschedule-flow").then((m) => m.RescheduleFlow),
+  { ssr: false }
+);
+
 export default function ManageBookingPage({
   forcedMode,
   embedded = false,
@@ -87,7 +93,7 @@ export default function ManageBookingPage({
   const [verifyKind, setVerifyKind] = useState<VerifyKind>(() =>
     verifyKindFor(autoVerifyCode)
   );
-  const [cancelReason, setCancelReason] = useState("");
+  const [changingRef, setChangingRef] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -165,6 +171,7 @@ export default function ManageBookingPage({
     setBooking(null);
     setItinerary(null);
     setVerifyResult(null);
+    setChangingRef(null);
   };
 
   const onLookup = form.handleSubmit(async (values) => {
@@ -260,19 +267,19 @@ export default function ManageBookingPage({
     });
   };
 
-  const handleCancel = async () => {
+  const handleCancel = async ({ reason, ticketIds }: { reason: string; ticketIds?: string[] }) => {
     if (!resolvedBooking && !resolvedItinerary) return;
     setCancelling(true);
     const input = {
       contact: manageContact,
-      reason: cancelReason.trim() || DEFAULT_CANCEL_REASON,
+      reason: reason || DEFAULT_CANCEL_REASON,
     };
     try {
       if (resolvedItinerary) {
         setItinerary(await cancelItinerary(resolvedItinerary.reference, input));
       } else if (resolvedBooking) {
         const updated =
-          (await cancelOnlineBooking(resolvedBooking.reference, input)) ?? {
+          (await cancelOnlineBooking(resolvedBooking.reference, { ...input, ticketIds })) ?? {
             ...resolvedBooking,
             status: "cancelled" as const,
             cancelledAt: new Date().toISOString(),
@@ -285,7 +292,7 @@ export default function ManageBookingPage({
         setBooking(updated);
         upsertSavedBooking(updated);
       }
-      toast.info(t("cancelConfirm"));
+      toast.info(ticketIds ? t("cancelSeatsDone") : t("cancelConfirm"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("cancelFailed"));
     } finally {
@@ -296,8 +303,15 @@ export default function ManageBookingPage({
 
   const handleViewTicket = (b: OnlineBookingDetail) => {
     setLatestBookingResponse(bookingResponseFromDetail(b));
-    router.push(`/${locale}/booking/${b.tickets[0]?.tripId ?? "trip"}/ticket`);
+    const tripId = (b.tickets.find((tk) => tk.status === "valid") ?? b.tickets[0])?.tripId;
+    router.push(`/${locale}/booking/${tripId ?? "trip"}/ticket`);
   };
+
+  const handleChanged = (updated: OnlineBookingDetail) => {
+    setBooking(updated);
+    upsertSavedBooking(updated);
+  };
+  const showChangeFlow = Boolean(resolvedBooking && changingRef === resolvedBooking.reference);
 
   const confirmProps = {
     provider: confirmProvider,
@@ -312,13 +326,15 @@ export default function ManageBookingPage({
   return (
     <Shell
       className={
-        embedded ? "w-full" : "mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 lg:px-8"
+        embedded
+          ? "w-full"
+          : `mx-auto w-full ${showChangeFlow ? "max-w-5xl" : "max-w-3xl"} px-4 pb-24 pt-8 sm:px-6 lg:px-8`
       }
     >
-      {!embedded && forcedMode !== "verify" ? (
+      {!embedded && forcedMode !== "verify" && !showChangeFlow ? (
         <ReturnTripPrompt className="mb-6" />
       ) : null}
-      {!embedded ? (
+      {!embedded && !showChangeFlow ? (
         <div className="mb-6">
           <h1 className="font-heading text-xl font-medium text-foreground">
             {forcedMode === "verify" ? t("verifyPageTitle") : t("title")}
@@ -329,7 +345,7 @@ export default function ManageBookingPage({
         </div>
       ) : null}
 
-      {!forcedMode ? (
+      {!forcedMode && !showChangeFlow ? (
         <ManageTabs
           className="mb-6"
           label={t("modeLabel")}
@@ -351,7 +367,7 @@ export default function ManageBookingPage({
         />
       ) : null}
 
-      {mode === "lookup" ? (
+      {showChangeFlow ? null : mode === "lookup" ? (
         <LookupForm form={form} loading={loading} onSubmit={onLookup} />
       ) : (
         <VerifyForm
@@ -392,28 +408,37 @@ export default function ManageBookingPage({
         />
       )}
 
-      {resolvedBooking && (
+      {resolvedBooking && showChangeFlow ? (
+        <RescheduleFlow
+          key={resolvedBooking.reference}
+          booking={resolvedBooking}
+          contact={manageContact}
+          onUpdated={handleChanged}
+          onViewTicket={handleViewTicket}
+          onClose={() => setChangingRef(null)}
+        />
+      ) : resolvedBooking ? (
         <ManagedBookingCard
           booking={resolvedBooking}
           confirm={{ ...confirmProps, onConfirm: handleConfirmReservation }}
-          cancelReason={cancelReason}
-          onCancelReasonChange={setCancelReason}
+          onChangeTrip={() => setChangingRef(resolvedBooking.reference)}
           onViewTicket={() => handleViewTicket(resolvedBooking)}
           {...cancelProps}
         />
-      )}
+      ) : null}
 
       {cancelOpen && (resolvedItinerary || resolvedBooking) ? (
         <CancelBookingDialog
           reference={(resolvedItinerary ?? resolvedBooking)!.reference}
           contact={manageContact}
+          tickets={resolvedItinerary ? undefined : resolvedBooking?.tickets}
           cancelling={cancelling}
-          onConfirm={() => void handleCancel()}
+          onConfirm={(input) => void handleCancel(input)}
           onClose={() => setCancelOpen(false)}
         />
       ) : null}
 
-      {!embedded && savedBookings.length > 0 && (
+      {!embedded && !showChangeFlow && savedBookings.length > 0 && (
         <RecentBookings bookings={savedBookings} onViewTicket={handleViewTicket} />
       )}
     </Shell>

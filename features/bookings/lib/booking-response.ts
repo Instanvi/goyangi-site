@@ -19,11 +19,16 @@ export function toPaymentSummary(payment: OnlinePayment): OnlinePaymentSummary {
   };
 }
 
+/** Trip change payments never describe the state of the booking itself. */
+function bookingPayment(booking: OnlineBookingDetail): OnlinePayment | null {
+  return booking.payments?.find((p) => p.purpose !== "reschedule") ?? null;
+}
+
 /** Wraps a looked-up booking so the ticket page can show it. */
 export function bookingResponseFromDetail(
   booking: OnlineBookingDetail
 ): CreateOnlineBookingResponse {
-  const payment = booking.payments?.[0];
+  const payment = bookingPayment(booking);
   return {
     booking,
     payment: payment ? toPaymentSummary(payment) : null,
@@ -37,7 +42,7 @@ export function mergePolledBooking(
   current: CreateOnlineBookingResponse,
   polled: OnlineBookingDetail
 ): CreateOnlineBookingResponse | null {
-  const polledPayment = polled.payments?.[0] ?? null;
+  const polledPayment = bookingPayment(polled);
   const statusChanged = polled.status !== current.booking.status;
   const paymentChanged =
     polledPayment !== null && polledPayment.status !== current.payment?.status;

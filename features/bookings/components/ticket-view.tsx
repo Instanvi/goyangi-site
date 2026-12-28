@@ -130,7 +130,13 @@ export default function TicketPage() {
           footer={t("receiptFooter")}
           tickets={booking.tickets.map((ticket) => ({
             id: ticket.id,
-            seatNumber: t("seat", { seat: ticket.seatNumber }),
+            seatNumber:
+              ticket.tripId !== summary.firstTicket?.tripId
+                ? `${t("seat", { seat: ticket.seatNumber })} · ${formatDate(
+                    ticket.boarding?.at ?? ticket.departureAt,
+                    locale
+                  )} ${formatTime(ticket.boarding?.at ?? ticket.departureAt, locale)}`
+                : t("seat", { seat: ticket.seatNumber }),
             passengerName: ticket.passengerName,
             qrCode: ticket.qrCode,
             statusLabel:
@@ -156,6 +162,7 @@ export default function TicketPage() {
         seatsList={summary.seatsList}
         ticketQrLines={summary.ticketQrLines}
         whatsappText={whatsappText}
+        contact={booking.customer?.phone || booking.customer?.email}
       />
     </main>
   );

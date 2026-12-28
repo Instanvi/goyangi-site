@@ -16,6 +16,7 @@ import {
   NoSeatsState,
 } from "@/features/bookings/components/booking-step-layout";
 import { BookingTripSummary } from "@/features/bookings/components/booking-trip-summary";
+import { CheckoutChangePolicy } from "@/features/bookings/components/checkout-change-policy";
 import { CheckoutPaymentSection } from "@/features/bookings/components/checkout-payment-section";
 import { CheckoutPromoSection } from "@/features/bookings/components/checkout-promo";
 import { CheckoutTravelers } from "@/features/bookings/components/checkout-travelers";
@@ -368,6 +369,8 @@ export default function CheckoutPage({
                 onSelect={setSelectedPromoCode}
               />
             ) : null}
+
+            <CheckoutChangePolicy organizationId={selectedTrip?.organizationId} />
           </div>
 
           <aside>

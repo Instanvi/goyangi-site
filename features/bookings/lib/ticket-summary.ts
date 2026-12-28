@@ -26,9 +26,13 @@ export function buildTicketSummary(
   selectedTrip: OnlineTrip | null,
   fallbackPassenger: string
 ): TicketSummary {
-  const firstTicket = booking.tickets[0];
-  const seatsList = booking.tickets.map((ticket) => ticket.seatNumber).join(", ");
-  const ticketQrLines = booking.tickets
+  const kept = booking.tickets.filter(
+    (ticket) => ticket.status !== "cancelled" && ticket.status !== "refunded"
+  );
+  const tickets = kept.length ? kept : booking.tickets;
+  const firstTicket = tickets[0];
+  const seatsList = tickets.map((ticket) => ticket.seatNumber).join(", ");
+  const ticketQrLines = tickets
     .map(
       (ticket) =>
         `Seat ${ticket.seatNumber}${
