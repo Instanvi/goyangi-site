@@ -366,6 +366,7 @@
     "errorPayerPhone": "Entrez un numéro {provider} valide (+237 6XX XXX XXX)",
     "errorCard": "Entrez un numéro de carte, une date et un CVV valides.",
     "signInToReserve": "Connectez-vous pour réserver. Vos sièges sont retenus une fois les frais payés.",
+    "signIn": "Se connecter",
     "paymentNotStarted": "Le paiement n'a pas pu démarrer. Réessayez.",
     "paymentNotCompleted": "Le paiement n'a pas abouti. Réessayez.",
     "checkoutTitle": "Paiement",

@@ -1,4 +1,8 @@
-import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
+import {
+  BOOKING_TIMEOUT_MS,
+  coreApi,
+  extractApiErrorMessage,
+} from "@/lib/client-api";
 import type {
   ApiSuccessResponse,
   CancelOnlineBookingInput,
@@ -39,7 +43,7 @@ export async function createOnlineBooking(
   try {
     const res = await coreApi.post<
       ApiSuccessResponse<CreateOnlineBookingResponse>
-    >("/online/bookings", input);
+    >("/online/bookings", input, { timeout: BOOKING_TIMEOUT_MS });
     return res.data.data;
   } catch (error) {
     throw new Error(
@@ -59,7 +63,8 @@ export async function updateOnlinePendingBooking(
   try {
     const res = await coreApi.patch<ApiSuccessResponse<OnlineBookingDetail>>(
       `/online/bookings/${encodeURIComponent(ref)}`,
-      input
+      input,
+      { timeout: BOOKING_TIMEOUT_MS }
     );
     return res.data.data;
   } catch (error) {
@@ -80,7 +85,9 @@ export async function confirmOnlineReservation(
   try {
     const res = await coreApi.post<
       ApiSuccessResponse<CreateOnlineBookingResponse>
-    >(`/online/bookings/${encodeURIComponent(ref)}/confirm`, input);
+    >(`/online/bookings/${encodeURIComponent(ref)}/confirm`, input, {
+      timeout: BOOKING_TIMEOUT_MS,
+    });
     return res.data.data;
   } catch (error) {
     throw new Error(
@@ -123,6 +130,7 @@ export async function lookupOnlineBooking(
       `/online/bookings/${encodeURIComponent(ref)}`,
       {
         params: contact?.trim() ? { contact: contact.trim() } : undefined,
+        timeout: BOOKING_TIMEOUT_MS,
       }
     );
     return res.data.data ?? null;
@@ -189,7 +197,8 @@ export async function cancelOnlineBooking(
   try {
     const res = await coreApi.post<ApiSuccessResponse<OnlineBookingDetail>>(
       `/online/bookings/${encodeURIComponent(ref)}/cancel`,
-      input
+      input,
+      { timeout: BOOKING_TIMEOUT_MS }
     );
     return res.data.data;
   } catch (error) {

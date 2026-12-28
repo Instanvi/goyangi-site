@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ import { useConnectionFare } from "@/features/itineraries/hooks/use-connection-f
 import type { LiveSeatMap } from "@/features/seats/types";
 import { CONNECTION_LEG_NUMBERS } from "@/features/trips/constants";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
 import { SeatMapSkeleton } from "@/features/seats/components/seat-map-skeleton";
 import { Button } from "@/components/ui/button";
 import { useBookingStore } from "@/store/booking";
@@ -57,6 +59,7 @@ export default function ConnectionSeatsPage() {
     ensureSoftHoldHolderId,
     startHoldTimer,
   } = useBookingStore();
+  const searchHref = useSearchResultsHref({ connection: selectedConnection });
 
   if (paxParam > 0 && paxParam !== passengerCount) {
     setPassengerCount(paxParam);
@@ -87,7 +90,7 @@ export default function ConnectionSeatsPage() {
   );
 
   if (!selectedConnection || !leg) {
-    redirect(`/${locale}/search`);
+    redirect(searchHref);
   }
 
   const leg1Ready = leg1Seats.length === targetPax;
@@ -197,16 +200,15 @@ export default function ConnectionSeatsPage() {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-8">
-      <button
-        type="button"
-        onClick={() => router.back()}
+      <Link
+        href={searchHref}
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft size={16} />
         {t("backToResults")}
-      </button>
+      </Link>
 
-      <BookingStepper currentStep={2} connection canReachSeats />
+      <BookingStepper currentStep={2} connection canReachSeats searchHref={searchHref} />
 
       <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
         {t("title")}

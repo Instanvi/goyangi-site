@@ -21,6 +21,7 @@ import {
   checkoutSeatMapQuery,
   useHoldExpiry,
 } from "@/features/bookings/hooks/use-booking-step";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
 import {
   useCheckoutPaymentForm,
   useCheckoutPromo,
@@ -91,6 +92,7 @@ export default function ConnectionCheckoutPage() {
   const hydrated = useBookingStoreHydrated();
   const authUser = useAuthStore((s) => s.user);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
+  const searchHref = useSearchResultsHref();
   const submittingRef = useRef(false);
   const { accountPromos, selectedPromoCode, setSelectedPromoCode, discountMinor } =
     useCheckoutPromo(authUser?.id);
@@ -123,7 +125,7 @@ export default function ConnectionCheckoutPage() {
   if (!hydrated) return <BookingLoading />;
 
   if (!selectedConnection || leg1Seats.length === 0 || leg2Seats.length === 0) {
-    redirect(`/${locale}/search`);
+    redirect(searchHref);
   }
 
   const pax = Math.max(1, passengerCount);
@@ -156,7 +158,7 @@ export default function ConnectionCheckoutPage() {
 
     if (reserveMode && !authUser?.id) {
       toast.error(t("signInToReserve"));
-      router.push(`/${locale}/account`);
+      openAuthModal();
       return;
     }
 
@@ -261,6 +263,7 @@ export default function ConnectionCheckoutPage() {
         canReachSeats
         canReachPassengers
         canReachCheckout
+        searchHref={searchHref}
       />
 
       <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
@@ -275,6 +278,15 @@ export default function ConnectionCheckoutPage() {
         ) : null}
       </p>
 
+      {reserveMode && !authUser?.id ? (
+        <BookingAlert
+          className="mt-4"
+          message={t("signInToReserve")}
+          actionLabel={t("signIn")}
+          onAction={() => openAuthModal()}
+        />
+      ) : null}
+
       {saleBlockMessage ? (
         <BookingAlert
           className="mt-4"
@@ -283,7 +295,7 @@ export default function ConnectionCheckoutPage() {
           onAction={() =>
             saleOptions.canBook
               ? setCheckoutMode("book")
-              : router.push(`/${locale}/search`)
+              : router.push(searchHref)
           }
         />
       ) : null}
@@ -292,7 +304,7 @@ export default function ConnectionCheckoutPage() {
         <HoldTimer
           holdExpiresAt={holdExpiresAt}
           onExpired={markHoldExpired}
-          onReselect={() => router.push(`/${locale}/booking/connection/seats`)}
+          onReselect={() => router.push(`/${locale}/booking/connection/seats?pax=${pax}`)}
         />
       </div>
 

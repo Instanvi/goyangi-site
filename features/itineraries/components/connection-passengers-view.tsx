@@ -15,6 +15,7 @@ import {
   BookingLoading,
 } from "@/features/bookings/components/booking-step-layout";
 import { useHoldExpiry } from "@/features/bookings/hooks/use-booking-step";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
 import {
   contactDefaults,
   customerFromContact,
@@ -56,6 +57,7 @@ export default function ConnectionPassengersPage() {
 
   const { holdExpiresAt, holdExpired, markHoldExpired } = useHoldExpiry();
   const hydrated = useBookingStoreHydrated();
+  const searchHref = useSearchResultsHref();
   const [sameAsContact, setSameAsContact] = useState(storedSameAsContact);
 
   const pax = Math.max(1, passengerCount);
@@ -78,10 +80,10 @@ export default function ConnectionPassengersPage() {
   if (!hydrated) return <BookingLoading />;
 
   if (!selectedConnection || leg1Seats.length === 0 || leg2Seats.length === 0) {
-    redirect(`/${locale}/search`);
+    redirect(searchHref);
   }
 
-  const seatsHref = `/${locale}/booking/connection/seats`;
+  const seatsHref = `/${locale}/booking/connection/seats?pax=${pax}`;
   if (leg1Seats.length < pax || leg2Seats.length < pax) {
     redirect(seatsHref);
   }
@@ -138,7 +140,7 @@ export default function ConnectionPassengersPage() {
     <main className="mx-auto w-full max-w-lg px-4 py-6 sm:py-8">
       <BookingBackLink href={seatsHref}>{t("backToSeats")}</BookingBackLink>
 
-      <BookingStepper currentStep={3} connection canReachSeats canReachPassengers />
+      <BookingStepper currentStep={3} connection canReachSeats canReachPassengers searchHref={searchHref} />
 
       <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
         {t("passengerTitle")}

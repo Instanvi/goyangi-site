@@ -24,6 +24,13 @@ export const authApi = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+/**
+ * Booking writes and the seat map can outlast the default client timeout
+ * when the database is slow. A shorter cutoff reports a finished reservation
+ * as a connection failure.
+ */
+export const BOOKING_TIMEOUT_MS = 90_000;
+
 /** Core REST API endpoints (/api/v1/*) */
 export const coreApi = axios.create({
   baseURL: `${CORE_URL}/api/v1`,

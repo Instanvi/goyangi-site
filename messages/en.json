@@ -366,6 +366,7 @@
     "errorPayerPhone": "Enter a valid {provider} number (+237 6XX XXX XXX)",
     "errorCard": "Enter a valid card number, expiry date and CVV.",
     "signInToReserve": "Sign in to reserve seats. Your hold starts after the reservation fee is paid.",
+    "signIn": "Sign in",
     "paymentNotStarted": "Payment could not be started. Please try again.",
     "paymentNotCompleted": "Payment could not be completed. Please try again.",
     "checkoutTitle": "Payment",
