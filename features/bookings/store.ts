@@ -99,6 +99,8 @@ export interface PassengerDraft {
   idDocNumber?: string;
   luggageCount: number;
   ticketCategoryId?: string;
+  /** Second-leg ticket type on a connecting journey. */
+  leg2TicketCategoryId?: string;
 }
 
 interface BookingState {

@@ -31,7 +31,7 @@ export function PassengerList({
   onOpenPanelChange: (panel: string) => void;
 }) {
   const t = useTranslations("checkout");
-  const showCategories = categories.categories.length > 1;
+  const showCategories = categories.categories.length > 0;
   const hasEditable = fields.length > (sameAsContact ? 1 : 0);
 
   if (fields.length <= 1 && !showCategories) return null;

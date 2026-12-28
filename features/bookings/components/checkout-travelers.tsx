@@ -9,10 +9,12 @@ export function CheckoutTravelers({
   customer,
   passengers,
   editHref,
+  ticketTypeName,
 }: {
   customer: OnlineCustomerInput | null;
   passengers: PassengerDraft[];
   editHref: string;
+  ticketTypeName?: (passenger: PassengerDraft) => string | undefined;
 }) {
   const t = useTranslations("checkout");
 
@@ -49,8 +51,11 @@ export function CheckoutTravelers({
             <span className="font-medium text-foreground">
               {p.firstName} {p.lastName}
             </span>
-            <span className="tabular-nums text-muted-foreground">
-              {t("seatNumber", { seat: p.seatNumber })}
+            <span className="text-right text-muted-foreground">
+              <span className="tabular-nums">{t("seatNumber", { seat: p.seatNumber })}</span>
+              {ticketTypeName?.(p) ? (
+                <span className="mt-0.5 block text-xs">{ticketTypeName(p)}</span>
+              ) : null}
             </span>
           </li>
         ))}

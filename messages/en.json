@@ -342,6 +342,7 @@
     "firstName": "First name",
     "lastName": "Last name",
     "ticketType": "Ticket type",
+    "ticketTypeLeg": "Ticket type · {route}",
     "selectPlaceholder": "Select",
     "seatYou": "Seat {seat} · you",
     "seatPassenger": "Seat {seat} · passenger {number}",

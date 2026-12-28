@@ -105,6 +105,7 @@ export default function PassengersPage({
           seatNumber,
           draft: draftBySeat.get(seatNumber),
           leadContact: idx === 0 ? defaults : undefined,
+          defaultTicketCategoryId,
         })
       ),
     },
@@ -192,7 +193,7 @@ export default function PassengersPage({
     setPassengersDraft(
       data.passengers.map((p) => ({
         ...draftFromTraveler(p, p.seatNumber),
-        ticketCategoryId: p.ticketCategoryId || undefined,
+        ticketCategoryId: p.ticketCategoryId || defaultTicketCategoryId || undefined,
       })),
       { sameAsContact, notes: data.notes?.trim() || "" }
     );

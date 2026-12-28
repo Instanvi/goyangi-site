@@ -246,7 +246,6 @@ export default function CheckoutPage({
         ...passengerFromDraft(p),
         boardingStopId: routeStopId(boardingStopId),
         alightingStopId: routeStopId(alightingStopId),
-        ...(p.ticketCategoryId ? { ticketCategoryId: p.ticketCategoryId } : {}),
       })),
       ...(needsPayment
         ? {
@@ -371,6 +370,11 @@ export default function CheckoutPage({
               customer={customer}
               passengers={passengersDraft}
               editHref={passengersHref}
+              ticketTypeName={(passenger) =>
+                seatMap?.ticketCategories?.find(
+                  (category) => category.id === passenger.ticketCategoryId
+                )?.name
+              }
             />
 
             {!reserveMode ? (

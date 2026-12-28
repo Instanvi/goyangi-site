@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type FormEvent } from "react";
+import { useMemo, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -120,7 +120,28 @@ export default function ConnectionCheckoutPage() {
   const blockKey = saleBlockKey(saleOptions, reserveMode);
   const saleBlockMessage = blockKey ? t(blockKey) : null;
 
-  const fare = useConnectionFare(selectedConnection, leg1Seats, leg2Seats, passengerCount);
+  const checkoutPax = Math.max(1, passengerCount);
+  const leg1CheckoutCategories = useMemo(
+    () =>
+      passengersDraft
+        .slice(0, checkoutPax)
+        .map((passenger) => passenger.ticketCategoryId),
+    [passengersDraft, checkoutPax]
+  );
+  const leg2CheckoutCategories = useMemo(
+    () =>
+      passengersDraft
+        .slice(0, checkoutPax)
+        .map((passenger) => passenger.leg2TicketCategoryId),
+    [passengersDraft, checkoutPax]
+  );
+  const fare = useConnectionFare(
+    selectedConnection,
+    leg1Seats,
+    leg2Seats,
+    passengerCount,
+    { leg1: leg1CheckoutCategories, leg2: leg2CheckoutCategories }
+  );
 
   if (!hydrated) return <BookingLoading />;
 
@@ -180,10 +201,19 @@ export default function ConnectionCheckoutPage() {
 
     submittingRef.current = true;
 
-    const buildPassengers = (seats: string[]) =>
-      seats
-        .slice(0, pax)
-        .map((seatNumber, i) => passengerFromDraft(passengersDraft[i]!, seatNumber));
+    const buildPassengers = (seats: string[], leg: 1 | 2) =>
+      seats.slice(0, pax).map((seatNumber, i) => {
+        const draft = passengersDraft[i]!;
+        const fallback =
+          legSeatMaps[leg - 1]?.data?.ticketCategories?.[0]?.id;
+        return {
+          ...passengerFromDraft(draft, seatNumber),
+          ticketCategoryId:
+            (leg === 2 ? draft.leg2TicketCategoryId : draft.ticketCategoryId) ||
+            fallback ||
+            undefined,
+        };
+      });
 
     try {
       const response = await createItinerary.mutateAsync({
@@ -199,8 +229,8 @@ export default function ConnectionCheckoutPage() {
           preferredLanguage: locale.startsWith("fr") ? "fr" : "en",
         },
         legs: [
-          { legSequence: 1, tripId: leg1.tripId, passengers: buildPassengers(leg1Seats) },
-          { legSequence: 2, tripId: leg2.tripId, passengers: buildPassengers(leg2Seats) },
+          { legSequence: 1, tripId: leg1.tripId, passengers: buildPassengers(leg1Seats, 1) },
+          { legSequence: 2, tripId: leg2.tripId, passengers: buildPassengers(leg2Seats, 2) },
         ],
         ...(!reserveMode
           ? {
@@ -343,6 +373,20 @@ export default function ConnectionCheckoutPage() {
                     })}
                     {traveler.phone ? ` · ${traveler.phone}` : ""}
                   </div>
+                  {traveler.ticketCategoryId || traveler.leg2TicketCategoryId ? (
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      {[
+                        legSeatMaps[0]?.data?.ticketCategories?.find(
+                          (category) => category.id === traveler.ticketCategoryId
+                        )?.name,
+                        legSeatMaps[1]?.data?.ticketCategories?.find(
+                          (category) => category.id === traveler.leg2TicketCategoryId
+                        )?.name,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
