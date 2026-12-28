@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import { useQueries } from "@tanstack/react-query";
 import { ArrowRight, Bus, Clock, MagnifyingGlass, MapPin } from "@phosphor-icons/react";
-import { getExploreDestinations } from "@/lib/api/trips";
+import { getExploreDestinations } from "@/features/trips/api/trips.service";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {

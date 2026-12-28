@@ -17,6 +17,12 @@ export function digitsOnly(value: string) {
   return value.replace(/\D/g, "");
 }
 
+/** Groups a card number in blocks of four digits. */
+export function formatCardNumber(value: string) {
+  const digits = digitsOnly(value).slice(0, 19);
+  return (digits.match(/.{1,4}/g) ?? []).join(" ");
+}
+
 export function buildPaymentOptions(
   t: (key: string) => string
 ): PaymentOption[] {

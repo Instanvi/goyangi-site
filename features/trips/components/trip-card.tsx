@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -43,6 +43,8 @@ interface TripCardProps {
   amenityByCode?: Record<string, AmenityCatalogItem>;
   onSelect: (trip: OnlineTrip, mode: SaleMode) => void;
   onNextDay?: () => void;
+  /** Replaces the fare and sale buttons, e.g. when changing a trip. */
+  priceOverride?: { amountMinor: number; label: string; action: ReactNode };
 }
 
 export const TripCard = memo(function TripCard({
@@ -54,6 +56,7 @@ export const TripCard = memo(function TripCard({
   amenityByCode: externalAmenityByCode,
   onSelect,
   onNextDay,
+  priceOverride,
 }: TripCardProps) {
   const t = useTranslations("search");
   const locale = useLocale();
@@ -220,22 +223,28 @@ export const TripCard = memo(function TripCard({
           <div className="text-left sm:text-right lg:text-right">
             <div className="flex items-baseline gap-1 sm:justify-end lg:justify-end">
               <span className="tabular-nums font-heading text-base font-medium text-foreground sm:text-lg">
-                {formatXAF(trip.priceMinor, locale)}
+                {formatXAF(priceOverride?.amountMinor ?? trip.priceMinor, locale)}
               </span>
             </div>
-            <div className="text-sm text-muted-foreground">{t("perSeat")}</div>
+            <div className="text-sm text-muted-foreground">
+              {priceOverride?.label ?? t("perSeat")}
+            </div>
           </div>
 
-          <SaleActions
-            options={saleOptions}
-            soldOut={isSoldOut}
-            notEnoughSeats={!isSoldOut && trip.seatsAvailable < pax ? pax : 0}
-            onNextDay={onNextDay}
-            onSelect={(mode) => {
-              prefetchTrip();
-              onSelect(trip, mode);
-            }}
-          />
+          {priceOverride ? (
+            priceOverride.action
+          ) : (
+            <SaleActions
+              options={saleOptions}
+              soldOut={isSoldOut}
+              notEnoughSeats={!isSoldOut && trip.seatsAvailable < pax ? pax : 0}
+              onNextDay={onNextDay}
+              onSelect={(mode) => {
+                prefetchTrip();
+                onSelect(trip, mode);
+              }}
+            />
+          )}
         </div>
       </div>
 

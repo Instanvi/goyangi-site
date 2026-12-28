@@ -4,7 +4,7 @@ import { useState, type RefObject } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { CalendarPlus, Printer, WhatsappLogo } from "@phosphor-icons/react";
+import { CalendarPlus, Printer, SlidersHorizontal, WhatsappLogo } from "@phosphor-icons/react";
 import { downloadTicketCalendar } from "@/features/bookings/lib/ticket-calendar";
 import { shareReceiptOnWhatsApp } from "@/features/bookings/lib/share-receipt";
 
@@ -16,6 +16,7 @@ type TicketActionsProps = {
   seatsList: string;
   ticketQrLines: string;
   whatsappText: string;
+  contact?: string | null;
 };
 
 export function TicketActions({
@@ -26,10 +27,13 @@ export function TicketActions({
   seatsList,
   ticketQrLines,
   whatsappText,
+  contact,
 }: TicketActionsProps) {
   const t = useTranslations("ticket");
   const locale = useLocale();
   const [sharing, setSharing] = useState(false);
+  const manageParams = new URLSearchParams({ ref: reference });
+  if (contact) manageParams.set("contact", contact);
 
   const handleShareWhatsApp = async () => {
     if (!receiptRef.current || sharing) return;
@@ -90,6 +94,14 @@ export function TicketActions({
           <CalendarPlus size={18} weight="bold" />
           <span>{t("addToCalendar")}</span>
         </button>
+
+        <Link
+          href={`/${locale}/manage?${manageParams.toString()}`}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted"
+        >
+          <SlidersHorizontal size={18} weight="bold" />
+          <span>{t("manageTrip")}</span>
+        </Link>
       </div>
 
       <div className="no-print mt-6 flex flex-wrap justify-center gap-4 text-sm">

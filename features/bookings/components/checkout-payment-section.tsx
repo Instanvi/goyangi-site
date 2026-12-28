@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { CheckoutPhoneField } from "@/components/checkout/CheckoutPhoneField";
-import { Input } from "@/components/ui/input";
+import { CardPaymentFields } from "@/features/bookings/components/card-payment-fields";
 import type { PaymentMethod, PaymentProvider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -49,11 +49,6 @@ type CheckoutPaymentSectionProps = {
   /** Paid reservation validity after fee settles (hours). */
   reservationHoldHours?: number | null;
 };
-
-function formatCardNumberInput(raw: string) {
-  const digits = raw.replace(/\D/g, "").slice(0, 19);
-  return digits.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
-}
 
 export function CheckoutPaymentSection({
   control,
@@ -175,104 +170,7 @@ export function CheckoutPaymentSection({
         />
       ) : null}
 
-      {isCard ? (
-        <div className="space-y-4">
-          <FormField
-            control={control}
-            name="cardNumber"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required className="font-medium text-black">
-                  {t("cardNumber")}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    value={field.value ?? ""}
-                    onChange={(e) =>
-                      field.onChange(formatCardNumberInput(e.target.value))
-                    }
-                    inputMode="numeric"
-                    autoComplete="cc-number"
-                    placeholder="•••• •••• •••• ••••"
-                    className="h-12 rounded-md text-base"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="grid grid-cols-3 gap-3">
-            <FormField
-              control={control}
-              name="cardExpiryMonth"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required className="font-medium text-black">
-                    {t("cardExpiryMonth")}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      inputMode="numeric"
-                      autoComplete="cc-exp-month"
-                      placeholder="MM"
-                      maxLength={2}
-                      className="h-12 rounded-md text-base"
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={control}
-              name="cardExpiryYear"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required className="font-medium text-black">
-                    {t("cardExpiryYear")}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      inputMode="numeric"
-                      autoComplete="cc-exp-year"
-                      placeholder="YY"
-                      maxLength={4}
-                      className="h-12 rounded-md text-base"
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={control}
-              name="cardCvv"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required className="font-medium text-black">
-                    {t("cardCvv")}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type="password"
-                      inputMode="numeric"
-                      autoComplete="cc-csc"
-                      placeholder="•••"
-                      maxLength={4}
-                      className="h-12 rounded-md text-base"
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-      ) : null}
+      {isCard ? <CardPaymentFields control={control} /> : null}
     </section>
   );
 }

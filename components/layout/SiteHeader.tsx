@@ -79,10 +79,11 @@ export function SiteHeader() {
 
   const navLinks = [
     { href: `/${locale}`, label: t("search"), icon: MagnifyingGlass, exact: true },
-    { href: `/${locale}/routes`, label: t("routes"), exact: false },
-    { href: `/${locale}/verify`, label: t("verify"), exact: false },
+    { href: `/${locale}/routes`, label: t("routes"), exact: false, wide: true },
+    { href: `/${locale}/manage`, label: t("manage"), exact: false },
+    { href: `/${locale}/verify`, label: t("verify"), exact: false, wide: true },
     { href: `/${locale}/account`, label: t("account"), icon: UserCircle, exact: false },
-    { href: `/${locale}/help`, label: t("help"), icon: Question, exact: false },
+    { href: `/${locale}/help`, label: t("help"), icon: Question, exact: false, wide: true },
   ];
 
   return (
@@ -120,7 +121,7 @@ export function SiteHeader() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-0.5 md:flex">
           {navLinks.map((item) => {
             const isActive = item.exact
               ? pathname === item.href || pathname === `${item.href}/`
@@ -137,7 +138,8 @@ export function SiteHeader() {
                   item.href.includes("/account") ? prefetchAccount : undefined
                 }
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  "whitespace-nowrap rounded-md px-2 py-1.5 text-sm font-medium transition-colors xl:px-2.5",
+                  item.wide && "hidden lg:block",
                   overHero
                     ? isActive
                       ? "bg-white/15 text-white"

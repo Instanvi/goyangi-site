@@ -1,18 +1,13 @@
 import { cache } from "react";
 import { listOrganizations } from "@/features/organizations/api/organizations.service";
 import { cityNameForApi, cityTownIdForApi, findCity } from "@/lib/cities";
-import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
+import { coreApi } from "@/lib/client-api";
 import type {
   ApiPaginatedResponse,
   ApiSuccessResponse,
-  CancelOnlineBookingInput,
   City,
-  CreateOnlineBookingInput,
-  CreateOnlineBookingResponse,
   DatePrice,
   ExploreDestination,
-  OnlineBookingDetail,
-  OnlineSeatMapResponse,
   OnlineTrip,
   Operator,
   Amenity,
@@ -547,90 +542,5 @@ export async function getTripById(tripId: string): Promise<OnlineTrip | null> {
     return trip;
   } catch {
     return null;
-  }
-}
-
-/**
- * Live real-time seat map: GET /api/v1/online/trips/:tripId/seats
- * (ONLINE_BOOKING_API.md §2). No mock fallback.
- */
-export async function getTripSeats(
-  tripId: string
-): Promise<OnlineSeatMapResponse> {
-  try {
-    const res = await coreApi.get<ApiSuccessResponse<OnlineSeatMapResponse>>(
-      `/online/trips/${encodeURIComponent(tripId)}/seats`
-    );
-    return res.data.data;
-  } catch (error) {
-    throw new Error(
-      extractApiErrorMessage(error, "Could not load seat map for this trip.")
-    );
-  }
-}
-
-/**
- * Live one-shot booking creation: POST /api/v1/online/bookings
- * (ONLINE_BOOKING_API.md §3). No mock fallback.
- */
-export async function createOnlineBooking(
-  input: CreateOnlineBookingInput
-): Promise<CreateOnlineBookingResponse> {
-  try {
-    const res = await coreApi.post<
-      ApiSuccessResponse<CreateOnlineBookingResponse>
-    >("/online/bookings", input);
-    return res.data.data;
-  } catch (error) {
-    throw new Error(
-      extractApiErrorMessage(error, "Could not complete your booking.")
-    );
-  }
-}
-
-/**
- * Live booking lookup: GET /api/v1/online/bookings/:reference?contact=...
- * (ONLINE_BOOKING_API.md §4). No mock fallback.
- */
-export async function lookupOnlineBooking(
-  reference: string,
-  contact?: string
-): Promise<OnlineBookingDetail | null> {
-  const ref = reference.trim().toUpperCase();
-  if (!ref) return null;
-  try {
-    const res = await coreApi.get<ApiSuccessResponse<OnlineBookingDetail>>(
-      `/online/bookings/${encodeURIComponent(ref)}`,
-      {
-        params: contact?.trim() ? { contact: contact.trim() } : undefined,
-      }
-    );
-    return res.data.data ?? null;
-  } catch (error) {
-    throw new Error(
-      extractApiErrorMessage(error, "Booking not found or contact does not match.")
-    );
-  }
-}
-
-/**
- * Live booking cancellation: POST /api/v1/online/bookings/:reference/cancel
- * (ONLINE_BOOKING_API.md §5). No mock fallback.
- */
-export async function cancelOnlineBooking(
-  reference: string,
-  input: CancelOnlineBookingInput
-): Promise<OnlineBookingDetail> {
-  const ref = reference.trim().toUpperCase();
-  try {
-    const res = await coreApi.post<ApiSuccessResponse<OnlineBookingDetail>>(
-      `/online/bookings/${encodeURIComponent(ref)}/cancel`,
-      input
-    );
-    return res.data.data;
-  } catch (error) {
-    throw new Error(
-      extractApiErrorMessage(error, "Could not cancel this booking.")
-    );
   }
 }

@@ -31,7 +31,11 @@ export default function TicketPage() {
   const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
   const receiptRef = useRef<HTMLElement>(null);
-  const { latestResponse, selectedTrip, booking } = useTicketBooking();
+  const { hydrated, latestResponse, selectedTrip, booking } = useTicketBooking();
+
+  if (!hydrated) {
+    return <main aria-busy="true" className="min-h-[40vh] w-full" />;
+  }
 
   if (!booking) {
     return <TicketEmptyState />;
@@ -126,7 +130,13 @@ export default function TicketPage() {
           footer={t("receiptFooter")}
           tickets={booking.tickets.map((ticket) => ({
             id: ticket.id,
-            seatNumber: t("seat", { seat: ticket.seatNumber }),
+            seatNumber:
+              ticket.tripId !== summary.firstTicket?.tripId
+                ? `${t("seat", { seat: ticket.seatNumber })} · ${formatDate(
+                    ticket.boarding?.at ?? ticket.departureAt,
+                    locale
+                  )} ${formatTime(ticket.boarding?.at ?? ticket.departureAt, locale)}`
+                : t("seat", { seat: ticket.seatNumber }),
             passengerName: ticket.passengerName,
             qrCode: ticket.qrCode,
             statusLabel:
@@ -152,6 +162,7 @@ export default function TicketPage() {
         seatsList={summary.seatsList}
         ticketQrLines={summary.ticketQrLines}
         whatsappText={whatsappText}
+        contact={booking.customer?.phone || booking.customer?.email}
       />
     </main>
   );

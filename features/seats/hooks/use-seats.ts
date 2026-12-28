@@ -365,6 +365,8 @@ export function mergeSeatMapPatch(
     reason === "release" ||
     reason === "cancelled" ||
     reason === "hold_expired" ||
+    reason === "rescheduled" ||
+    reason === "change_cancelled" ||
     reason === "lease_released";
   const isLease =
     event.eventType === "lease.granted" ||

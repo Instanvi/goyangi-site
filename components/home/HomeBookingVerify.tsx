@@ -23,7 +23,7 @@ function HomeVerifySkeleton() {
           ))}
         </div>
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-start">
         <Skeleton className="h-12 w-full rounded-lg sm:w-36" />
       </div>
       <span className="sr-only">Loading…</span>

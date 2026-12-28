@@ -39,17 +39,15 @@ const BookingRow = memo(function BookingRow({
       ? t("statusReserved")
       : b.status;
 
-  const handleAction = () => {
-    if (b.status === "confirmed" && !b.itineraryReference) {
-      onViewTickets();
-      return;
-    }
+  const openManage = () => {
     const params = new URLSearchParams({
       ref: b.itineraryReference ?? b.reference,
     });
     if (contact) params.set("contact", contact);
     router.push(`/${locale}/manage?${params.toString()}`);
   };
+  const confirmed = b.status === "confirmed" && !b.itineraryReference;
+  const handleAction = () => (confirmed ? onViewTickets() : openManage());
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
@@ -85,13 +83,24 @@ const BookingRow = memo(function BookingRow({
         <div className="tabular-nums font-heading text-base font-medium text-primary-600 dark:text-primary-400">
           {formatXAF(b.totalMinor, locale)}
         </div>
-        <button
-          type="button"
-          className="text-xs font-medium text-muted-foreground hover:text-primary-600 dark:hover:text-primary-400"
-          onClick={handleAction}
-        >
-          {b.status === "confirmed" && !b.itineraryReference ? t("viewTickets") : t("viewDetails")}
-        </button>
+        <div className="flex justify-end gap-3">
+          {confirmed ? (
+            <button
+              type="button"
+              className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
+              onClick={openManage}
+            >
+              {t("manageBooking")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="text-xs font-medium text-muted-foreground hover:text-primary-600 dark:hover:text-primary-400"
+            onClick={handleAction}
+          >
+            {confirmed ? t("viewTickets") : t("viewDetails")}
+          </button>
+        </div>
       </div>
     </li>
   );

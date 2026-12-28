@@ -5,7 +5,7 @@ import {
   getExploreDestinations,
   getOperators,
   getPopularRoutes,
-} from "@/lib/api/trips";
+} from "@/features/trips/api/trips.service";
 import type {
   AmenityCatalogItem,
   City,
