@@ -1,42 +1,179 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { motion, useReducedMotion } from "motion/react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
-import { stripDaysAround } from "@/features/trips/lib/results";
+import { CALENDAR_DAYS } from "@/features/trips/api/trips.service";
+import {
+  STRIP_LENGTH,
+  clampStripStart,
+  stripDaysFrom,
+  stripStartAround,
+} from "@/features/trips/lib/results";
 import type { DatePrice } from "@/lib/types";
-import { addDaysISO, cn, formatDate, formatXAF } from "@/lib/utils";
+import { addDaysISO, cn, formatDate, formatXAF, getTodayISO } from "@/lib/utils";
 
-const ARROW_CLASS =
-  "flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground";
+function StripArrow({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: "previous" | "next";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const t = useTranslations("search");
+  const Icon = direction === "previous" ? CaretLeft : CaretRight;
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-label={t(direction === "previous" ? "previousWeek" : "nextWeek")}
+      className="flex h-14 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-primary-300 hover:text-foreground disabled:opacity-35"
+    >
+      <Icon size={16} weight="bold" aria-hidden="true" />
+    </button>
+  );
+}
+
+function DayButton({
+  day,
+  price,
+  isSelected,
+  isLowest,
+  isLoading,
+  isEmpty,
+  onSelect,
+  onPrefetch,
+}: {
+  day: string;
+  price: number | undefined;
+  isSelected: boolean;
+  isLowest: boolean;
+  isLoading: boolean;
+  isEmpty: boolean;
+  onSelect: () => void;
+  onPrefetch: () => void;
+}) {
+  const t = useTranslations("search");
+  const locale = useLocale();
+  const prefetch = isSelected || isEmpty ? undefined : onPrefetch;
+
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      onClick={onSelect}
+      onMouseEnter={prefetch}
+      onFocus={prefetch}
+      className={cn(
+        "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center font-date transition-[color,background-color,border-color,translate,scale] duration-200 motion-reduce:transition-none",
+        isSelected
+          ? "z-[1] -translate-y-0.5 scale-[1.03] border-primary-500 bg-primary-500 text-white shadow-md motion-reduce:translate-none motion-reduce:scale-none"
+          : "border-border bg-card text-foreground shadow-xs hover:border-primary-300 hover:bg-muted/40",
+        isEmpty && !isSelected && "opacity-60"
+      )}
+    >
+      <span
+        className={cn(
+          "text-[13px] font-medium",
+          isSelected ? "text-white" : "text-muted-foreground"
+        )}
+      >
+        {formatDate(day, locale)}
+      </span>
+      <span
+        className={cn(
+          "tabular-nums mt-0.5 inline-flex h-5 items-center gap-1 text-[13px] font-medium",
+          isSelected
+            ? "text-white"
+            : isLowest
+              ? "text-emerald-600 dark:text-emerald-400"
+              : price === undefined
+                ? "text-muted-foreground"
+                : "text-foreground"
+        )}
+      >
+        {isLoading ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-3 w-14 animate-pulse rounded",
+              isSelected ? "bg-white/30" : "bg-muted"
+            )}
+          />
+        ) : price !== undefined ? (
+          <>
+            {isLowest && !isSelected && (
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            )}
+            {formatXAF(price, locale)}
+            {isLowest && <span className="sr-only">{t("lowestPrice")}</span>}
+          </>
+        ) : isEmpty ? (
+          <span className="text-xs">{t("noBuses")}</span>
+        ) : (
+          "—"
+        )}
+      </span>
+    </button>
+  );
+}
 
 export function DatePriceStrip({
   selectedDay,
   minDay,
   datePrices,
+  isLoading,
   onSelect,
   onPrefetch,
 }: {
   selectedDay: string;
   minDay: string;
   datePrices: DatePrice[] | undefined;
+  isLoading: boolean;
   onSelect: (day: string) => void;
   onPrefetch: (day: string) => void;
 }) {
-  const t = useTranslations("search");
-  const locale = useLocale();
-  const prefersReducedMotion = useReducedMotion();
   const stripRef = useRef<HTMLDivElement>(null);
-  const days = useMemo(() => stripDaysAround(selectedDay, minDay), [selectedDay, minDay]);
+  const lastKnownDay = addDaysISO(getTodayISO(), CALENDAR_DAYS - 1);
+  const maxDay = selectedDay > lastKnownDay ? selectedDay : lastKnownDay;
+
+  const [view, setView] = useState(() => ({
+    selectedDay,
+    minDay,
+    start: stripStartAround(selectedDay, minDay, maxDay),
+  }));
+  if (view.selectedDay !== selectedDay || view.minDay !== minDay) {
+    const visible =
+      selectedDay >= view.start && selectedDay < addDaysISO(view.start, STRIP_LENGTH);
+    setView({
+      selectedDay,
+      minDay,
+      start:
+        visible && view.minDay === minDay
+          ? clampStripStart(view.start, minDay, maxDay)
+          : stripStartAround(selectedDay, minDay, maxDay),
+    });
+  }
+
+  const days = useMemo(() => stripDaysFrom(view.start), [view.start]);
   const priceByDate = useMemo(
     () => new Map((datePrices ?? []).map((entry) => [entry.date, entry.lowestPriceMinor])),
     [datePrices]
   );
-  const pricedDays = days
-    .map((day) => priceByDate.get(day))
-    .filter((price): price is number => price !== undefined);
-  const lowestPrice = pricedDays.length > 0 ? Math.min(...pricedDays) : null;
+  const prices = days.flatMap((day) => {
+    const price = priceByDate.get(day);
+    return price === undefined ? [] : [price];
+  });
+  const lowestPrice = new Set(prices).size > 1 ? Math.min(...prices) : null;
+
+  const page = (offset: number) =>
+    setView((current) => ({
+      ...current,
+      start: clampStripStart(addDaysISO(current.start, offset), minDay, maxDay),
+    }));
 
   // The strip overflows on phones: keep the chosen day in view.
   useEffect(() => {
@@ -44,7 +181,10 @@ export function DatePriceStrip({
     if (!strip) return;
     const center = () => {
       const day = strip.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (!day) return;
+      if (!day) {
+        strip.scrollLeft = 0;
+        return;
+      }
       const offset = day.getBoundingClientRect().left - strip.getBoundingClientRect().left;
       strip.scrollLeft += offset - (strip.clientWidth - day.clientWidth) / 2;
     };
@@ -52,89 +192,43 @@ export function DatePriceStrip({
     const observer = new ResizeObserver(center);
     observer.observe(strip);
     return () => observer.disconnect();
-  }, [selectedDay]);
+  }, [selectedDay, view.start]);
 
   return (
-    <div className="mb-6 flex items-center gap-2">
-      <button
-        type="button"
-        disabled={selectedDay <= minDay}
-        onClick={() => onSelect(addDaysISO(selectedDay, -1))}
-        aria-label={t("previousDay")}
-        className={cn(ARROW_CLASS, "disabled:opacity-35")}
-      >
-        <CaretLeft size={16} weight="bold" />
-      </button>
+    <div className="mb-5 flex items-center gap-1.5">
+      <StripArrow
+        direction="previous"
+        disabled={view.start <= minDay}
+        onClick={() => page(-STRIP_LENGTH)}
+      />
 
       <div
         ref={stripRef}
-        className="no-scrollbar grid flex-1 auto-cols-[minmax(124px,1fr)] grid-flow-col gap-2 overflow-x-auto py-0.5"
+        className="no-scrollbar grid flex-1 auto-cols-[minmax(124px,1fr)] grid-flow-col gap-2 overflow-x-auto px-1 py-1.5"
       >
         {days.map((day) => {
           const price = priceByDate.get(day);
-          const isSelected = day === selectedDay;
-          const isLowest = price !== undefined && price === lowestPrice;
-          const prefetch = () => {
-            if (!isSelected) onPrefetch(day);
-          };
           return (
-            <motion.button
+            <DayButton
               key={day}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelect(day)}
-              onMouseEnter={prefetch}
-              onFocus={prefetch}
-              animate={
-                prefersReducedMotion
-                  ? undefined
-                  : { scale: isSelected ? 1.04 : 1, y: isSelected ? -2 : 0 }
-              }
-              transition={{ duration: 0.18 }}
-              className={cn(
-                "flex min-h-[58px] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-center font-date transition-colors",
-                isSelected
-                  ? "z-[1] border-primary-500 bg-primary-500 text-white shadow-md"
-                  : "border-border bg-card text-foreground shadow-xs hover:border-primary-300 hover:bg-muted/40"
-              )}
-            >
-              <span
-                className={cn(
-                  "text-[13px] font-medium",
-                  isSelected ? "text-white" : "text-muted-foreground"
-                )}
-              >
-                {formatDate(day, locale, { weekday: "short" })},{" "}
-                {formatDate(day, locale, { day: "numeric", month: "short" })}
-              </span>
-              <span
-                className={cn(
-                  "tabular-nums mt-0.5 inline-flex items-center gap-1 text-[13px] font-medium",
-                  isSelected
-                    ? "text-white"
-                    : isLowest
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-foreground"
-                )}
-              >
-                {isLowest && !isSelected && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                )}
-                {price === undefined ? "—" : formatXAF(price, locale)}
-              </span>
-            </motion.button>
+              day={day}
+              price={price}
+              isSelected={day === selectedDay}
+              isLowest={price !== undefined && price === lowestPrice}
+              isLoading={isLoading}
+              isEmpty={Boolean(datePrices) && price === undefined && day <= lastKnownDay}
+              onSelect={() => onSelect(day)}
+              onPrefetch={() => onPrefetch(day)}
+            />
           );
         })}
       </div>
 
-      <button
-        type="button"
-        onClick={() => onSelect(addDaysISO(selectedDay, 1))}
-        aria-label={t("nextDay")}
-        className={ARROW_CLASS}
-      >
-        <CaretRight size={16} weight="bold" />
-      </button>
+      <StripArrow
+        direction="next"
+        disabled={days[STRIP_LENGTH - 1] >= maxDay}
+        onClick={() => page(STRIP_LENGTH)}
+      />
     </div>
   );
 }

@@ -138,10 +138,22 @@ export function flexibleDaysAround(day: string, minDay: string) {
     .filter((candidate) => candidate >= minDay);
 }
 
-export function stripDaysAround(day: string, minDay: string) {
-  const anchoredEnd = addDaysISO(minDay, 6);
-  const start = day > anchoredEnd ? addDaysISO(day, -6) : minDay;
-  return Array.from({ length: 7 }, (_, index) => addDaysISO(start, index));
+export const STRIP_LENGTH = 7;
+
+/** Keeps a strip of days inside [minDay, maxDay]. */
+export function clampStripStart(start: string, minDay: string, maxDay: string) {
+  const lastStart = addDaysISO(maxDay, -(STRIP_LENGTH - 1));
+  const bounded = start > lastStart ? lastStart : start;
+  return bounded < minDay ? minDay : bounded;
+}
+
+/** First day of a strip that shows `day` near its middle. */
+export function stripStartAround(day: string, minDay: string, maxDay: string) {
+  return clampStripStart(addDaysISO(day, -Math.floor(STRIP_LENGTH / 2)), minDay, maxDay);
+}
+
+export function stripDaysFrom(start: string) {
+  return Array.from({ length: STRIP_LENGTH }, (_, index) => addDaysISO(start, index));
 }
 
 /** Merges several days of results and remembers which day each trip came from. */

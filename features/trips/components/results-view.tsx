@@ -158,10 +158,11 @@ export function ResultsClient({
     [tripsResponse, legDate, isFlexible, flexSearch.days]
   );
 
-  const { data: calendar, isPlaceholderData: calendarStale } = useDatePrices(
-    legFrom.id,
-    legTo.id
-  );
+  const {
+    data: calendar,
+    isLoading: calendarLoading,
+    isPlaceholderData: calendarStale,
+  } = useDatePrices(legFrom.id, legTo.id);
   // Undefined until this route's own calendar is known.
   const datePrices = calendarStale ? undefined : calendar;
 
@@ -327,6 +328,7 @@ export function ResultsClient({
           selectedDay={legDate}
           minDay={minLegDate}
           datePrices={datePrices}
+          isLoading={calendarLoading || calendarStale}
           onSelect={selectDay}
           onPrefetch={(day) =>
             void prefetchSegmentSearch(queryClient, legFrom.id, legTo.id, day)
