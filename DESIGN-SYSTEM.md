@@ -50,9 +50,10 @@ Used for text, backgrounds, and UI elements.
 ### Typography
 
 #### Font Families
-- **Sans / Heading**: Instrument Sans (same body font as the Laravel marketing site)
+- **Heading**: Faculty Glyphic
+- **Body**: Lato
 
-Loaded via Next.js `next/font/google` (`Instrument_Sans`, variable 400–700, `display: swap`).
+Loaded via Next.js `next/font/google` (`Faculty_Glyphic` weight 400, `Lato` weights 400 and 700, `display: swap`). Dates still use Inter.
 
 #### Fluid Typography Scale
 All text sizes use `clamp()` for responsive scaling:
@@ -347,12 +348,19 @@ Example - Changing to green:
 
 Update font imports in `app/[locale]/layout.tsx`:
 ```tsx
-import { Instrument_Sans } from "next/font/google";
+import { Faculty_Glyphic, Lato } from "next/font/google";
 
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-instrument-sans",
+const lato = Lato({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "700"],
+  variable: "--font-lato",
+  display: "swap",
+});
+
+const facultyGlyphic = Faculty_Glyphic({
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  variable: "--font-faculty-glyphic",
   display: "swap",
 });
 ```
@@ -384,7 +392,8 @@ Visit `/showcase` to see all components in action with various states and config
 - [Tailwind CSS v4 Docs](https://tailwindcss.com)
 - [Next.js 15 Docs](https://nextjs.org/docs)
 - [next-intl Docs](https://next-intl-docs.vercel.app)
-- [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans)
+- [Faculty Glyphic](https://fonts.google.com/specimen/Faculty+Glyphic)
+- [Lato](https://fonts.google.com/specimen/Lato)
 
 ## ✅ Phase 1 Complete
 

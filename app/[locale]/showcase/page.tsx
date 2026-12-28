@@ -348,15 +348,15 @@ export default function ShowcasePage() {
           
           <Card>
             <CardContent className="pt-6 space-y-4">
-              <h1>Heading 1 - Plus Jakarta Sans</h1>
-              <h2>Heading 2 - Plus Jakarta Sans</h2>
-              <h3>Heading 3 - Plus Jakarta Sans</h3>
-              <h4>Heading 4 - Plus Jakarta Sans</h4>
-              <h5>Heading 5 - Plus Jakarta Sans</h5>
-              <h6>Heading 6 - Plus Jakarta Sans</h6>
+              <h1>Heading 1 - Faculty Glyphic</h1>
+              <h2>Heading 2 - Faculty Glyphic</h2>
+              <h3>Heading 3 - Faculty Glyphic</h3>
+              <h4>Heading 4 - Faculty Glyphic</h4>
+              <h5>Heading 5 - Faculty Glyphic</h5>
+              <h6>Heading 6 - Faculty Glyphic</h6>
               
               <p className="text-lg">
-                Large paragraph text - Instrument Sans with fluid sizing that
+                Large paragraph text - Lato with fluid sizing that
                 adapts from mobile (360px) to desktop seamlessly.
               </p>
               
