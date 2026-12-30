@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type FormEvent } from "react";
+import { useMemo, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,6 +21,7 @@ import {
   checkoutSeatMapQuery,
   useHoldExpiry,
 } from "@/features/bookings/hooks/use-booking-step";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
 import {
   useCheckoutPaymentForm,
   useCheckoutPromo,
@@ -91,6 +92,7 @@ export default function ConnectionCheckoutPage() {
   const hydrated = useBookingStoreHydrated();
   const authUser = useAuthStore((s) => s.user);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
+  const searchHref = useSearchResultsHref();
   const submittingRef = useRef(false);
   const { accountPromos, selectedPromoCode, setSelectedPromoCode, discountMinor } =
     useCheckoutPromo(authUser?.id);
@@ -118,12 +120,33 @@ export default function ConnectionCheckoutPage() {
   const blockKey = saleBlockKey(saleOptions, reserveMode);
   const saleBlockMessage = blockKey ? t(blockKey) : null;
 
-  const fare = useConnectionFare(selectedConnection, leg1Seats, leg2Seats, passengerCount);
+  const checkoutPax = Math.max(1, passengerCount);
+  const leg1CheckoutCategories = useMemo(
+    () =>
+      passengersDraft
+        .slice(0, checkoutPax)
+        .map((passenger) => passenger.ticketCategoryId),
+    [passengersDraft, checkoutPax]
+  );
+  const leg2CheckoutCategories = useMemo(
+    () =>
+      passengersDraft
+        .slice(0, checkoutPax)
+        .map((passenger) => passenger.leg2TicketCategoryId),
+    [passengersDraft, checkoutPax]
+  );
+  const fare = useConnectionFare(
+    selectedConnection,
+    leg1Seats,
+    leg2Seats,
+    passengerCount,
+    { leg1: leg1CheckoutCategories, leg2: leg2CheckoutCategories }
+  );
 
   if (!hydrated) return <BookingLoading />;
 
   if (!selectedConnection || leg1Seats.length === 0 || leg2Seats.length === 0) {
-    redirect(`/${locale}/search`);
+    redirect(searchHref);
   }
 
   const pax = Math.max(1, passengerCount);
@@ -156,7 +179,7 @@ export default function ConnectionCheckoutPage() {
 
     if (reserveMode && !authUser?.id) {
       toast.error(t("signInToReserve"));
-      router.push(`/${locale}/account`);
+      openAuthModal();
       return;
     }
 
@@ -178,10 +201,19 @@ export default function ConnectionCheckoutPage() {
 
     submittingRef.current = true;
 
-    const buildPassengers = (seats: string[]) =>
-      seats
-        .slice(0, pax)
-        .map((seatNumber, i) => passengerFromDraft(passengersDraft[i]!, seatNumber));
+    const buildPassengers = (seats: string[], leg: 1 | 2) =>
+      seats.slice(0, pax).map((seatNumber, i) => {
+        const draft = passengersDraft[i]!;
+        const fallback =
+          legSeatMaps[leg - 1]?.data?.ticketCategories?.[0]?.id;
+        return {
+          ...passengerFromDraft(draft, seatNumber),
+          ticketCategoryId:
+            (leg === 2 ? draft.leg2TicketCategoryId : draft.ticketCategoryId) ||
+            fallback ||
+            undefined,
+        };
+      });
 
     try {
       const response = await createItinerary.mutateAsync({
@@ -197,8 +229,8 @@ export default function ConnectionCheckoutPage() {
           preferredLanguage: locale.startsWith("fr") ? "fr" : "en",
         },
         legs: [
-          { legSequence: 1, tripId: leg1.tripId, passengers: buildPassengers(leg1Seats) },
-          { legSequence: 2, tripId: leg2.tripId, passengers: buildPassengers(leg2Seats) },
+          { legSequence: 1, tripId: leg1.tripId, passengers: buildPassengers(leg1Seats, 1) },
+          { legSequence: 2, tripId: leg2.tripId, passengers: buildPassengers(leg2Seats, 2) },
         ],
         ...(!reserveMode
           ? {
@@ -261,6 +293,7 @@ export default function ConnectionCheckoutPage() {
         canReachSeats
         canReachPassengers
         canReachCheckout
+        searchHref={searchHref}
       />
 
       <h1 className="font-heading text-lg font-medium text-foreground sm:text-xl">
@@ -275,6 +308,15 @@ export default function ConnectionCheckoutPage() {
         ) : null}
       </p>
 
+      {reserveMode && !authUser?.id ? (
+        <BookingAlert
+          className="mt-4"
+          message={t("signInToReserve")}
+          actionLabel={t("signIn")}
+          onAction={() => openAuthModal()}
+        />
+      ) : null}
+
       {saleBlockMessage ? (
         <BookingAlert
           className="mt-4"
@@ -283,7 +325,7 @@ export default function ConnectionCheckoutPage() {
           onAction={() =>
             saleOptions.canBook
               ? setCheckoutMode("book")
-              : router.push(`/${locale}/search`)
+              : router.push(searchHref)
           }
         />
       ) : null}
@@ -292,7 +334,7 @@ export default function ConnectionCheckoutPage() {
         <HoldTimer
           holdExpiresAt={holdExpiresAt}
           onExpired={markHoldExpired}
-          onReselect={() => router.push(`/${locale}/booking/connection/seats`)}
+          onReselect={() => router.push(`/${locale}/booking/connection/seats?pax=${pax}`)}
         />
       </div>
 
@@ -331,6 +373,20 @@ export default function ConnectionCheckoutPage() {
                     })}
                     {traveler.phone ? ` · ${traveler.phone}` : ""}
                   </div>
+                  {traveler.ticketCategoryId || traveler.leg2TicketCategoryId ? (
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      {[
+                        legSeatMaps[0]?.data?.ticketCategories?.find(
+                          (category) => category.id === traveler.ticketCategoryId
+                        )?.name,
+                        legSeatMaps[1]?.data?.ticketCategories?.find(
+                          (category) => category.id === traveler.leg2TicketCategoryId
+                        )?.name,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>

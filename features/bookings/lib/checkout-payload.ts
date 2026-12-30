@@ -28,6 +28,7 @@ export function passengerFromDraft(
     idDocType: (draft.idDocType || undefined) as IdDocType | undefined,
     idDocNumber: draft.idDocNumber?.trim() || undefined,
     luggageCount: Number.isFinite(draft.luggageCount) ? draft.luggageCount : 0,
+    ticketCategoryId: draft.ticketCategoryId || undefined,
   };
 }
 

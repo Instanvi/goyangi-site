@@ -24,6 +24,7 @@ import {
 } from "@/features/bookings/components/passenger-fields";
 import { PassengerList } from "@/features/bookings/components/passenger-list";
 import { useBookingStep } from "@/features/bookings/hooks/use-booking-step";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
 import {
   sortTicketCategories,
   usePassengersFare,
@@ -53,6 +54,7 @@ export default function PassengersPage({
   const { tripId } = use(params);
   const t = useTranslations("checkout");
   const locale = useLocale();
+  const searchHref = useSearchResultsHref();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isCheckoutPending, startCheckoutTransition] = useTransition();
@@ -103,6 +105,7 @@ export default function PassengersPage({
           seatNumber,
           draft: draftBySeat.get(seatNumber),
           leadContact: idx === 0 ? defaults : undefined,
+          defaultTicketCategoryId,
         })
       ),
     },
@@ -190,7 +193,7 @@ export default function PassengersPage({
     setPassengersDraft(
       data.passengers.map((p) => ({
         ...draftFromTraveler(p, p.seatNumber),
-        ticketCategoryId: p.ticketCategoryId || undefined,
+        ticketCategoryId: p.ticketCategoryId || defaultTicketCategoryId || undefined,
       })),
       { sameAsContact, notes: data.notes?.trim() || "" }
     );
@@ -252,6 +255,7 @@ export default function PassengersPage({
         tripId={tripId}
         canReachSeats
         canReachPassengers={selectedSeats.length > 0}
+        searchHref={searchHref}
       />
 
       <div className="mb-4 mt-2">
@@ -275,7 +279,7 @@ export default function PassengersPage({
           className="mb-6"
           message={t("tripDeparted")}
           actionLabel={t("findAnotherTrip")}
-          onAction={() => router.push(`/${locale}/search`)}
+          onAction={() => router.push(searchHref)}
         />
       )}
 

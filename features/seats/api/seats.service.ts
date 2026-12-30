@@ -1,4 +1,8 @@
-import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
+import {
+  BOOKING_TIMEOUT_MS,
+  coreApi,
+  extractApiErrorMessage,
+} from "@/lib/client-api";
 import type { ApiSuccessResponse } from "@/lib/types";
 import type { LiveSeatMap } from "../types";
 
@@ -41,7 +45,8 @@ function normalizeSeatMap(raw: RawSeatMap, tripId: string): LiveSeatMap {
 export async function getTripSeats(tripId: string): Promise<LiveSeatMap> {
   try {
     const res = await coreApi.get<ApiSuccessResponse<RawSeatMap>>(
-      `/online/trips/${encodeURIComponent(tripId)}/seats`
+      `/online/trips/${encodeURIComponent(tripId)}/seats`,
+      { timeout: BOOKING_TIMEOUT_MS }
     );
     return normalizeSeatMap(res.data.data ?? {}, tripId);
   } catch (error) {

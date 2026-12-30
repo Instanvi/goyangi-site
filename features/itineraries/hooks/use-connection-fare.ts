@@ -4,12 +4,19 @@ import { useMemo } from "react";
 import { useSeatQuote } from "@/features/pricing/hooks/use-pricing";
 import type { TripConnection } from "@/features/trips/types";
 
-function legQuoteInput(tripId: string | undefined, seats: string[]) {
+function legQuoteInput(
+  tripId: string | undefined,
+  seats: string[],
+  ticketCategoryIds?: Array<string | undefined>
+) {
   if (!tripId || seats.length === 0) return null;
   return {
     tripId,
     channel: "online" as const,
-    seats: seats.map((seatNumber) => ({ seatNumber })),
+    seats: seats.map((seatNumber, index) => ({
+      seatNumber,
+      ticketCategoryId: ticketCategoryIds?.[index] || undefined,
+    })),
   };
 }
 
@@ -21,15 +28,27 @@ export function useConnectionFare(
   connection: TripConnection | null,
   leg1Seats: string[],
   leg2Seats: string[],
-  passengerCount: number
+  passengerCount: number,
+  ticketCategoryIds?: {
+    leg1?: Array<string | undefined>;
+    leg2?: Array<string | undefined>;
+  }
 ) {
   const leg1TripId = connection?.legs[0]?.tripId;
   const leg2TripId = connection?.legs[1]?.tripId;
+  const leg1Categories = ticketCategoryIds?.leg1;
+  const leg2Categories = ticketCategoryIds?.leg2;
   const leg1 = useSeatQuote(
-    useMemo(() => legQuoteInput(leg1TripId, leg1Seats), [leg1TripId, leg1Seats])
+    useMemo(
+      () => legQuoteInput(leg1TripId, leg1Seats, leg1Categories),
+      [leg1TripId, leg1Seats, leg1Categories]
+    )
   ).data;
   const leg2 = useSeatQuote(
-    useMemo(() => legQuoteInput(leg2TripId, leg2Seats), [leg2TripId, leg2Seats])
+    useMemo(
+      () => legQuoteInput(leg2TripId, leg2Seats, leg2Categories),
+      [leg2TripId, leg2Seats, leg2Categories]
+    )
   ).data;
 
   const pax = Math.max(1, passengerCount);

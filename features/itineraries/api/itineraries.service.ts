@@ -1,4 +1,8 @@
-import { coreApi, extractApiErrorMessage } from "@/lib/client-api";
+import {
+  BOOKING_TIMEOUT_MS,
+  coreApi,
+  extractApiErrorMessage,
+} from "@/lib/client-api";
 import type { ApiSuccessResponse } from "@/lib/types";
 import type {
   CancelItineraryInput,
@@ -18,7 +22,8 @@ export async function createItinerary(
   try {
     const res = await coreApi.post<ApiSuccessResponse<CreateItineraryResponse>>(
       "/online/itineraries",
-      input
+      input,
+      { timeout: BOOKING_TIMEOUT_MS }
     );
     return res.data.data;
   } catch (error) {
@@ -42,6 +47,7 @@ export async function lookupItinerary(
       ApiSuccessResponse<ItineraryDetail | { itinerary: ItineraryDetail }>
     >(`/online/itineraries/${encodeURIComponent(ref)}`, {
       params: contact?.trim() ? { contact: contact.trim() } : undefined,
+      timeout: BOOKING_TIMEOUT_MS,
     });
     const data = res.data.data;
     if (data && typeof data === "object" && "itinerary" in data) {
@@ -69,7 +75,8 @@ export async function confirmItinerary(
   try {
     const res = await coreApi.post<ApiSuccessResponse<CreateItineraryResponse>>(
       `/online/itineraries/${encodeURIComponent(ref)}/confirm`,
-      input
+      input,
+      { timeout: BOOKING_TIMEOUT_MS }
     );
     return res.data.data;
   } catch (error) {
@@ -90,7 +97,9 @@ export async function cancelItinerary(
   try {
     const res = await coreApi.post<
       ApiSuccessResponse<ItineraryDetail | { itinerary: ItineraryDetail }>
-    >(`/online/itineraries/${encodeURIComponent(ref)}/cancel`, input);
+    >(`/online/itineraries/${encodeURIComponent(ref)}/cancel`, input, {
+      timeout: BOOKING_TIMEOUT_MS,
+    });
     const data = res.data.data;
     if (data && typeof data === "object" && "itinerary" in data) {
       return (data as { itinerary: ItineraryDetail }).itinerary;

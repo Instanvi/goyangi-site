@@ -9,7 +9,7 @@ A **booking** and a **reservation** are two distinct scenarios across the site a
 | Card action | **Book** | **Reserve** |
 | Charged at checkout | Seat fares (+ platform booking fee if enabled) | Reservation fee only (flat operator fee if `> 0`, otherwise default **20%** deposit) |
 | Promo codes | Available when signed in | Hidden and not sent (never redeemed early on a hold) |
-| Pending state | **Awaiting payment** with live countdown to `paymentWindowExpiresAt` (15 min) | **Reserved** (fee paid, hold active) or **Fee unpaid** (awaiting reservation fee) |
+| Pending state | **Awaiting payment** with live countdown to `paymentWindowExpiresAt` (30 seconds) | **Reserved** (fee paid, hold active) or **Fee unpaid** (awaiting reservation fee) |
 | Failure / expiry | Booking cancelled/expired, seat released | Hold not activated / expired, seat released |
 | Confirm action | Never shown on `kind: "booking"` | Shown on active reservations in Account → Reservations and Manage (supports MTN MoMo / Orange Money) |
 | `kind` after paying | Stays `"booking"` (`status: "confirmed"`) | Stays `"reservation"` (`status: "confirmed"`) |

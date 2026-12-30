@@ -21,6 +21,7 @@ import {
   type PaymentProgressPhase,
 } from "@/features/bookings/components/payment-progress";
 import { useBookingStatusPoll } from "@/features/bookings/hooks/use-booking-status-poll";
+import { bookingPayment } from "@/features/bookings/lib/booking-response";
 import { toAccountBookingItem } from "@/features/bookings/lib/checkout-payload";
 import type {
   AccountBookingItem,
@@ -100,7 +101,10 @@ export function useCheckoutPayment(reserveMode: boolean) {
   ) {
     setPhaseSyncedFrom({ polledBooking, latestResponse, reserveMode, t });
     if (polledBooking && latestResponse?.booking) {
-      const polledPayment = polledBooking.payments?.[0] ?? null;
+      const polledPayment = bookingPayment(
+        polledBooking,
+        latestResponse.payment?.providerReference
+      );
       const polledKind = polledBooking.kind ?? latestResponse.booking.kind;
       const isPolledReservation = polledKind
         ? polledKind === "reservation"

@@ -12,10 +12,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Bus, X } from "@phosphor-icons/react";
-import { fetchCities } from "@/features/trips/api/trips.service";
 import { useTripDetail } from "@/features/trips/hooks/use-trips";
 import {
   applyOptimisticSeatPatch,
@@ -31,13 +30,9 @@ import {
   useSeatQuote,
 } from "@/features/pricing/hooks/use-pricing";
 import { getSaleOptions, resolveSaleMode } from "@/features/trips/lib/origin-bookability";
-import { cityIdForUrl } from "@/lib/cities";
-import {
-  DIRECTORY_QUERY_GC_MS,
-  DIRECTORY_QUERY_STALE_MS,
-} from "@/lib/cache/query-defaults";
 import { useBookingStore } from "@/store/booking";
 import { BookingStepper } from "@/components/checkout/BookingStepper";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
 import { ChosenStops } from "@/components/seat-map/ChosenStops";
 import { SegmentPicker } from "@/components/seat-map/SegmentPicker";
 import { SeatMapSkeleton, SeatSummarySkeleton } from "@/features/seats/components/seat-map-skeleton";
@@ -50,7 +45,6 @@ import {
   formatXAF,
   hasDeparted,
   routeStopId,
-  toISODateString,
 } from "@/lib/utils";
 
 const SeatMap = dynamic(
@@ -108,6 +102,7 @@ export default function SeatSelectionPage({
   );
 
   const trip = selectedTrip?.id === tripId ? selectedTrip : fetchedTrip ?? null;
+  const searchHref = useSearchResultsHref({ trip });
 
   // Sync store during render (React-recommended external store adjustment).
   if (fetchedTrip && selectedTrip?.id !== fetchedTrip.id) {
@@ -146,13 +141,6 @@ export default function SeatSelectionPage({
     seatOpGenRef.current.set(seat, next);
     return next;
   }, []);
-
-  const { data: cities = [] } = useQuery({
-    queryKey: ["towns"],
-    queryFn: fetchCities,
-    staleTime: DIRECTORY_QUERY_STALE_MS,
-    gcTime: DIRECTORY_QUERY_GC_MS,
-  });
 
   const remaining = Math.max(0, targetPax - selectedSeats.length);
   const fallbackUnit =
@@ -290,14 +278,6 @@ export default function SeatSelectionPage({
     });
   };
 
-  const backDate = trip ? toISODateString(trip.departureAt) : "";
-  const backFrom = trip
-    ? cityIdForUrl(cities, trip.originCity) || trip.originCity.toLowerCase()
-    : cities[0]?.id ?? "";
-  const backTo = trip
-    ? cityIdForUrl(cities, trip.destinationCity) ||
-      trip.destinationCity.toLowerCase()
-    : cities[1]?.id ?? "";
   const shortName =
     trip?.organizationShortName ||
     (trip?.organizationName ?? "GO")
@@ -311,7 +291,7 @@ export default function SeatSelectionPage({
     <main className="mx-auto w-full max-w-6xl px-4 pb-36 pt-6 sm:px-6 lg:pb-16 lg:px-8">
       <div className="mb-4">
         <Link
-          href={`/${locale}/search?from=${encodeURIComponent(backFrom)}&to=${encodeURIComponent(backTo)}&date=${backDate}&pax=${targetPax}`}
+          href={searchHref}
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} weight="bold" />
@@ -323,6 +303,7 @@ export default function SeatSelectionPage({
         currentStep={2}
         tripId={trip?.id}
         canReachSeats={Boolean(trip?.id)}
+        searchHref={searchHref}
       />
 
       <div className="mb-4">

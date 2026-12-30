@@ -22,6 +22,7 @@ import { CheckoutPromoSection } from "@/features/bookings/components/checkout-pr
 import { CheckoutTravelers } from "@/features/bookings/components/checkout-travelers";
 import { PaymentProgressDialog } from "@/features/bookings/components/payment-progress";
 import { useBookingStep } from "@/features/bookings/hooks/use-booking-step";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
 import {
   useCheckoutPaymentForm,
   useCheckoutPromo,
@@ -120,6 +121,7 @@ export default function CheckoutPage({
   } = useBookingStore();
 
   const authUser = useAuthStore((s) => s.user);
+  const openAuthModal = useAuthStore((s) => s.openAuthModal);
   const {
     hydrated,
     seatMap,
@@ -134,7 +136,7 @@ export default function CheckoutPage({
     useCheckoutPaymentForm(customer?.phone);
 
   const passengersHref = `/${locale}/booking/${tripId}/passengers`;
-  const searchHref = `/${locale}/search`;
+  const searchHref = useSearchResultsHref();
 
   useEffect(() => {
     if (!hydrated || selectedSeats.length === 0) return;
@@ -209,7 +211,7 @@ export default function CheckoutPage({
 
     if (reserveMode && !authUser?.id) {
       toast.error(t("signInToReserve"));
-      router.push(`/${locale}/account`);
+      openAuthModal();
       return;
     }
 
@@ -244,7 +246,6 @@ export default function CheckoutPage({
         ...passengerFromDraft(p),
         boardingStopId: routeStopId(boardingStopId),
         alightingStopId: routeStopId(alightingStopId),
-        ...(p.ticketCategoryId ? { ticketCategoryId: p.ticketCategoryId } : {}),
       })),
       ...(needsPayment
         ? {
@@ -299,6 +300,7 @@ export default function CheckoutPage({
         canReachSeats
         canReachPassengers={selectedSeats.length > 0}
         canReachCheckout={passengersDraft.length > 0 && Boolean(customer?.firstName)}
+        searchHref={searchHref}
       />
 
       <div className="mb-6 mt-2">
@@ -340,6 +342,14 @@ export default function CheckoutPage({
           noValidate
         >
           <div className="space-y-8">
+            {reserveMode && !authUser?.id ? (
+              <BookingAlert
+                message={t("signInToReserve")}
+                actionLabel={t("signIn")}
+                onAction={() => openAuthModal()}
+              />
+            ) : null}
+
             <CheckoutPaymentSection
               control={form.control}
               setValue={form.setValue}
@@ -360,6 +370,11 @@ export default function CheckoutPage({
               customer={customer}
               passengers={passengersDraft}
               editHref={passengersHref}
+              ticketTypeName={(passenger) =>
+                seatMap?.ticketCategories?.find(
+                  (category) => category.id === passenger.ticketCategoryId
+                )?.name
+              }
             />
 
             {!reserveMode ? (

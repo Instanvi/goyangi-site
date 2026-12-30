@@ -147,7 +147,8 @@ export default function ManageBookingPage({
     // Follow a payment until it settles.
     refetchInterval: (query) =>
       query.state.data?.found?.status === "pending" ? PAYMENT_POLL_MS : false,
-    retry: false,
+    retry: 2,
+    retryDelay: 1500,
     staleTime: 30_000,
   });
 
@@ -167,6 +168,13 @@ export default function ManageBookingPage({
     itinerary ??
     (autoLookup.data?.kind === "itinerary" ? autoLookup.data.found : null);
   const resolvedVerify = verifyResult ?? autoVerify.data ?? null;
+  const lookupFailure =
+    notFound ??
+    (autoLookup.isError && !resolvedBooking && !resolvedItinerary
+      ? autoLookup.error instanceof Error
+        ? autoLookup.error.message
+        : t("notFound")
+      : null);
 
   const loading =
     form.formState.isSubmitting ||
@@ -400,9 +408,9 @@ export default function ManageBookingPage({
         />
       )}
 
-      {notFound && (
+      {lookupFailure && (
         <div className="mt-6 text-sm font-medium text-red-700 dark:text-red-300">
-          {notFound}
+          {lookupFailure}
         </div>
       )}
 

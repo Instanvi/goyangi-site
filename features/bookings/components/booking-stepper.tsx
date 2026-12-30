@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
+import { useSearchResultsHref } from "@/features/bookings/hooks/use-search-results-href";
+import { useBookingStore } from "@/store/booking";
 import { cn } from "@/lib/utils";
 
 export type BookingStep = 1 | 2 | 3 | 4 | 5;
@@ -18,6 +20,8 @@ interface BookingStepperProps {
   canReachPassengers?: boolean;
   canReachCheckout?: boolean;
   canReachTicket?: boolean;
+  /** Results URL when the page already knows the trip being booked. */
+  searchHref?: string;
 }
 
 export function BookingStepper({
@@ -28,9 +32,14 @@ export function BookingStepper({
   canReachPassengers = false,
   canReachCheckout = false,
   canReachTicket = false,
+  searchHref: searchHrefProp,
 }: BookingStepperProps) {
   const t = useTranslations("checkout");
   const locale = useLocale();
+  const fallbackSearchHref = useSearchResultsHref();
+  const searchHref = searchHrefProp ?? fallbackSearchHref;
+  const passengerCount = useBookingStore((s) => s.passengerCount);
+  const paxQuery = `?pax=${Math.max(1, passengerCount || 1)}`;
 
   const base = connection
     ? `/${locale}/booking/connection`
@@ -47,17 +56,13 @@ export function BookingStepper({
     {
       num: 1,
       label: t("stepTrip"),
-      href: `/${locale}/search`,
+      href: searchHref,
       enabled: true,
     },
     {
       num: 2,
       label: t("stepSeats"),
-      href: base
-        ? connection
-          ? `${base}/seats`
-          : `${base}/seats`
-        : null,
+      href: base ? `${base}/seats${paxQuery}` : null,
       enabled: canReachSeats && Boolean(base),
     },
     {
