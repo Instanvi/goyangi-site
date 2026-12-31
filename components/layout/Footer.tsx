@@ -4,7 +4,6 @@ import {
   FacebookLogo,
   InstagramLogo,
   Phone,
-  WhatsappLogo,
   XLogo,
 } from "@phosphor-icons/react/dist/ssr";
 import type { PopularRoute } from "@/lib/types";
@@ -18,7 +17,6 @@ interface FooterProps {
   supportLabel: string;
   contactLabel: string;
   followLabel: string;
-  whatsappLabel: string;
   phoneLabel: string;
   emailLabel: string;
   copyright: string;
@@ -32,8 +30,6 @@ const PAYMENT_LOGOS = [
   { src: "/images/payments/card.png", alt: "Debit and credit cards", width: 28, height: 20 },
 ] as const;
 
-const WHATSAPP_HREF =
-  "https://wa.me/237670000111?text=Hello%20Goyanki%2C%20I%20need%20help%20booking%20a%20bus%20ticket.";
 const PHONE_HREF = "tel:+237699000222";
 const EMAIL_HREF = "mailto:support@goyanki.cm";
 
@@ -53,11 +49,6 @@ const SOCIAL_LINKS = [
     label: "X",
     Icon: XLogo,
   },
-  {
-    href: WHATSAPP_HREF,
-    label: "WhatsApp",
-    Icon: WhatsappLogo,
-  },
 ] as const;
 
 export function Footer({
@@ -69,7 +60,6 @@ export function Footer({
   supportLabel,
   contactLabel,
   followLabel,
-  whatsappLabel,
   phoneLabel,
   emailLabel,
   copyright,
@@ -193,27 +183,6 @@ export function Footer({
         <div className="lg:col-span-2">
           <h3 className="text-sm font-medium text-white">{contactLabel}</h3>
           <ul className="mt-3 space-y-3 text-sm text-primary-100">
-            <li>
-              <a
-                href={WHATSAPP_HREF}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-start gap-2 transition-colors hover:text-white"
-              >
-                <WhatsappLogo
-                  size={16}
-                  weight="fill"
-                  className="mt-0.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="block text-[11px] text-primary-200">
-                    {whatsappLabel}
-                  </span>
-                  +237 670 000 111
-                </span>
-              </a>
-            </li>
             <li>
               <a
                 href={PHONE_HREF}

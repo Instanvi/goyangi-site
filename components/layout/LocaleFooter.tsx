@@ -19,7 +19,6 @@ async function LocaleFooterInner({ locale }: { locale: string }) {
       supportLabel={tFooter("support")}
       contactLabel={tFooter("contact")}
       followLabel={tFooter("follow")}
-      whatsappLabel={tFooter("whatsapp")}
       phoneLabel={tFooter("phone")}
       emailLabel={tFooter("email")}
       copyright={tFooter("copyright", { year: new Date().getFullYear() })}

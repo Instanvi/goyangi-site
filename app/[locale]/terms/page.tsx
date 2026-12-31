@@ -73,7 +73,7 @@ export default async function TermsPage() {
             <li>Secure payment processing via MTN Mobile Money, Orange Money, and card payments</li>
             <li>Digital QR e-ticket generation and delivery via SMS/WhatsApp</li>
             <li>Booking management (rescheduling, cancellations, and refunds)</li>
-            <li>Customer support via WhatsApp, phone, and email</li>
+            <li>Customer support via in-app chat, phone, and email</li>
           </ul>
           <p className="mt-3 text-base font-medium text-foreground">
             Important: Goyanki is a technology platform and booking agent only. We do not own or operate buses. The actual travel service is provided by independent bus operators licensed by Cameroon transport authorities.
@@ -323,7 +323,7 @@ export default async function TermsPage() {
             In the event of a dispute:
           </p>
           <ol className="ml-6 mt-2 list-decimal space-y-2 text-base text-muted-foreground">
-            <li><strong>Contact Support First:</strong> Reach out to our customer service team via WhatsApp (+237 670 000 111) or email (support@goyanki.cm). We aim to resolve issues amicably within 7 business days.</li>
+            <li><strong>Contact Support First:</strong> Reach out to our customer service team via the in-app chat or email (support@goyanki.cm). We aim to resolve issues amicably within 7 business days.</li>
             <li><strong>Mediation:</strong> If unresolved, disputes may be referred to a neutral mediator mutually agreed upon by both parties.</li>
             <li><strong>Arbitration:</strong> Any disputes not resolved through mediation shall be settled by binding arbitration under the rules of the Cameroon Arbitration Center (CAC) in Douala or Yaoundé.</li>
             <li><strong>Governing Law:</strong> These Terms are governed by the laws of Cameroon. The courts of Douala/Yaoundé have exclusive jurisdiction over legal proceedings.</li>
@@ -358,7 +358,6 @@ export default async function TermsPage() {
             <p className="text-base font-medium text-foreground">Goyanki Cameroon</p>
             <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:legal@goyanki.cm" className="text-primary-500 underline">legal@goyanki.cm</a></p>
             <p className="text-sm text-muted-foreground">Support: <a href="mailto:support@goyanki.cm" className="text-primary-500 underline">support@goyanki.cm</a></p>
-            <p className="text-sm text-muted-foreground">WhatsApp: <a href="https://wa.me/237670000111" className="text-primary-500 underline">+237 670 000 111</a></p>
             <p className="text-sm text-muted-foreground">Phone: +237 699 000 222</p>
             <p className="mt-2 text-sm text-muted-foreground">Registered Office: Bonanjo, Douala, Cameroon</p>
           </div>

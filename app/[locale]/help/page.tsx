@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
-  WhatsappLogo,
   Phone,
   EnvelopeSimple,
   Headset,
@@ -111,7 +111,7 @@ export default async function HelpPage({
     },
     {
       title: "What if I don't receive my ticket?",
-      content: "Your ticket is sent via SMS and WhatsApp immediately after payment. If you don't receive it within 2 minutes, check your spam folder or open Account / Manage booking and enter your booking code to retrieve it. You can also contact our support team on WhatsApp: +237 670 000 111.",
+      content: "Your ticket is sent via SMS and WhatsApp immediately after payment. If you don't receive it within 2 minutes, check your spam folder or open Account / Manage booking and enter your booking code to retrieve it. You can also write to our support team in the chat on this page.",
     },
     {
       title: "Can I share my ticket with someone else?",
@@ -142,7 +142,7 @@ export default async function HelpPage({
     },
     {
       title: "Can I modify passenger details after booking?",
-      content: "Minor spelling corrections (e.g., 'Jean' to 'John') can be made up to 6 hours before departure by contacting our support team on WhatsApp. For major changes (completely different passenger name), you'll need to cancel and create a new booking.",
+      content: "Minor spelling corrections (e.g., 'Jean' to 'John') can be made up to 6 hours before departure by contacting our support team in the chat. For major changes (completely different passenger name), you'll need to cancel and create a new booking.",
     },
   ];
 
@@ -234,16 +234,14 @@ export default async function HelpPage({
           </div>
         </div>
 
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-          <a
-            href="https://wa.me/237670000111"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] bg-[#16A34A] px-4 py-2.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#15803D]"
-          >
-            <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
-            <span>WhatsApp Support</span>
-          </a>
+        <Link
+          href={`/${locale}/help/chat`}
+          className="mt-4 flex min-h-[48px] items-center justify-center gap-2 rounded-[5px] bg-primary-500 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-600"
+        >
+          <ChatCircleDots size={18} weight="fill" aria-hidden="true" />
+          <span>{t("chatCta")}</span>
+        </Link>
+        <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
           <a
             href="tel:+237699000222"
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[5px] border border-border bg-card px-4 py-2.5 text-[13px] font-medium text-foreground shadow-sm transition-colors hover:border-primary-300"
@@ -342,15 +340,13 @@ export default async function HelpPage({
           Our customer support team is available 7 days a week to help you with
           any booking or travel questions.
         </p>
-        <a
-          href="https://wa.me/237670000111"
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href={`/${locale}/help/chat`}
           className="mt-4 inline-flex items-center gap-2 rounded-[5px] bg-primary-500 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-primary-600"
         >
-          <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
-          <span>Chat with us on WhatsApp</span>
-        </a>
+          <ChatCircleDots size={18} weight="fill" aria-hidden="true" />
+          <span>{t("chatCta")}</span>
+        </Link>
       </div>
     </main>
   );

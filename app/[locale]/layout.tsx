@@ -7,6 +7,7 @@ import "../globals.css";
 import { Providers } from "@/components/layout/Providers";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
+import { SupportFab } from "@/features/support/components/support-fab";
 import { LocaleFooter } from "@/components/layout/LocaleFooter";
 import { AuthModal } from "@/components/auth/AuthModal";
 
@@ -63,6 +64,7 @@ export default async function LocaleLayout({
             <SiteHeader />
             <div className="flex-1">{children}</div>
             <LocaleFooter locale={locale} />
+            <SupportFab />
             <BottomTabBar />
             <AuthModal />
           </Providers>
