@@ -17,9 +17,11 @@ import { AccountPaymentsTab } from "@/features/account/components/account-paymen
 import { AccountProfileHeader } from "@/features/account/components/account-profile-header";
 import { AccountPromocodesTab } from "@/features/account/components/account-promocodes-tab";
 import { AccountReservationsTab } from "@/features/account/components/account-reservations-tab";
+import { AccountReviewsTab } from "@/features/account/components/account-reviews-tab";
 import { AccountSidebar } from "@/features/account/components/account-sidebar";
 import { AccountTicketsTab } from "@/features/account/components/account-tickets-tab";
 import { HeroHeaderSentinel } from "@/components/layout/HeroHeaderSentinel";
+import { reviewsService } from "@/features/reviews/reviews.service";
 import { useAuthStore } from "@/store/auth";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { ReturnTripPrompt } from "@/features/bookings/components/return-trip-prompt";
@@ -98,6 +100,17 @@ export default function AccountPage() {
     retry: 1,
   });
 
+  const {
+    data: reviewable = [],
+    isPending: reviewsLoading,
+    isError: reviewsFailed,
+  } = useQuery({
+    queryKey: ["reviews", "pending", user?.id],
+    queryFn: reviewsService.pending,
+    enabled: Boolean(user),
+    retry: 1,
+  });
+
   if (checkingSession && !user) {
     return (
       <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
@@ -123,6 +136,7 @@ export default function AccountPage() {
     tickets: ticketsFailed,
     payments: paymentsFailed,
     promocodes: false,
+    reviews: reviewsFailed,
   }[activeTab];
 
   const counts = {
@@ -131,6 +145,7 @@ export default function AccountPage() {
     tickets: tickets.length,
     payments: payments.length,
     promocodes: promocodes.length,
+    reviews: reviewable.length,
   };
 
   return (
@@ -196,6 +211,10 @@ export default function AccountPage() {
 
             {activeTab === "promocodes" ? (
               <AccountPromocodesTab userId={user.id} />
+            ) : null}
+
+            {activeTab === "reviews" ? (
+              <AccountReviewsTab userId={user.id} pending={reviewable} isLoading={reviewsLoading} />
             ) : null}
           </div>
         </div>

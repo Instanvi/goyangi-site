@@ -86,7 +86,22 @@ export interface MessagePage {
 
 export type StartChatPayload =
   | { recipient: "goyanki" }
-  | { recipient: "agency"; code: string; tripId?: string };
+  | { recipient: "agency"; code: string; tripId?: string }
+  | { recipient: "agency"; locationId: string };
+
+/** An agency that answers in chat. */
+export interface ChatAgency {
+  id: string;
+  name: string;
+  slug: string | null;
+  logo: string | null;
+  branches: {
+    id: string;
+    name: string;
+    city: string;
+    availability: { online: boolean; nextOpenAt: string | null };
+  }[];
+}
 
 export interface StartChatResult {
   conversation: SupportConversation;
