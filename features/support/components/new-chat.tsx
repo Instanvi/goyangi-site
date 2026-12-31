@@ -15,6 +15,7 @@ import {
   useTicketPreviews,
 } from "../hooks/use-support";
 import type { StartChatPayload } from "../types";
+import { AgencyPicker } from "./agency-picker";
 import { TripList } from "./trip-list";
 
 const rowClass =
@@ -31,7 +32,7 @@ export function NewChat({ initialRef }: { initialRef: string }) {
   const goToChat = useGoToChat();
   const errorText = useErrorText();
   const { data, error, isFetching, refetch } = useOpenChat(target);
-  const targetCode = target?.recipient === "agency" ? target.code : undefined;
+  const targetCode = target && "code" in target ? target.code : undefined;
 
   useEffect(() => {
     if (data) goToChat(data, targetCode);
@@ -101,6 +102,17 @@ export function NewChat({ initialRef }: { initialRef: string }) {
         </p>
       ) : null}
 
+      <button type="button" className={rowClass} onClick={() => open({ recipient: "goyanki" })}>
+        <ChatCircleDots size={20} aria-hidden="true" className="shrink-0 text-primary-600" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium text-foreground">{t("goyankiSupport")}</span>
+          <span className="block text-muted-foreground">{t("goyankiDesc")}</span>
+        </span>
+        <CaretRight size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      </button>
+
+      <AgencyPicker onPick={(locationId) => open({ recipient: "agency", locationId })} />
+
       <section className="space-y-3">
         <h3 className="text-sm font-medium">{t("aboutTrip")}</h3>
         <TripList onPick={(reference) => open({ recipient: "agency", code: reference })} />
@@ -133,15 +145,6 @@ export function NewChat({ initialRef }: { initialRef: string }) {
           </div>
         </form>
       </section>
-
-      <button type="button" className={rowClass} onClick={() => open({ recipient: "goyanki" })}>
-        <ChatCircleDots size={20} aria-hidden="true" className="shrink-0 text-primary-600" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium text-foreground">{t("somethingElse")}</span>
-          <span className="block text-muted-foreground">{t("somethingElseDesc")}</span>
-        </span>
-        <CaretRight size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      </button>
     </div>
   );
 }

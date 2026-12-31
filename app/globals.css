@@ -517,3 +517,12 @@
     box-shadow: none !important;
   }
 }
+
+/* Chat background: small travel drawings in the brand colour. */
+.chat-wallpaper {
+  background-color: var(--muted);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23870a0a' stroke-opacity='0.09' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='18' width='34' height='22' rx='4'/%3E%3Cpath d='M14 30h34M25 18v12M37 18v12'/%3E%3Ccircle cx='22' cy='42' r='3'/%3E%3Ccircle cx='40' cy='42' r='3'/%3E%3Cpath d='M112 46c-7-9-10-13-10-18a10 10 0 0 1 20 0c0 5-3 9-10 18z'/%3E%3Ccircle cx='112' cy='28' r='3.5'/%3E%3Cpath d='M20 98h32v6a4 4 0 0 0 0 8v6H20v-6a4 4 0 0 0 0-8zM41 98v20'/%3E%3Crect x='100' y='98' width='26' height='24' rx='4'/%3E%3Cpath d='M108 98v-5h10v5M100 109h26'/%3E%3Cpath d='M66 70c8-8 18 8 28 0M70 146c6-6 14 6 22 0'/%3E%3C/svg%3E");
+}
+.dark .chat-wallpaper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='18' width='34' height='22' rx='4'/%3E%3Cpath d='M14 30h34M25 18v12M37 18v12'/%3E%3Ccircle cx='22' cy='42' r='3'/%3E%3Ccircle cx='40' cy='42' r='3'/%3E%3Cpath d='M112 46c-7-9-10-13-10-18a10 10 0 0 1 20 0c0 5-3 9-10 18z'/%3E%3Ccircle cx='112' cy='28' r='3.5'/%3E%3Cpath d='M20 98h32v6a4 4 0 0 0 0 8v6H20v-6a4 4 0 0 0 0-8zM41 98v20'/%3E%3Crect x='100' y='98' width='26' height='24' rx='4'/%3E%3Cpath d='M108 98v-5h10v5M100 109h26'/%3E%3Cpath d='M66 70c8-8 18 8 28 0M70 146c6-6 14 6 22 0'/%3E%3C/svg%3E");
+}

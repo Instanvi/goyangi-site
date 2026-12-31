@@ -50,8 +50,8 @@
     "why3Desc": "Recevez votre QR code d'embarquement immédiatement et partagez-le sur WhatsApp.",
     "why4Title": "Modifications simples",
     "why4Desc": "Connectez-vous à Compte pour voir vos réservations, billets et paiements.",
-    "reviewsTitle": "Approuvé par les voyageurs camerounais",
-    "reviewsSubtitle": "Avis vérifiés de passagers réguliers",
+    "reviewsTitle": "Ce que disent les passagers",
+    "reviewsSubtitle": "Avis de personnes ayant voyagé avec un billet Goyanki",
     "appBadge": "Application mobile Goyanki",
     "appTitle": "Réservez plus vite et embarquez hors ligne avec l'app Goyanki",
     "appSubtitle": "Gardez votre QR billet sur votre téléphone, recevez les alertes de départ en direct et payez en un geste par MTN MoMo ou Orange Money.",
@@ -189,7 +189,8 @@
     "sameCompany": "Même agence",
     "notEnoughSeats": "Pas assez de places pour {count} passagers",
     "perPassengerBothBuses": "par passager, les deux bus",
-    "stationChange": "Vous changez de gare à {city} : arrivée à {arrive}, départ de {leave}."
+    "stationChange": "Vous changez de gare à {city} : arrivée à {arrive}, départ de {leave}.",
+    "reviews": "Avis des passagers"
   },
   "seats": {
     "offlineSameDay": "Le terminal de départ est hors ligne : les trajets d'aujourd'hui ne peuvent pas être achetés en ligne. Achetez au guichet ou choisissez un autre jour.",
@@ -705,7 +706,8 @@
     "dueToBook": "Reste à payer",
     "loadFailed": "Impossible de charger cette liste. Vérifiez votre connexion et actualisez la page.",
     "manageBooking": "Gérer une réservation",
-    "supportChat": "Discussion support"
+    "supportChat": "Discussion support",
+    "tabReviews": "Avis"
   },
   "changeTrip": {
     "action": "Changer de voyage",
@@ -775,13 +777,11 @@
   "support": {
     "title": "Discussions",
     "newChat": "Nouvelle discussion",
-    "newChatDesc": "Choisissez le voyage concerné et nous vous mettons en contact avec la bonne agence.",
+    "newChatDesc": "Écrivez à Goyanki, à une agence, ou au sujet d'un de vos voyages.",
     "aboutTrip": "À propos d'un voyage",
     "reference": "Référence du billet ou de la réservation",
     "referencePlaceholder": "BK-8F3K2A ou numéro du billet",
     "continue": "Continuer",
-    "somethingElse": "Autre chose",
-    "somethingElseDesc": "Compte, paiement ou application : discutez avec Goyanki",
     "whichBus": "De quel bus s'agit-il ?",
     "opening": "Ouverture de la discussion…",
     "back": "Retour",
@@ -857,7 +857,43 @@
       "image_type_unsupported": "Seules les photos peuvent être envoyées (JPEG, PNG ou WebP).",
       "agency_chat_off": "Cette agence n'utilise plus la discussion.",
       "ticket_not_found": "Aucun billet n'a cette référence. Vérifiez-la ou demandez à Goyanki.",
-      "support_rate_limited": "Trop de messages. Patientez une minute."
+      "support_rate_limited": "Trop de messages. Patientez une minute.",
+      "branch_not_found": "Ce lieu n'est plus disponible.",
+      "recipient_required": "Choisissez à qui vous voulez écrire."
+    },
+    "goyankiDesc": "Compte, paiement, application ou toute autre question",
+    "chooseAgency": "Écrire à une agence",
+    "agencyPlaceholder": "Choisir une agence",
+    "chooseBranch": "Choisir un lieu",
+    "branchOpen": "Répond en général tout de suite",
+    "branchClosed": "Fermé, vous pouvez quand même écrire",
+    "noAgencies": "Aucune agence n'utilise encore le chat. Le support Goyanki peut vous aider.",
+    "agenciesFailed": "Impossible de charger les agences. Vous pouvez toujours écrire à Goyanki.",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "sent": "Envoyé"
+  },
+  "reviews": {
+    "passenger": "Passager",
+    "stars": "{count, plural, one {# étoile} other {# étoiles}} sur 5",
+    "replyFrom": "{agency} a répondu :",
+    "loadFailed": "Impossible de charger les avis.",
+    "empty": "Aucun voyage à noter pour le moment",
+    "emptyHint": "Après un voyage, vous pouvez le noter ici pendant 30 jours.",
+    "searchBuses": "Rechercher un bus",
+    "toRate": "Notez vos voyages",
+    "rate": "Noter ce voyage",
+    "mine": "Vos avis",
+    "hiddenNote": "Goyanki a masqué cet avis au public.",
+    "yourRating": "Votre note",
+    "comment": "Commentaire (facultatif)",
+    "publicHint": "Tout le monde peut lire votre avis, avec votre prénom et une initiale.",
+    "publish": "Publier l'avis",
+    "thanks": "Merci pour votre avis.",
+    "errors": {
+      "generic": "Votre avis n'a pas été enregistré. Réessayez.",
+      "review_exists": "Vous avez déjà donné votre avis sur ce voyage.",
+      "review_not_allowed": "Ce voyage ne peut plus être noté."
     }
   }
 }

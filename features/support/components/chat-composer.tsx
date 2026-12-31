@@ -83,7 +83,7 @@ export function ChatComposer({
 
   return (
     <form
-      className="border-t border-border bg-card p-3"
+      className="border-t border-border bg-muted px-2 py-2 sm:px-3"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -131,7 +131,8 @@ export function ChatComposer({
           ) : null}
         </div>
       ) : null}
-      <div className="flex items-end gap-1.5">
+      <div className="flex items-end gap-2">
+        <div className="flex min-w-0 flex-1 items-end rounded-[24px] border border-border bg-card pl-1 focus-within:border-primary-500">
         <input
           ref={fileInput}
           type="file"
@@ -147,7 +148,7 @@ export function ChatComposer({
           type="button"
           variant="ghost"
           size="icon"
-          className="shrink-0 px-0"
+          className="shrink-0 rounded-full px-0 text-muted-foreground"
           aria-label={t("addPhoto")}
           disabled={images.length + uploading >= MAX_IMAGES}
           onClick={() => fileInput.current?.click()}
@@ -160,7 +161,7 @@ export function ChatComposer({
               type="button"
               variant="ghost"
               size="icon"
-              className="shrink-0 px-0"
+              className="shrink-0 rounded-full px-0 text-muted-foreground"
               aria-label={t("myTrips")}
             >
               <Ticket size={20} />
@@ -195,9 +196,10 @@ export function ChatComposer({
           aria-label={t("writeMessage")}
           placeholder={t("writeMessage")}
           aria-invalid={text.length > MAX_LENGTH || undefined}
-          className="field-sizing-content max-h-36 min-h-11 resize-none px-3 py-2.5"
+          className="field-sizing-content max-h-36 min-h-11 resize-none border-0 bg-transparent px-2 py-2.5 shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
         />
-        <Button type="submit" size="icon" className="shrink-0 px-0" aria-label={t("send")} disabled={!canSend}>
+        </div>
+        <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full px-0" aria-label={t("send")} disabled={!canSend}>
           <PaperPlaneRight size={20} weight="fill" />
         </Button>
       </div>
@@ -209,7 +211,7 @@ export function ChatComposer({
         </p>
       ) : null}
       {conversation.recipient.type === "agency" ? (
-        <p className="mt-2 text-xs text-muted-foreground">{t("goyankiCanRead")}</p>
+        <p className="mt-1.5 text-center text-xs text-muted-foreground">{t("goyankiCanRead")}</p>
       ) : null}
     </form>
   );

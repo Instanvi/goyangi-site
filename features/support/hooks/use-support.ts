@@ -81,6 +81,18 @@ export function useConversations(pollMs = POLL_LIVE_MS) {
   });
 }
 
+/** Agencies and branches a passenger can write to without a ticket. */
+export function useChatAgencies() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ["support", userId, "agencies"],
+    queryFn: supportService.agencies,
+    enabled: Boolean(userId),
+    retry,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useConversation(id: string) {
   const userId = useUserId();
   return useQuery({
@@ -203,7 +215,7 @@ export function useStartChat() {
   return useMutation({
     mutationFn: (payload: StartChatPayload) => supportService.start(payload),
     onSuccess: (result, payload) =>
-      goToChat(result, payload.recipient === "agency" ? payload.code : undefined),
+      goToChat(result, "code" in payload ? payload.code : undefined),
     onError: (error) => toast.error(errorText(error)),
   });
 }

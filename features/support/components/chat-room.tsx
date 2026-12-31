@@ -4,10 +4,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, X } from "@phosphor-icons/react";
+import { ArrowLeft, Check, Clock, Headset, X } from "@phosphor-icons/react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, formatDate, formatTime } from "@/lib/utils";
+import { formatDate, formatTime } from "@/lib/utils";
 import {
   errorStatus,
   useConversation,
@@ -18,6 +18,7 @@ import {
 } from "../hooks/use-support";
 import { useOutbox } from "../store";
 import type { OutgoingMessage, SupportConversation, SupportImage, SupportMessage } from "../types";
+import { Bubble, bubbleText, ChatAvatar, ChatNote } from "./bubble";
 import { ChatComposer } from "./chat-composer";
 import { TicketCard } from "./ticket-card";
 
@@ -71,21 +72,22 @@ function Room({ conversation, live }: { conversation: SupportConversation; live:
 
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+      <header className="flex items-center gap-3 bg-primary-600 px-3 py-2 text-white dark:bg-primary-800">
         <Link
           href={`/${locale}/help/chat`}
           aria-label={t("allChats")}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted md:hidden"
+          className="-mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/15 md:hidden"
         >
           <ArrowLeft size={20} />
         </Link>
+        <ChatAvatar name={recipient.type === "goyanki" ? null : recipient.name} icon={<Headset size={22} />} className="size-10" />
         <div className="min-w-0">
-          <h2 className="truncate font-heading text-base font-medium">
+          <h2 className="truncate font-heading text-base font-medium text-white">
             {recipient.type === "goyanki"
               ? t("goyankiSupport")
               : [recipient.name, recipient.branchName].filter(Boolean).join(" · ")}
           </h2>
-          {conversation.canSend ? <p className="text-xs text-muted-foreground">{hours}</p> : null}
+          {conversation.canSend ? <p className="truncate text-xs text-white/85">{hours}</p> : null}
         </div>
       </header>
 
@@ -120,7 +122,7 @@ function Room({ conversation, live }: { conversation: SupportConversation; live:
 function LoadingMessages() {
   const t = useTranslations("support");
   return (
-    <div role="status" aria-label={t("loading")} className="flex-1 space-y-3 p-4">
+    <div role="status" aria-label={t("loading")} className="chat-wallpaper flex-1 space-y-3 p-4">
       <Skeleton className="h-12 w-2/3 rounded-xl" />
       <Skeleton className="ml-auto h-12 w-1/2 rounded-xl" />
       <Skeleton className="h-12 w-3/5 rounded-xl" />
@@ -202,7 +204,7 @@ function Thread({
         role="log"
         aria-label={t("messages")}
         tabIndex={0}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+        className="chat-wallpaper min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
       >
         {hasNextPage ? (
           <div className="text-center">
@@ -217,22 +219,38 @@ function Thread({
           </div>
         ) : null}
         {messages.length === 0 && unsentCount === 0 ? (
-          <p className="mx-auto max-w-sm py-8 text-center text-sm text-muted-foreground">{t("emptyChat")}</p>
+          <p className="mx-auto mt-4 max-w-sm rounded-[14px] bg-card px-4 py-3 text-center text-sm text-muted-foreground shadow-[0_1px_1px_rgb(0_0_0/0.1)]">
+            {t("emptyChat")}
+          </p>
         ) : null}
-        {messages.map((message) => (
+        {messages.map((message, i) => (
           <MessageItem
             key={message.id}
             message={message}
+            previous={messages[i - 1]}
             recipient={conversation.recipient}
             onOpenImage={setOpenImage}
           />
         ))}
-        {unsent.map((message) => (
-          <div key={message.clientMessageId} className="flex flex-col items-end gap-1">
-            {message.body ? <Bubble mine>{message.body}</Bubble> : null}
-            <Photos images={message.images} onOpen={setOpenImage} />
+        {unsent.map((message, i) => (
+          <div key={message.clientMessageId}>
+            <Bubble
+              mine
+              first={i === 0 && messages.at(-1)?.sender !== "passenger"}
+              meta={
+                message.error ? null : (
+                  <>
+                    <span className="sr-only">{t("sending")}</span>
+                    <Clock size={12} aria-hidden="true" />
+                  </>
+                )
+              }
+            >
+              <Photos images={message.images} onOpen={setOpenImage} />
+              {message.body ? <p className={bubbleText}>{message.body}</p> : null}
+            </Bubble>
             {message.error ? (
-              <p role="alert" className="text-right text-xs text-red-600 dark:text-red-400">
+              <p role="alert" className="ml-auto mt-1 w-fit max-w-full rounded-lg bg-card px-2 text-right text-xs text-red-600 dark:text-red-400">
                 {t("notSent")} {message.error}{" "}
                 <button
                   type="button"
@@ -249,9 +267,7 @@ function Thread({
                   {t("deleteUnsent")}
                 </button>
               </p>
-            ) : (
-              <span className="text-xs text-muted-foreground">{t("sending")}</span>
-            )}
+            ) : null}
           </div>
         ))}
       </div>
@@ -260,76 +276,106 @@ function Thread({
   );
 }
 
-/** Plain text only: no HTML, no Markdown and no links. */
-function Bubble({ mine, children }: { mine?: boolean; children: string }) {
-  return (
-    <p
-      className={cn(
-        "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm [overflow-wrap:anywhere]",
-        mine ? "bg-primary-600 text-white" : "bg-muted text-foreground",
-      )}
-    >
-      {children}
-    </p>
-  );
-}
-
 function Photos({ images, onOpen }: { images: SupportImage[]; onOpen: (image: SupportImage) => void }) {
   const t = useTranslations("support");
   if (images.length === 0) return null;
   return (
-    <div className="flex max-w-[85%] flex-wrap gap-2">
+    <div className="-mx-1 mb-1 flex flex-wrap gap-1">
       {images.map((image) => (
         <button
           key={image.id}
           type="button"
           onClick={() => onOpen(image)}
-          className="overflow-hidden rounded-xl border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          className="overflow-hidden rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- private, short-lived link */}
-          <img src={image.thumbUrl} alt={t("openPhoto")} className="size-36 object-cover" />
+          <img src={image.thumbUrl} alt={t("openPhoto")} className={images.length === 1 ? "h-52 w-60 max-w-full object-cover" : "size-32 object-cover"} />
         </button>
       ))}
     </div>
   );
 }
 
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
+
+function useDayLabel() {
+  const t = useTranslations("support");
+  const locale = useLocale();
+  return (iso: string) => {
+    const day = dayOf(iso);
+    if (day === dayOf(new Date().toISOString())) return t("today");
+    if (day === dayOf(new Date(Date.now() - 24 * 3600_000).toISOString())) return t("yesterday");
+    return formatDate(iso, locale, { day: "numeric", month: "long", year: "numeric" });
+  };
+}
+
+/** Bodies are plain text only: no HTML, no Markdown and no links. */
 function MessageItem({
   message,
+  previous,
   recipient,
   onOpenImage,
 }: {
   message: SupportMessage;
+  previous?: SupportMessage;
   recipient: SupportConversation["recipient"];
   onOpenImage: (image: SupportImage) => void;
 }) {
   const t = useTranslations("support");
   const locale = useLocale();
-  const when = `${formatDate(message.createdAt, locale)}, ${formatTime(message.createdAt, locale)}`;
+  const dayLabel = useDayLabel();
+  const newDay = !previous || dayOf(previous.createdAt) !== dayOf(message.createdAt);
+  const day = newDay ? <ChatNote>{dayLabel(message.createdAt)}</ChatNote> : null;
+  const time = formatTime(message.createdAt, locale);
 
   if (message.kind === "system") {
     const key = `system.${message.systemEvent}`;
-    if (!t.has(key)) return null;
     return (
-      <p className="text-center text-xs text-muted-foreground">
-        {t(key)} · {when}
-      </p>
+      <>
+        {day}
+        {t.has(key) ? <ChatNote>{t(key)}</ChatNote> : null}
+      </>
     );
   }
 
   const mine = message.sender === "passenger";
   const team =
     message.sender === "goyanki" ? t("goyankiSupport") : (recipient.branchName ?? recipient.name ?? "");
-  const author = mine ? "" : [message.senderName, team].filter(Boolean).join(" · ");
+  const first =
+    newDay ||
+    previous.kind === "system" ||
+    previous.sender !== message.sender ||
+    previous.senderName !== message.senderName;
   return (
-    <div className={cn("flex flex-col gap-1", mine ? "items-end" : "items-start")}>
-      <span className="text-xs text-muted-foreground">{author ? `${author} · ${when}` : when}</span>
-      {message.body ? <Bubble mine={mine}>{message.body}</Bubble> : null}
-      <Photos images={message.images} onOpen={onOpenImage} />
-      {message.previews.map((preview) => (
-        <TicketCard key={preview.code} preview={preview} recipient={recipient} />
-      ))}
-    </div>
+    <>
+      {day}
+      <Bubble
+        mine={mine}
+        first={first}
+        author={mine ? undefined : [message.senderName, team].filter(Boolean).join(" · ")}
+        meta={
+          <>
+            {time}
+            {mine ? (
+              <>
+                <span className="sr-only">{t("sent")}</span>
+                <Check size={13} weight="bold" aria-hidden="true" className="text-primary-600 dark:text-primary-300" />
+              </>
+            ) : null}
+          </>
+        }
+      >
+        <Photos images={message.images} onOpen={onOpenImage} />
+        {message.body ? <p className={bubbleText}>{message.body}</p> : null}
+        {message.previews.length > 0 ? (
+          <div className="mt-1.5 space-y-1.5">
+            {message.previews.map((preview) => (
+              <TicketCard key={preview.code} preview={preview} recipient={recipient} />
+            ))}
+          </div>
+        ) : null}
+      </Bubble>
+    </>
   );
 }
 

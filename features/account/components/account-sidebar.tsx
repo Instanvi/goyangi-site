@@ -8,6 +8,7 @@ import {
   CreditCard,
   Percent,
   Receipt,
+  Star,
   Ticket,
 } from "@phosphor-icons/react";
 import {
@@ -23,6 +24,7 @@ const ACCOUNT_TAB_ICONS = {
   tickets: Ticket,
   payments: CreditCard,
   promocodes: Percent,
+  reviews: Star,
 } as const;
 
 interface AccountSidebarProps {

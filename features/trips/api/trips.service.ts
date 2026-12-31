@@ -377,6 +377,7 @@ interface OnlineSearchItem {
   organizationId?: string;
   organizationName?: string;
   organizationSlug?: string;
+  operatorRating?: { average: number | null; count: number };
   boarding?: OnlineSearchStop;
   alighting?: OnlineSearchStop;
   allowOnlineReservations?: boolean;
@@ -432,6 +433,8 @@ function mapSearchItem(item: OnlineSearchItem): OnlineTrip | null {
     organizationId: item.organizationId ?? "",
     organizationName: item.organizationName ?? "",
     organizationSlug: item.organizationSlug ?? "",
+    organizationRating: item.operatorRating?.average ?? undefined,
+    organizationReviewCount: item.operatorRating?.count || undefined,
     routeId: item.routeId ?? "",
     routeName: item.routeName ?? "",
     routeCode: item.routeCode ?? "",

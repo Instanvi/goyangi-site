@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Autoplay from "embla-carousel-autoplay";
-import { Star } from "@phosphor-icons/react";
+import { Stars } from "@/features/reviews/components/stars";
 import {
   Carousel,
   CarouselContent,
@@ -14,10 +14,12 @@ import {
 import { cn } from "@/lib/utils";
 
 export interface ReviewItem {
+  id: string;
   name: string;
   route: string;
   text: string;
   rating: number;
+  ratingLabel: string;
 }
 
 interface ReviewsCarouselProps {
@@ -63,21 +65,14 @@ export function ReviewsCarousel({ reviews }: ReviewsCarouselProps) {
         <CarouselContent className="-ml-3 sm:-ml-4">
           {reviews.map((rev) => (
             <CarouselItem
-              key={rev.name}
+              key={rev.id}
               className="basis-[88%] pl-3 sm:basis-[85%] sm:pl-4"
             >
               <blockquote className="flex h-full min-h-[200px] flex-col rounded-2xl border border-border bg-card px-6 py-6 text-center shadow-xs sm:px-8 sm:py-7">
-                <div className="flex items-center justify-center gap-0.5 text-amber-500">
-                  {Array.from({ length: rev.rating }).map((_, i) => (
-                    <Star
-                      key={i}
-                      size={14}
-                      weight="fill"
-                      aria-hidden="true"
-                    />
-                  ))}
+                <div className="flex justify-center">
+                  <Stars rating={rev.rating} label={rev.ratingLabel} />
                 </div>
-                <p className="mt-4 flex-1 text-sm leading-relaxed text-foreground sm:text-[15px]">
+                <p className="mt-4 flex-1 text-sm leading-relaxed text-foreground line-clamp-6 sm:text-[15px]">
                   &ldquo;{rev.text}&rdquo;
                 </p>
                 <footer className="mt-6 border-t border-border pt-4 text-xs">
@@ -99,7 +94,7 @@ export function ReviewsCarousel({ reviews }: ReviewsCarouselProps) {
       <div className="mt-5 flex items-center justify-center gap-2">
         {reviews.map((rev, index) => (
           <button
-            key={rev.name}
+            key={rev.id}
             type="button"
             aria-label={`Go to review ${index + 1}`}
             aria-current={current === index}

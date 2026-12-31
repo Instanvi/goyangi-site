@@ -6,6 +6,7 @@ import {
   getOperators,
   getPopularRoutes,
 } from "@/features/trips/api/trips.service";
+import { reviewsService } from "@/features/reviews/reviews.service";
 import type {
   AmenityCatalogItem,
   City,
@@ -71,6 +72,13 @@ export const getCachedAmenities: () => Promise<AmenityCatalogItem[]> =
     ["directory-amenities"],
     { revalidate: AMENITIES_REVALIDATE_SECONDS }
   );
+
+/** Newest passenger reviews for the home page. */
+export const getCachedRecentReviews = unstable_cache(
+  () => reviewsService.recent(6),
+  ["directory-recent-reviews"],
+  { revalidate: ROUTES_REVALIDATE_SECONDS }
+);
 
 /** Popular routes derived from upcoming trips — shorter TTL. */
 export const getCachedPopularRoutes: () => Promise<PopularRoute[]> =

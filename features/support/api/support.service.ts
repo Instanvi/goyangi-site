@@ -1,6 +1,7 @@
 import { coreApi } from "@/lib/client-api";
 import type { ApiSuccessResponse } from "@/lib/types";
 import type {
+  ChatAgency,
   ConversationList,
   MessagePage,
   OutgoingMessage,
@@ -27,6 +28,8 @@ async function post<T>(url: string, body: object): Promise<T> {
 
 export const supportService = {
   list: () => get<ConversationList>(`${BASE}/conversations`),
+
+  agencies: () => get<ChatAgency[]>(`${BASE}/agencies`),
 
   get: (id: string) => get<SupportConversation>(chat(id)),
 

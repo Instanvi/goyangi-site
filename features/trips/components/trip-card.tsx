@@ -23,6 +23,7 @@ import {
   busClassBadgeClass,
   formatCatalogCode,
 } from "@/features/trips/constants";
+import { AgencyReviews } from "@/features/reviews/components/agency-reviews";
 import { SaleActions } from "@/features/trips/components/sale-actions";
 import { RecommendedBar } from "@/features/trips/components/recommended-bar";
 import {
@@ -403,6 +404,17 @@ export const TripCard = memo(function TripCard({
                     ) : null}
                   </div>
                 </div>
+
+                {trip.organizationReviewCount ? (
+                  <div>
+                    <h4 className="text-sm font-medium normal-case tracking-normal text-muted-foreground">
+                      {t("reviews")}
+                    </h4>
+                    <div className="mt-2.5">
+                      <AgencyReviews organizationId={trip.organizationId} />
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           </motion.div>

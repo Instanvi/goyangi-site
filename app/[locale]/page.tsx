@@ -7,7 +7,7 @@ import {
   Wallet,
   WhatsappLogo,
 } from "@phosphor-icons/react/dist/ssr";
-import { getCachedCities, getCachedOrganizations } from "@/lib/cache/directory";
+import { getCachedCities, getCachedOrganizations, getCachedRecentReviews } from "@/lib/cache/directory";
 import { ExploreDestinations } from "@/components/home/ExploreDestinations";
 import { AppDownloadSection } from "@/components/home/AppDownloadSection";
 import { HomeBookingVerify } from "@/components/home/HomeBookingVerify";
@@ -55,11 +55,13 @@ export default async function HomePage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const [t, tBrand, cities, operators] = await Promise.all([
+  const [t, tBrand, tReviews, cities, operators, recentReviews] = await Promise.all([
     getTranslations("home"),
     getTranslations("brand"),
+    getTranslations("reviews"),
     getCachedCities().catch(() => [] as City[]),
     getCachedOrganizations().catch(() => [] as Operator[]),
+    getCachedRecentReviews().catch(() => []),
   ]);
 
   const origin = siteUrl();
@@ -135,26 +137,14 @@ export default async function HomePage({
     { icon: CalendarCheck, title: t("why4Title"), desc: t("why4Desc") },
   ];
 
-  const reviews = [
-    {
-      name: "Nadine M.",
-      route: "Douala → Yaoundé",
-      text: "Picked seat 2A on Finexs VIP, paid with MTN MoMo in 15 seconds, and boarded with the QR code. Zero queue at Bepanda.",
-      rating: 5,
-    },
-    {
-      name: "Eric T.",
-      route: "Yaoundé → Bafoussam",
-      text: "The price calendar saved me 1,500 XAF just by shifting to the morning departure. Super clean on mobile.",
-      rating: 5,
-    },
-    {
-      name: "Amina S.",
-      route: "Douala → Kribi",
-      text: "I shared my ticket straight to WhatsApp for my family. Best bus booking experience in Cameroon.",
-      rating: 5,
-    },
-  ];
+  const reviews = recentReviews.map((r) => ({
+    id: r.id,
+    name: r.author ?? tReviews("passenger"),
+    route: `${r.origin} → ${r.destination} · ${r.organization.name}`,
+    text: r.comment ?? "",
+    rating: r.rating,
+    ratingLabel: tReviews("stars", { count: r.rating }),
+  }));
 
   return (
     <main className="flex flex-col">
@@ -268,20 +258,22 @@ export default async function HomePage({
           playStoreSub={t("playStoreSub")}
         />
 
-        <section className="mx-auto w-full max-w-6xl px-4 py-20 pb-24 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="font-heading text-lg font-medium text-foreground sm:text-xl">
-              {t("reviewsTitle")}
-            </h2>
-            <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-              {t("reviewsSubtitle")}
-            </p>
-          </div>
+        {reviews.length > 0 ? (
+          <section className="mx-auto w-full max-w-6xl px-4 py-20 pb-24 sm:px-6 sm:py-24 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="font-heading text-lg font-medium text-foreground sm:text-xl">
+                {t("reviewsTitle")}
+              </h2>
+              <p className="mt-2 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+                {t("reviewsSubtitle")}
+              </p>
+            </div>
 
-          <div className="mt-8">
-            <ReviewsCarousel reviews={reviews} />
-          </div>
-        </section>
+            <div className="mt-8">
+              <ReviewsCarousel reviews={reviews} />
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
   );

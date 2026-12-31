@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ChatCircleDots, Plus } from "@phosphor-icons/react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ChatCircleDots, Headset, Plus } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatDate, formatTime } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { errorStatus, useConversations, useSupportLive } from "../hooks/use-support";
 import type { SupportConversation } from "../types";
+import { ChatAvatar } from "./bubble";
 import { ChatRoom } from "./chat-room";
 import { NewChat } from "./new-chat";
 
@@ -44,13 +45,13 @@ export function ChatView({ chatId }: { chatId?: string }) {
         <section
           aria-label={t("allChats")}
           className={cn(
-            "w-full flex-col border-border md:flex md:w-80 md:shrink-0 md:border-r",
+            "w-full flex-col border-border md:flex md:w-96 md:shrink-0 md:border-r",
             showPane ? "hidden" : "flex",
           )}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 className="font-heading text-base font-medium">{t("title")}</h2>
-            <Link href={`/${locale}/help/chat?new=1`} className={buttonVariants({ size: "sm" })}>
+          <div className="flex min-h-14 items-center justify-between gap-2 bg-primary-600 px-4 py-2 text-white dark:bg-primary-800">
+            <h2 className="font-heading text-base font-medium text-white">{t("title")}</h2>
+            <Link href={`/${locale}/help/chat?new=1`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-sm font-medium hover:bg-white/25">
               <Plus size={16} weight="bold" aria-hidden="true" />
               {t("newChat")}
             </Link>
@@ -94,7 +95,9 @@ export function ChatView({ chatId }: { chatId?: string }) {
               <NewChat key={ref} initialRef={ref} />
             </>
           ) : (
-            <p className="m-auto p-6 text-sm text-muted-foreground">{t("chooseChat")}</p>
+            <div className="chat-wallpaper flex flex-1 items-center justify-center p-6">
+              <p className="rounded-full bg-card px-4 py-2 text-sm text-muted-foreground">{t("chooseChat")}</p>
+            </div>
           )}
         </section>
       </div>
@@ -115,18 +118,25 @@ function ChatRow({ chat, active }: { chat: SupportConversation; active: boolean 
         href={`/${locale}/help/chat/${chat.id}`}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "block px-4 py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
+          "flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
           active && "bg-muted",
         )}
       >
+        <ChatAvatar
+          name={recipient.type === "goyanki" ? null : recipient.name}
+          icon={<Headset size={24} />}
+          className="size-12"
+        />
+        <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate text-sm font-medium text-foreground">
             {recipient.type === "goyanki" ? t("goyankiSupport") : recipient.name}
           </span>
           {lastMessage ? (
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {formatDate(lastMessage.createdAt, locale, { day: "numeric", month: "short" })},{" "}
-              {formatTime(lastMessage.createdAt, locale)}
+            <span className={cn("shrink-0 text-xs", unreadCount ? "font-medium text-primary-600 dark:text-primary-300" : "text-muted-foreground")}>
+              {new Date(lastMessage.createdAt).toDateString() === new Date().toDateString()
+                ? formatTime(lastMessage.createdAt, locale)
+                : formatDate(lastMessage.createdAt, locale, { day: "numeric", month: "short" })}
             </span>
           ) : null}
         </span>
@@ -143,11 +153,12 @@ function ChatRow({ chat, active }: { chat: SupportConversation; active: boolean 
             {text && lastMessage?.sender === "passenger" ? `${t("you")} ${text}` : text}
           </span>
           {unreadCount ? (
-            <span className="shrink-0 rounded-full bg-primary-600 px-1.5 text-xs font-medium tabular-nums text-white">
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-600 px-1.5 text-xs font-medium tabular-nums text-white">
               {unreadCount > 99 ? "99+" : unreadCount}
               <span className="sr-only"> {t("unread")}</span>
             </span>
           ) : null}
+        </span>
         </span>
       </Link>
     </li>

@@ -50,8 +50,8 @@
     "why3Desc": "Get your QR boarding pass immediately on screen and shareable to WhatsApp in one tap.",
     "why4Title": "Easy trip changes",
     "why4Desc": "Sign in to Account to see your bookings, tickets, and payments.",
-    "reviewsTitle": "Trusted by Cameroon travelers",
-    "reviewsSubtitle": "Real feedback from daily commuters and weekend travelers",
+    "reviewsTitle": "What passengers say",
+    "reviewsSubtitle": "Reviews from people who travelled with a Goyanki ticket",
     "appBadge": "Goyanki Mobile App",
     "appTitle": "Book faster and board offline with the Goyanki app",
     "appSubtitle": "Carry your QR boarding pass everywhere, get instant departure reminders, and pay in one tap with MTN MoMo or Orange Money.",
@@ -189,7 +189,8 @@
     "sameCompany": "Same bus company",
     "notEnoughSeats": "Not enough seats for {count} passengers",
     "perPassengerBothBuses": "per passenger, both buses",
-    "stationChange": "You change station in {city}: arrive at {arrive}, leave from {leave}."
+    "stationChange": "You change station in {city}: arrive at {arrive}, leave from {leave}.",
+    "reviews": "Passenger reviews"
   },
   "seats": {
     "offlineSameDay": "The departure terminal is offline, so today's trips cannot be booked online. Buy at the counter or choose a later day.",
@@ -705,7 +706,8 @@
     "dueToBook": "Left to pay",
     "loadFailed": "This list could not be loaded. Check your connection and refresh the page.",
     "manageBooking": "Manage booking",
-    "supportChat": "Support chat"
+    "supportChat": "Support chat",
+    "tabReviews": "Reviews"
   },
   "changeTrip": {
     "action": "Change trip",
@@ -775,13 +777,11 @@
   "support": {
     "title": "Support chat",
     "newChat": "New chat",
-    "newChatDesc": "Pick the trip you need help with, and we connect you with the right agency.",
+    "newChatDesc": "Write to Goyanki, to an agency, or about one of your trips.",
     "aboutTrip": "About a trip",
     "reference": "Ticket or booking reference",
     "referencePlaceholder": "BK-8F3K2A or ticket number",
     "continue": "Continue",
-    "somethingElse": "Something else",
-    "somethingElseDesc": "Account, payment or app questions: chat with Goyanki",
     "whichBus": "Which bus is this about?",
     "opening": "Opening your chat…",
     "back": "Back",
@@ -857,7 +857,43 @@
       "image_type_unsupported": "Only photos can be sent (JPEG, PNG or WebP).",
       "agency_chat_off": "This agency no longer uses chat.",
       "ticket_not_found": "We can't find a ticket with this reference. Check it, or ask Goyanki.",
-      "support_rate_limited": "Too many messages. Wait a minute."
+      "support_rate_limited": "Too many messages. Wait a minute.",
+      "branch_not_found": "This location is no longer available.",
+      "recipient_required": "Choose who you want to write to."
+    },
+    "goyankiDesc": "Account, payment, app or any other question",
+    "chooseAgency": "Write to an agency",
+    "agencyPlaceholder": "Choose an agency",
+    "chooseBranch": "Choose a location",
+    "branchOpen": "Usually replies now",
+    "branchClosed": "Closed now, you can still write",
+    "noAgencies": "No agency uses chat yet. Goyanki support can help you.",
+    "agenciesFailed": "Agencies could not be loaded. You can still write to Goyanki.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "sent": "Sent"
+  },
+  "reviews": {
+    "passenger": "Passenger",
+    "stars": "{count, plural, one {# star} other {# stars}} out of 5",
+    "replyFrom": "{agency} replied:",
+    "loadFailed": "Reviews could not be loaded.",
+    "empty": "No trips to review yet",
+    "emptyHint": "After a trip, you can rate it here for 30 days.",
+    "searchBuses": "Search buses",
+    "toRate": "Rate your trips",
+    "rate": "Rate this trip",
+    "mine": "Your reviews",
+    "hiddenNote": "Goyanki has hidden this review from the public.",
+    "yourRating": "Your rating",
+    "comment": "Comment (optional)",
+    "publicHint": "Everyone can read your review, with your first name and initial.",
+    "publish": "Publish review",
+    "thanks": "Thank you for your review.",
+    "errors": {
+      "generic": "Your review was not saved. Try again.",
+      "review_exists": "You already reviewed this trip.",
+      "review_not_allowed": "This trip can no longer be reviewed."
     }
   }
 }
