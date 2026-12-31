@@ -27,7 +27,7 @@ export default async function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Last updated: December 10, 2026
+          Last updated: December 30, 2026
         </p>
       </div>
 
@@ -55,7 +55,7 @@ export default async function PrivacyPage() {
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
             <li><strong>Booking Information:</strong> Full name, phone number (+237), email address, and optional national ID or passport number for passenger verification.</li>
             <li><strong>Payment Information:</strong> MTN Mobile Money or Orange Money phone numbers. Card payment details are processed securely by our PCI-compliant payment partners; we do not store full card numbers.</li>
-            <li><strong>Communications:</strong> When you contact our support team via WhatsApp, phone, or email, we may retain records of your inquiries and our responses.</li>
+            <li><strong>Communications:</strong> When you contact support through the in-app chat, phone, or email, we may retain records of your inquiries and our responses. Chat records include the messages and photos you send.</li>
           </ul>
 
           <h3 className="mb-2 mt-4 font-heading text-lg font-medium text-foreground">
@@ -75,7 +75,7 @@ export default async function PrivacyPage() {
           <ul className="ml-6 list-disc space-y-2 text-base text-muted-foreground">
             <li><strong>Service Delivery:</strong> Process bookings, generate QR e-tickets, send SMS/WhatsApp confirmations, and facilitate boarding with bus operators.</li>
             <li><strong>Payment Processing:</strong> Complete transactions via MTN MoMo, Orange Money, or card payment gateways.</li>
-            <li><strong>Customer Support:</strong> Respond to inquiries, resolve booking issues, and provide assistance via WhatsApp, phone, or email.</li>
+            <li><strong>Customer Support:</strong> Respond to inquiries, resolve booking issues, and provide assistance via the in-app chat, phone, or email.</li>
             <li><strong>Trip Reminders:</strong> Send departure alerts, boarding reminders, and travel updates via SMS and push notifications (if enabled).</li>
             <li><strong>Platform Improvement:</strong> Analyze usage patterns, optimize search and booking flows, and develop new features.</li>
             <li><strong>Marketing (with consent):</strong> Send promotional offers, route announcements, and travel tips via email or SMS. You can opt out anytime.</li>
@@ -91,7 +91,7 @@ export default async function PrivacyPage() {
             We may share your personal information with:
           </p>
           <ul className="ml-6 mt-3 list-disc space-y-2 text-base text-muted-foreground">
-            <li><strong>Bus Operators:</strong> We share passenger names, phone numbers, and seat assignments with the bus companies operating your booked trips to facilitate boarding and ensure safety compliance.</li>
+            <li><strong>Bus Operators:</strong> We share passenger names, phone numbers, and seat assignments with the bus companies operating your booked trips to facilitate boarding and ensure safety compliance. When you chat about a trip, the bus company running it can read that chat, and so can Goyanki support.</li>
             <li><strong>Payment Providers:</strong> MTN Cameroon, Orange Cameroon, and card payment processors receive only the information necessary to complete your transactions securely.</li>
             <li><strong>Service Providers:</strong> Third-party vendors who assist with SMS delivery, email communications, cloud hosting (AWS/Google Cloud), analytics (Google Analytics), and customer support tools.</li>
             <li><strong>Legal Authorities:</strong> When required by law, court order, or government regulation, or to protect our rights, property, or the safety of our users.</li>
@@ -135,7 +135,7 @@ export default async function PrivacyPage() {
             <li><strong>Data Portability:</strong> Receive your data in a structured, machine-readable format (e.g., CSV export of booking history).</li>
           </ul>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            To exercise these rights, contact us at <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a> or WhatsApp +237 670 000 111. We will respond within 30 days.
+            To exercise these rights, contact us at <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a>. We will respond within 30 days.
           </p>
         </section>
 
@@ -149,7 +149,7 @@ export default async function PrivacyPage() {
           <ul className="ml-6 mt-3 list-disc space-y-2 text-base text-muted-foreground">
             <li><strong>Booking & Payment Records:</strong> Retained for 7 years to comply with Cameroon tax and accounting laws.</li>
             <li><strong>Marketing Data:</strong> Retained until you opt out or close your account, whichever comes first.</li>
-            <li><strong>Support Logs:</strong> Retained for 2 years for quality assurance and dispute resolution.</li>
+            <li><strong>Support Logs:</strong> Including chat messages and photos, retained for 2 years for quality assurance and dispute resolution.</li>
             <li><strong>Anonymous Analytics:</strong> Aggregated, anonymized usage data may be retained indefinitely for Platform improvement.</li>
           </ul>
         </section>
@@ -216,7 +216,6 @@ export default async function PrivacyPage() {
           <div className="mt-4 rounded-xl border border-border bg-muted/30 p-6">
             <p className="text-base font-medium text-foreground">Goyanki Cameroon</p>
             <p className="mt-2 text-sm text-muted-foreground">Email: <a href="mailto:privacy@goyanki.cm" className="text-primary-500 underline">privacy@goyanki.cm</a></p>
-            <p className="text-sm text-muted-foreground">WhatsApp: <a href="https://wa.me/237670000111" className="text-primary-500 underline">+237 670 000 111</a></p>
             <p className="text-sm text-muted-foreground">Phone: +237 699 000 222</p>
             <p className="mt-2 text-sm text-muted-foreground">Address: Bonanjo, Douala, Cameroon</p>
           </div>

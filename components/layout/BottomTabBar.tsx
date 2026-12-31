@@ -14,6 +14,7 @@ import {
   getAccountBookings,
   getAccountTickets,
 } from "@/lib/api/auth";
+import { SupportUnreadDot } from "@/features/support/components/unread-dot";
 import { useAuthStore } from "@/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -86,7 +87,7 @@ export function BottomTabBar() {
               onMouseEnter={tab.onPrefetch}
               onFocus={tab.onPrefetch}
               className={cn(
-                "flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors",
+                "relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium transition-colors",
                 tab.isActive
                   ? "text-primary-600 dark:text-primary-400"
                   : "text-neutral-500 hover:text-foreground dark:text-neutral-400"
@@ -98,6 +99,9 @@ export function BottomTabBar() {
                 aria-hidden="true"
               />
               <span>{tab.label}</span>
+              {tab.href.endsWith("/help") ? (
+                <SupportUnreadDot className="absolute left-1/2 top-1.5 ml-2" />
+              ) : null}
             </Link>
           );
         })}

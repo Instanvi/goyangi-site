@@ -1,7 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import {
+  ChatCircleDots,
   ClockCountdown,
   CreditCard,
   Percent,
@@ -35,6 +37,7 @@ export function AccountSidebar({
   counts,
 }: AccountSidebarProps) {
   const t = useTranslations("account");
+  const locale = useLocale();
 
   return (
     <nav
@@ -81,6 +84,15 @@ export function AccountSidebar({
             </li>
           );
         })}
+        <li>
+          <Link
+            href={`/${locale}/help/chat`}
+            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ChatCircleDots size={18} aria-hidden="true" className="shrink-0" />
+            {t("supportChat")}
+          </Link>
+        </li>
       </ul>
     </nav>
   );

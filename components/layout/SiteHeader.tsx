@@ -30,6 +30,7 @@ import {
   getAccountTickets,
   signOutAccount,
 } from "@/lib/api/auth";
+import { SupportUnreadDot } from "@/features/support/components/unread-dot";
 import { useAuthStore } from "@/store/auth";
 import { useHeroChrome } from "@/store/hero-chrome";
 import { cn } from "@/lib/utils";
@@ -138,7 +139,7 @@ export function SiteHeader() {
                   item.href.includes("/account") ? prefetchAccount : undefined
                 }
                 className={cn(
-                  "whitespace-nowrap rounded-md px-2 py-1.5 text-sm font-medium transition-colors xl:px-2.5",
+                  "relative whitespace-nowrap rounded-md px-2 py-1.5 text-sm font-medium transition-colors xl:px-2.5",
                   item.wide && "hidden lg:block",
                   overHero
                     ? isActive
@@ -150,6 +151,9 @@ export function SiteHeader() {
                 )}
               >
                 {item.label}
+                {item.href.endsWith("/help") ? (
+                  <SupportUnreadDot className="absolute right-0.5 top-1" />
+                ) : null}
               </Link>
             );
           })}

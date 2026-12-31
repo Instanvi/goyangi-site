@@ -4,7 +4,7 @@ import { useState, type RefObject } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { CalendarPlus, Printer, SlidersHorizontal, WhatsappLogo } from "@phosphor-icons/react";
+import { CalendarPlus, ChatCircleDots, Printer, SlidersHorizontal, WhatsappLogo } from "@phosphor-icons/react";
 import { downloadTicketCalendar } from "@/features/bookings/lib/ticket-calendar";
 import { shareReceiptOnWhatsApp } from "@/features/bookings/lib/share-receipt";
 
@@ -101,6 +101,14 @@ export function TicketActions({
         >
           <SlidersHorizontal size={18} weight="bold" />
           <span>{t("manageTrip")}</span>
+        </Link>
+
+        <Link
+          href={`/${locale}/help/chat?ref=${encodeURIComponent(reference)}`}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted"
+        >
+          <ChatCircleDots size={18} weight="bold" />
+          <span>{t("getHelp")}</span>
         </Link>
       </div>
 
